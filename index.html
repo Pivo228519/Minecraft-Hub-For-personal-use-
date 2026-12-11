@@ -35,12 +35,13 @@
             100% { background-position: 0% 50%; }
         }
 
+        /* --- ГЛАВНОЕ ОКНО --- */
         .app-container {
             background: var(--glass);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border);
-            padding: 30px 20px;
+            padding: 20px;
             width: 85%;
             max-width: 320px;
             border-radius: 24px;
@@ -54,28 +55,100 @@
 
         h1 {
             font-family: 'Press Start 2P', monospace;
-            font-size: 20px;
+            font-size: 18px;
             color: #fff;
             text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-            margin: 0 0 15px 0;
-            line-height: 1.4;
+            margin: 0 0 10px 0;
             text-align: center;
         }
 
-        p.subtitle {
-            font-size: 13px;
-            color: #b0bec5;
-            text-align: center;
-            margin-bottom: 25px;
+        /* --- ПРОФИЛЬ MINECRAFT --- */
+        .profile-section {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
         }
 
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .input-group input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--primary);
+            color: #fff;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: 'Montserrat', sans-serif;
+            text-align: center;
+            outline: none;
+        }
+
+        .input-group button {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 900;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        /* Карточка профиля */
+        .profile-card {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+        }
+
+        .profile-card img {
+            width: 70px;
+            height: 70px;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5));
+        }
+
+        .profile-info {
+            text-align: center;
+        }
+
+        .profile-info h3 {
+            margin: 0;
+            font-size: 18px;
+            color: var(--primary);
+            text-shadow: 0 0 5px rgba(0, 229, 255, 0.5);
+        }
+
+        .change-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: transparent;
+            border: none;
+            color: #777;
+            font-size: 10px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        /* --- КНОПКА НА ФОРУМ --- */
         .btn-glass {
             background: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
             backdrop-filter: blur(10px);
             color: #fff;
             border: 1px solid rgba(0, 229, 255, 0.5);
-            padding: 16px;
-            font-size: 15px;
+            padding: 14px;
+            font-size: 14px;
             font-weight: 900;
             width: 100%;
             cursor: pointer;
@@ -84,11 +157,12 @@
             box-shadow: 0 8px 20px rgba(0, 229, 255, 0.2);
             transition: all 0.3s ease;
             box-sizing: border-box;
+            margin-bottom: 20px;
         }
         .btn-glass:active { transform: scale(0.96); }
 
+        /* --- ПОДАРОК --- */
         .gift-area {
-            margin-top: 35px;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -99,12 +173,12 @@
             font-size: 11px;
             text-transform: uppercase;
             color: var(--gold);
-            margin-bottom: 10px;
+            margin-bottom: 5px;
             font-weight: 700;
         }
 
         .gift-icon {
-            font-size: 50px;
+            font-size: 45px;
             filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
             animation: float 2s ease-in-out infinite;
         }
@@ -112,10 +186,10 @@
 
         @keyframes float {
             0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-10px); }
+            50% { transform: translateY(-8px); }
         }
 
-        /* Гирлянда */
+        /* --- ГИРЛЯНДА --- */
         .garland {
             position: absolute; top: 0; left: 0; width: 100%; height: 100px;
             z-index: 5; pointer-events: none;
@@ -140,7 +214,7 @@
         .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; box-shadow: 0 0 15px #00ff55; animation-delay: 0.3s; }
         @keyframes pulse { 0% { opacity: 0.3; filter: brightness(0.5); } 100% { opacity: 1; filter: brightness(1.5); } }
 
-        /* Модалка */
+        /* --- МОДАЛКА С КОЛЕСОМ --- */
         .modal {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.8); z-index: 1000;
@@ -148,7 +222,7 @@
             opacity: 0; pointer-events: none; transition: opacity 0.3s;
         }
         .modal.active { opacity: 1; pointer-events: auto; }
-        .wheel-box { position: relative; width: 290px; height: 290px; margin-bottom: 25px; }
+        .wheel-box { position: relative; width: 270px; height: 270px; margin-bottom: 20px; }
 
         .pointer {
             position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
@@ -170,12 +244,12 @@
 
         .wheel-center {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 50px; height: 50px; background: radial-gradient(circle, #fff, var(--gold));
+            width: 45px; height: 45px; background: radial-gradient(circle, #fff, var(--gold));
             border: 3px solid #fff; border-radius: 50%; z-index: 10;
         }
 
-        .icon { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin-top: -15px; margin-left: -15px; font-size: 22px; display: flex; align-items: center; justify-content: center; z-index: 3; }
-        .result { font-size: 18px; font-weight: 900; text-align: center; margin-bottom: 20px; color: #fff; line-height: 1.4; padding: 0 15px;}
+        .icon { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin-top: -15px; margin-left: -15px; font-size: 20px; display: flex; align-items: center; justify-content: center; z-index: 3; }
+        .result { font-size: 16px; font-weight: 900; text-align: center; margin-bottom: 20px; color: #fff; line-height: 1.4; padding: 0 15px;}
         
         .btn-action {
             background: #fff; color: #111; border: none; padding: 15px 40px;
@@ -185,6 +259,7 @@
 
         .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; pointer-events: none; z-index: 2000; }
 
+        /* --- АЧИВКА --- */
         .achievement {
             position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
             background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px;
@@ -209,9 +284,26 @@
     </div>
 
     <div class="app-container">
-        <h1>MINECRAFT<br>HUB</h1>
-        <p class="subtitle">Добро пожаловать! Испытай удачу или загляни на форум.</p>
+        <h1>MINECRAFT HUB</h1>
         
+        <!-- БЛОК ПРОФИЛЯ -->
+        <div class="profile-section" id="profileSection">
+            <!-- Форма ввода ника -->
+            <div class="input-group" id="loginForm">
+                <input type="text" id="mcNickInput" placeholder="Введи свой ник в MC" maxlength="16" autocomplete="off">
+                <button onclick="saveProfile()">Загрузить скин</button>
+            </div>
+            
+            <!-- Карточка игрока (без статистики) -->
+            <div class="profile-card" id="profileCard">
+                <button class="change-btn" onclick="changeProfile()">Сменить</button>
+                <img id="mcAvatar" src="" alt="Skin">
+                <div class="profile-info">
+                    <h3 id="mcNickname">Никнейм</h3>
+                </div>
+            </div>
+        </div>
+
         <button class="btn-glass" onclick="goToForum()">На форум</button>
 
         <div class="gift-area" onclick="openWheel()">
@@ -220,22 +312,23 @@
         </div>
     </div>
 
+    <!-- Модалка -->
     <div class="modal" id="wheelModal">
         <div class="wheel-box">
             <div class="pointer"></div>
             <div class="wheel" id="wheel">
-                <div class="icon" style="transform: rotate(15deg) translateY(-90px) rotate(-15deg);">💎</div>
-                <div class="icon" style="transform: rotate(45deg) translateY(-90px) rotate(-45deg);">🗿</div>
-                <div class="icon" style="transform: rotate(75deg) translateY(-90px) rotate(-75deg);">📈</div>
-                <div class="icon" style="transform: rotate(105deg) translateY(-90px) rotate(-105deg);">💀</div>
-                <div class="icon" style="transform: rotate(135deg) translateY(-90px) rotate(-135deg);">💥</div>
-                <div class="icon" style="transform: rotate(165deg) translateY(-90px) rotate(-165deg);">🏘</div>
-                <div class="icon" style="transform: rotate(195deg) translateY(-90px) rotate(-195deg);">⛏</div>
-                <div class="icon" style="transform: rotate(225deg) translateY(-90px) rotate(-225deg);">🍗</div>
-                <div class="icon" style="transform: rotate(255deg) translateY(-90px) rotate(-255deg);">🐷</div>
-                <div class="icon" style="transform: rotate(285deg) translateY(-90px) rotate(-285deg);">🧪</div>
-                <div class="icon" style="transform: rotate(315deg) translateY(-90px) rotate(-315deg);">⚡</div>
-                <div class="icon" style="transform: rotate(345deg) translateY(-90px) rotate(-345deg);">🐉</div>
+                <div class="icon" style="transform: rotate(15deg) translateY(-85px) rotate(-15deg);">💎</div>
+                <div class="icon" style="transform: rotate(45deg) translateY(-85px) rotate(-45deg);">🗿</div>
+                <div class="icon" style="transform: rotate(75deg) translateY(-85px) rotate(-75deg);">📈</div>
+                <div class="icon" style="transform: rotate(105deg) translateY(-85px) rotate(-105deg);">💀</div>
+                <div class="icon" style="transform: rotate(135deg) translateY(-85px) rotate(-135deg);">💥</div>
+                <div class="icon" style="transform: rotate(165deg) translateY(-85px) rotate(-165deg);">🏘</div>
+                <div class="icon" style="transform: rotate(195deg) translateY(-85px) rotate(-195deg);">⛏</div>
+                <div class="icon" style="transform: rotate(225deg) translateY(-85px) rotate(-225deg);">🍗</div>
+                <div class="icon" style="transform: rotate(255deg) translateY(-85px) rotate(-255deg);">🐷</div>
+                <div class="icon" style="transform: rotate(285deg) translateY(-85px) rotate(-285deg);">🧪</div>
+                <div class="icon" style="transform: rotate(315deg) translateY(-85px) rotate(-315deg);">⚡</div>
+                <div class="icon" style="transform: rotate(345deg) translateY(-85px) rotate(-345deg);">🐉</div>
                 <div class="wheel-center"></div>
             </div>
         </div>
@@ -257,6 +350,42 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
+        // --- ПРОФИЛЬ MINECRAFT (Только ник и скин) ---
+        function checkProfile() {
+            const savedNick = localStorage.getItem('mc_nickname');
+            if (savedNick) {
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('profileCard').style.display = 'flex';
+                document.getElementById('mcNickname').innerText = savedNick;
+                
+                // Загружаем 3D-голову
+                document.getElementById('mcAvatar').src = `https://mc-heads.net/avatar/${savedNick}/100`;
+            } else {
+                document.getElementById('loginForm').style.display = 'flex';
+                document.getElementById('profileCard').style.display = 'none';
+            }
+        }
+
+        function saveProfile() {
+            const nick = document.getElementById('mcNickInput').value.trim();
+            if (nick.length >= 3) {
+                localStorage.setItem('mc_nickname', nick);
+                checkProfile();
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+            } else {
+                tg.showAlert("Ник должен быть от 3 символов!");
+            }
+        }
+
+        function changeProfile() {
+            localStorage.removeItem('mc_nickname');
+            document.getElementById('mcNickInput').value = '';
+            checkProfile();
+        }
+
+        window.onload = checkProfile;
+
+        // --- ОСТАЛЬНАЯ ЛОГИКА ---
         function goToForum() {
             const ach = document.getElementById('achievement');
             ach.classList.add('show');
@@ -330,7 +459,7 @@
         }
 
         function createSnow() {
-            const isRare = Math.random() < 0.001; 
+            const isRare = Math.random() < 0.001; // 1 к 1000
 
             if (isRare) {
                 const rareDrop = document.createElement('img');
@@ -345,34 +474,4 @@
                 document.body.appendChild(rareDrop);
 
                 const animation = rareDrop.animate([
-                    { transform: `translate(0, 0) rotate(0deg)` },
-                    { transform: `translate(${(Math.random() - 0.5) * 100}px, 110vh) rotate(360deg)` }
-                ], { duration: 5000, easing: 'linear' });
-                animation.onfinish = () => rareDrop.remove();
-                return; 
-            }
-
-            const snow = document.createElement('div');
-            snow.style.position = 'fixed';
-            snow.style.top = '-10px';
-            snow.style.left = Math.random() * 100 + 'vw';
-            snow.style.color = '#fff';
-            snow.style.pointerEvents = 'none';
-            snow.style.zIndex = '1';
-            const flakes = ['❅', '❆', '❄', '✻'];
-            snow.innerText = flakes[Math.floor(Math.random() * flakes.length)];
-            snow.style.fontSize = (Math.random() * 20 + 5) + 'px';
-            snow.style.opacity = '0.8';
-            document.body.appendChild(snow);
-
-            const animation = snow.animate([
-                { transform: `translate(0, 0) rotate(0deg)` },
-                { transform: `translate(${(Math.random() - 0.5) * 100}px, 110vh) rotate(360deg)` }
-            ], { duration: 5000, easing: 'linear' });
-            animation.onfinish = () => snow.remove();
-        }
-
-        setInterval(createSnow, 100);
-    </script>
-</body>
-</html>
+            
