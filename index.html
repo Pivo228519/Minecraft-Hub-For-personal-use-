@@ -55,7 +55,8 @@
             display: flex; align-items: center; justify-content: center;
             background: var(--bg-gradient);
             background-size: 400% 400%; animation: gradientBG 15s ease infinite;
-            user-select: none; transition: color 0.5s ease;
+            user-select: none; 
+            transition: color 0.5s ease;
         }
 
         @keyframes gradientBG {
@@ -64,7 +65,7 @@
             100% { background-position: 0% 50%; }
         }
 
-        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn, .fact-box {
+        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn {
             transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
         }
 
@@ -75,6 +76,7 @@
             position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
         }
 
+        /* --- КНОПКА СМЕНЫ ТЕМЫ --- */
         .theme-btn {
             position: absolute; top: 15px; left: 15px;
             background: var(--input-bg); border: 1px solid var(--glass-border);
@@ -93,7 +95,7 @@
 
         .profile-section {
             width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border);
-            border-radius: 12px; padding: 10px; margin-bottom: 15px; box-sizing: border-box;
+            border-radius: 12px; padding: 10px; margin-bottom: 20px; box-sizing: border-box;
         }
 
         .input-group { display: flex; flex-direction: column; gap: 8px; }
@@ -109,10 +111,10 @@
         .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
         
         .skin-body {
-            width: 100px; height: 150px; object-fit: contain;
+            width: 120px; height: 180px; object-fit: contain;
             image-rendering: pixelated;
             filter: drop-shadow(0 0 15px var(--primary));
-            margin: 5px 0;
+            margin: 10px 0;
         }
 
         .profile-info { text-align: center; width: 100%; }
@@ -122,24 +124,6 @@
             position: absolute; top: 0; right: 0; background: transparent; border: none;
             color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20;
         }
-
-        .fact-box {
-            width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border);
-            border-radius: 12px; padding: 12px; margin-bottom: 15px; box-sizing: border-box; text-align: center;
-        }
-        .fact-title {
-            font-size: 10px; text-transform: uppercase; color: var(--primary);
-            font-weight: 900; margin-bottom: 8px; letter-spacing: 1px;
-        }
-        #factText {
-            font-size: 12px; line-height: 1.4; min-height: 60px; display: flex; align-items: center;
-            justify-content: center; margin-bottom: 10px; color: var(--text-color); transition: opacity 0.2s ease;
-        }
-        .btn-fact {
-            background: var(--glass); color: var(--text-color); border: 1px solid var(--primary);
-            padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; width: 100%; text-transform: uppercase;
-        }
-        .btn-fact:active { transform: scale(0.96); }
 
         .btn-glass {
             background: var(--btn-glass-bg);
@@ -164,22 +148,14 @@
         .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
         @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 
-        .achievement {
-            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
-            background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px;
-            display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s;
-            width: 80%; max-width: 300px;
-        }
+        .achievement { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s; width: 80%; max-width: 300px; }
         .achievement.show { top: 20px; }
         .ach-text h4 { margin: 0; color: #ffff55; font-size: 14px; }
         .ach-text p { margin: 2px 0 0; color: #fff; font-size: 12px; }
 
-        .snowflake {
-            position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1;
-            animation: fall linear forwards; transition: color 0.5s ease;
-        }
+        .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; transition: color 0.5s ease; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-
+        
         .version-marker { position: absolute; bottom: 5px; right: 15px; font-size: 10px; color: var(--primary); z-index: 9999; font-weight: bold; }
     </style>
 </head>
@@ -189,12 +165,14 @@
         <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         </svg>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
     </div>
 
     <div class="app-container" id="appContainer">
         <button class="theme-btn" id="themeBtn" title="Сменить тему">🌓</button>
+
         <h1>MINECRAFT HUB</h1>
         
         <div class="profile-section">
@@ -202,17 +180,14 @@
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
                 <button id="saveBtn">Загрузить скин</button>
             </div>
+            
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" id="changeBtn">Сменить</button>
                 <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
-                <div class="profile-info"><h3 id="mcNickname">Никнейм</h3></div>
+                <div class="profile-info">
+                    <h3 id="mcNickname">Никнейм</h3>
+                </div>
             </div>
-        </div>
-
-        <div class="fact-box">
-            <div class="fact-title">💡 Редкий факт</div>
-            <div id="factText">Загрузка...</div>
-            <button class="btn-fact" id="nextFactBtn">Следующий факт</button>
         </div>
 
         <button class="btn-glass" id="forumBtn">На форум</button>
@@ -220,10 +195,13 @@
 
     <div class="achievement" id="achievement">
         <div class="ach-icon">🏆</div>
-        <div class="ach-text"><h4>Достижение получено!</h4><p>Переход на форум</p></div>
+        <div class="ach-text">
+            <h4>Достижение получено!</h4>
+            <p>Переход на форум</p>
+        </div>
     </div>
 
-    <div class="version-marker">v14.1 (Restored)</div>
+    <div class="version-marker">v11.2</div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -235,96 +213,60 @@
                 }
             } catch(e) {}
 
-            // Смена тем
+            // --- ПЛАВНАЯ СМЕНА ТЕМ ---
             const themes = ['standard', 'light', 'dark'];
             let currentThemeIndex = 0;
             const appContainer = document.getElementById('appContainer');
-            
+
             function applyTheme(theme) {
-                if (theme === 'standard') document.body.removeAttribute('data-theme');
-                else document.body.setAttribute('data-theme', theme);
+                if (theme === 'standard') {
+                    document.body.removeAttribute('data-theme');
+                } else {
+                    document.body.setAttribute('data-theme', theme);
+                }
             }
+
             try {
                 const savedTheme = localStorage.getItem('mc_theme');
-                if (savedTheme) { applyTheme(savedTheme); currentThemeIndex = themes.indexOf(savedTheme); if (currentThemeIndex === -1) currentThemeIndex = 0; }
+                if (savedTheme) {
+                    applyTheme(savedTheme);
+                    currentThemeIndex = themes.indexOf(savedTheme);
+                    if (currentThemeIndex === -1) currentThemeIndex = 0;
+                }
             } catch(e) {}
 
             document.getElementById('themeBtn').onclick = function() {
                 appContainer.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
-                appContainer.style.opacity = '0.3'; appContainer.style.transform = 'scale(0.98)';
+                appContainer.style.opacity = '0.3';
+                appContainer.style.transform = 'scale(0.98)';
+
                 if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
                 setTimeout(() => {
                     currentThemeIndex = (currentThemeIndex + 1) % themes.length;
                     const newTheme = themes[currentThemeIndex];
-                    applyTheme(newTheme); try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
-                    appContainer.style.opacity = '1'; appContainer.style.transform = 'scale(1)';
+                    applyTheme(newTheme);
+                    try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
+
+                    appContainer.style.opacity = '1';
+                    appContainer.style.transform = 'scale(1)';
                 }, 150);
             };
 
-            // Факты (безопасные, простые)
-            const rareFacts = [
-                "Ты умрешь от падения, только если упадешь с высоты ровно 23.5 блока. С 23.4 блока ты выживешь.",
-                "Бамбук - самое неэффективное топливо в игре. Одного бамбука хватит, чтобы переплавить всего 0.25 предмета.",
-                "Костёр и свечу в Bedrock Edition можно поджечь любым предметом с зачарованием Заговор огня.",
-                "Тотем бессмертия можно найти в сундуках в аванпостах разбойников.",
-                "Поршень может двигать блок светящегося камня, но в момент движения этот блок перестает излучать свет.",
-                "Голубой лед можно скрафтить только из 81 блока обычного льда.",
-                "Чтобы построить пирамиду маяка целиком из незеритовых блоков, потребуется 5904 древних обломка.",
-                "Если посадить моба в лодку, он не исчезнет.",
-                "Сундук можно открыть, даже если прямо над ним поставить блок красного камня.",
-                "Если в грибную корову ударит молния, она сменит цвет с красного на коричневый.",
-                "Примерно 5% зомби, скелетов и иллагеров являются левшами.",
-                "Если дать попугаю печенье, он умрет. Шоколад ядовит для настоящих попугаев.",
-                "Аксолотли атакуют и едят головастиков.",
-                "Панды могут размножаться, только если рядом посажено достаточно бамбука.",
-                "Спавн Всадника на пауке - это очень редкое явление, шанс которого менее 1%.",
-                "Черные кошки спавнятся в деревнях только во время полнолуния.",
-                "Перепонку фантома можно получить в качестве редкого подарка от кошки.",
-                "Крипер боится оцелотов и кошек.",
-                "Пчела умирает после того, как ужалит игрока.",
-                "В Bedrock Edition пустынные колодцы встречаются в 5 раз реже, чем в Java.",
-                "Пышные пещеры - единственный пещерный биом, который может генерироваться под океанами.",
-                "Глубинная тьма никогда не генерируется под океанами.",
-                "В лесном особняке может быть секретная комната с фальшивым порталом в Энд.",
-                "Единственное место, где можно найти снег за пределами снежных биомов - это ледяной ящик в древнем городе.",
-                "С вероятностью 0.01% на главном экране вместо Minecraft появится надпись Minceraft.",
-                "Если прогнать музыкальный диск 11 через спектрограмму, можно увидеть лицо Стива.",
-                "Если прослушать пещерный звук 21, можно услышать азбуку Морзе.",
-                "Если назвать моба Dinnerbone, он перевернется вверх ногами.",
-                "Овца с именем jeb_ будет переливаться всеми цветами радуги.",
-                "Если назвать разбойника Johnny, он начнет атаковать всех мобов."
-            ];
-
-            const factText = document.getElementById('factText');
-            const nextFactBtn = document.getElementById('nextFactBtn');
-            let lastFactIndex = -1;
-
-            function showRandomFact() {
-                let newIndex;
-                do { newIndex = Math.floor(Math.random() * rareFacts.length); } while (newIndex === lastFactIndex && rareFacts.length > 1);
-                lastFactIndex = newIndex;
-                factText.style.opacity = '0';
-                setTimeout(() => {
-                    factText.innerText = rareFacts[newIndex];
-                    factText.style.opacity = '1';
-                }, 150);
-                if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-            }
-
-            nextFactBtn.onclick = showRandomFact;
-            setTimeout(showRandomFact, 500);
-
-            // Профиль
+            // --- ЛОГИКА ПРОФИЛЯ ---
             const loginForm = document.getElementById('loginForm');
             const profileCard = document.getElementById('profileCard');
             const mcNickInput = document.getElementById('mcNickInput');
             const mcNickname = document.getElementById('mcNickname');
             const mcSkinBody = document.getElementById('mcSkinBody');
-            
+
             function loadSkin(nick) {
                 mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
-                mcSkinBody.onerror = function() { this.src = `https://mc-heads.net/body/Steve/150`; };
+                mcSkinBody.onerror = function() {
+                    this.src = `https://mc-heads.net/body/Steve/150`;
+                };
             }
+
             function checkProfile() {
                 try {
                     const savedNick = localStorage.getItem('mc_nickname');
@@ -337,8 +279,9 @@
                         loginForm.style.display = 'flex';
                         profileCard.style.display = 'none';
                     }
-                } catch(e) {}
+                } catch(e) { }
             }
+
             document.getElementById('saveBtn').onclick = function() {
                 const nick = mcNickInput.value.trim();
                 if (nick.length >= 3) {
@@ -348,14 +291,16 @@
                     alert("Ник должен быть от 3 символов!");
                 }
             };
+
             document.getElementById('changeBtn').onclick = function() {
                 try { localStorage.removeItem('mc_nickname'); } catch(e) {}
                 mcNickInput.value = '';
                 checkProfile();
             };
+
             checkProfile();
 
-            // Форум
+            // --- КНОПКА ФОРУМА ---
             document.getElementById('forumBtn').onclick = function() {
                 const ach = document.getElementById('achievement');
                 ach.classList.add('show');
@@ -366,17 +311,15 @@
                 }, 1500);
             };
 
-            // Снег (пасхалка на месте, шанс 1 к 1000)
+            // --- СНЕГ ---
             function createSnow() {
                 const isRare = Math.random() < 0.001;
                 if (isRare) {
                     const rare = document.createElement('img');
                     rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                    rare.style.position = 'fixed';
-                    rare.style.top = '-50px';
+                    rare.style.position = 'fixed'; rare.style.top = '-50px';
                     rare.style.left = Math.random() * 100 + 'vw';
-                    rare.style.width = '40px';
-                    rare.style.zIndex = '3';
+                    rare.style.width = '40px'; rare.style.zIndex = '3';
                     rare.style.animation = 'fall 5s linear forwards';
                     document.body.appendChild(rare);
                     setTimeout(() => rare.remove(), 5000);
@@ -388,4 +331,12 @@
                 snow.style.left = Math.random() * 100 + 'vw';
                 snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
                 snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
-            
+                snow.style.opacity = Math.random() * 0.5 + 0.4;
+                document.body.appendChild(snow);
+                setTimeout(() => snow.remove(), 7000);
+            }
+            setInterval(createSnow, 150);
+        });
+    </script>
+</body>
+</html>
