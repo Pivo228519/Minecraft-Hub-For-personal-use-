@@ -363,7 +363,7 @@
 
             const randomIndex = Math.floor(Math.random() * prizes.length);
             const targetAngle = (randomIndex * 30) + 15; 
-            const spinDegrees = 3600 + (360 - targetAngle); // 10 оборотов
+            const spinDegrees = 3600 + (360 - targetAngle); 
             
             currentRotation += spinDegrees;
             document.getElementById('wheel').style.transform = `rotate(${currentRotation}deg)`;
@@ -404,17 +404,16 @@
             }
         }
 
-        // --- СНЕГ (С ПАСХАЛКОЙ) ---
+        // --- СНЕГ С ПАСХАЛКОЙ ---
         function createSnow() {
-            // Шанс выпадения редкой картинки 1 к 200 (0.5%)
-            const isRare = Math.random() < 0.05; 
+            // ШАНС ВЫПАДЕНИЯ КАРТИНКИ (0.001 = 0.1% или 1 к 1000)
+            // Хочешь еще реже? Поменяй на 0.0001 (1 к 10000)
+            const isRare = Math.random() < 0.001; 
 
             if (isRare) {
                 const rareDrop = document.createElement('img');
                 
-                // ВНИМАНИЕ: Чтобы поставить ТВОЮ картинку, загрузи её в этот же репозиторий под именем "rare.png"
-                // и поменяй ссылку ниже на "./rare.png"
-                // Сейчас тут временная ссылка на пиксельный смайлик, чтобы ты увидел эффект.
+                // ТВОЯ ССЫЛКА НА КАРТИНКУ
                 rareDrop.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
                 
                 rareDrop.style.position = 'fixed';
@@ -424,11 +423,10 @@
                 rareDrop.style.height = '50px';
                 rareDrop.style.pointerEvents = 'none';
                 rareDrop.style.zIndex = '3';
-                rareDrop.style.imageRendering = 'pixelated'; // Чтобы пиксели были четкими
+                rareDrop.style.imageRendering = 'pixelated'; 
                 
                 document.body.appendChild(rareDrop);
 
-                // Радостная вибрация при появлении редкой картинки!
                 if (tg.HapticFeedback) {
                     tg.HapticFeedback.notificationOccurred('success');
                 }
@@ -439,13 +437,10 @@
                 const animation = rareDrop.animate([
                     { transform: `translate(0, 0) rotate(0deg)` },
                     { transform: `translate(${sway}px, 110vh) rotate(${Math.random() * 360}deg)` }
-                ], {
-                    duration: duration,
-                    easing: 'linear'
-                });
+                ], { duration: duration, easing: 'linear' });
 
                 animation.onfinish = () => rareDrop.remove();
-                return; // Выходим, чтобы не рисовать обычную снежинку
+                return; 
             }
 
             // Обычная снежинка
@@ -454,4 +449,14 @@
             snow.style.top = '-10px';
             snow.style.left = Math.random() * 100 + 'vw';
             snow.style.color = '#fff';
-            snow.style.pointerEvents = 
+            snow.style.pointerEvents = 'none';
+            snow.style.zIndex = '1';
+            
+            const flakes = ['❅', '❆', '❄', '✻'];
+            snow.innerText = flakes[Math.floor(Math.random() * flakes.length)];
+            
+            const size = Math.random() * 20 + 5; 
+            snow.style.fontSize = size + 'px';
+            
+            if (size < 10) {
+                snow.style.fil
