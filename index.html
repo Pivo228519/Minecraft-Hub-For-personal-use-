@@ -35,7 +35,6 @@
             100% { background-position: 0% 50%; }
         }
 
-        /* --- ГЛАВНОЕ ОКНО --- */
         .app-container {
             background: var(--glass);
             backdrop-filter: blur(20px);
@@ -101,7 +100,6 @@
             text-transform: uppercase;
         }
 
-        /* Карточка профиля */
         .profile-card {
             display: none;
             align-items: center;
@@ -259,7 +257,6 @@
 
         .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; pointer-events: none; z-index: 2000; }
 
-        /* --- АЧИВКА --- */
         .achievement {
             position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
             background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px;
@@ -286,15 +283,12 @@
     <div class="app-container">
         <h1>MINECRAFT HUB</h1>
         
-        <!-- БЛОК ПРОФИЛЯ -->
         <div class="profile-section" id="profileSection">
-            <!-- Форма ввода ника -->
             <div class="input-group" id="loginForm">
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник в MC" maxlength="16" autocomplete="off">
                 <button onclick="saveProfile()">Загрузить скин</button>
             </div>
             
-            <!-- Карточка игрока (без статистики) -->
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" onclick="changeProfile()">Сменить</button>
                 <img id="mcAvatar" src="" alt="Skin">
@@ -312,7 +306,6 @@
         </div>
     </div>
 
-    <!-- Модалка -->
     <div class="modal" id="wheelModal">
         <div class="wheel-box">
             <div class="pointer"></div>
@@ -347,20 +340,31 @@
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
+        // Защита от падения скрипта
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) tg.expand();
 
-        // --- ПРОФИЛЬ MINECRAFT (Только ник и скин) ---
+        // --- ПРОФИЛЬ MINECRAFT (С защитой памяти) ---
         function checkProfile() {
-            const savedNick = localStorage.getItem('mc_nickname');
-            if (savedNick) {
-                document.getElementById('loginForm').style.display = 'none';
-                document.getElementById('profileCard').style.display = 'flex';
-                document.getElementById('mcNickname').innerText = savedNick;
-                
-                // Загружаем 3D-голову
-                document.getElementById('mcAvatar').src = `https://mc-heads.net/avatar/${savedNick}/100`;
-            } else {
+            try {
+                const savedNick = localStorage.getItem('mc_nickname');
+                if (savedNick) {
+                    document.getElementById('loginForm').style.display = 'none';
+                    document.getElementById('profileCard').style.display = 'flex';
+                    document.getElementById('mcNickname').innerText = savedNick;
+                    
+                    const img = document.getElementById('mcAvatar');
+                    img.src = `https://mc-heads.net/avatar/${savedNick}/100`;
+                    // Если скин не загрузится, ставим дефолтного Стива
+                    img.onerror = function() {
+                        this.src = 'https://mc-heads.net/avatar/Steve/100'; 
+                    };
+                } else {
+                    document.getElementById('loginForm').style.display = 'flex';
+                    document.getElementById('profileCard').style.display = 'none';
+                }
+            } catch (e) {
+                // Если память заблокирована, просто показываем форму ввода
                 document.getElementById('loginForm').style.display = 'flex';
                 document.getElementById('profileCard').style.display = 'none';
             }
@@ -369,21 +373,25 @@
         function saveProfile() {
             const nick = document.getElementById('mcNickInput').value.trim();
             if (nick.length >= 3) {
-                localStorage.setItem('mc_nickname', nick);
+                try {
+                    localStorage.setItem('mc_nickname', nick);
+                } catch(e) {
+                    console.log("Память заблокирована");
+                }
                 checkProfile();
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
             } else {
-                tg.showAlert("Ник должен быть от 3 символов!");
+                if (tg) tg.showAlert("Ник должен быть от 3 символов!");
             }
         }
 
         function changeProfile() {
-            localStorage.removeItem('mc_nickname');
+            try {
+                localStorage.removeItem('mc_nickname');
+            } catch(e) {}
             document.getElementById('mcNickInput').value = '';
             checkProfile();
         }
-
-        window.onload = checkProfile;
 
         // --- ОСТАЛЬНАЯ ЛОГИКА ---
         function goToForum() {
@@ -391,7 +399,8 @@
             ach.classList.add('show');
             setTimeout(() => {
                 ach.classList.remove('show');
-                tg.openLink("https://minecraft-inside.ru/forum/"); 
+                if (tg) tg.openLink("https://minecraft-inside.ru/forum/"); 
+                else window.open("https://minecraft-inside.ru/forum/", "_blank");
             }, 1500);
         }
 
@@ -461,17 +470,4 @@
         function createSnow() {
             const isRare = Math.random() < 0.001; // 1 к 1000
 
-            if (isRare) {
-                const rareDrop = document.createElement('img');
-                rareDrop.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                rareDrop.style.position = 'fixed';
-                rareDrop.style.top = '-50px';
-                rareDrop.style.left = Math.random() * 100 + 'vw';
-                rareDrop.style.width = '50px';
-                rareDrop.style.height = '50px';
-                rareDrop.style.pointerEvents = 'none';
-                rareDrop.style.zIndex = '3';
-                document.body.appendChild(rareDrop);
-
-                const animation = rareDrop.animate([
-            
+            if (is
