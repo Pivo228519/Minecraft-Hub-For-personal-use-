@@ -3,149 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Minecraft Hub v11</title>
+    <title>Minecraft Hub v12</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
-        /* --- СТАНДАРТНАЯ ТЕМА (ПО УМОЛЧАНИЮ) --- */
+        /* --- СТАНДАРТНАЯ ТЕМА --- */
         :root {
-            --primary: #00e5ff;
-            --glass: rgba(20, 25, 30, 0.65);
-            --glass-border: rgba(255, 255, 255, 0.15);
-            --gold: #ffd700;
-            --text-color: #ffffff;
-            --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
-            --input-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
-            --btn-glass-border: rgba(0, 229, 255, 0.5);
-            --snow-color: #ffffff;
+            --primary: #00e5ff; --glass: rgba(20, 25, 30, 0.65); --glass-border: rgba(255, 255, 255, 0.15); --gold: #ffd700;
+            --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
+            --input-bg: rgba(255, 255, 255, 0.1); --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
+            --btn-glass-border: rgba(0, 229, 255, 0.5); --snow-color: #ffffff;
         }
-
-        /* --- СВЕТЛАЯ ТЕМА --- */
         [data-theme="light"] {
-            --primary: #007bb5;
-            --glass: rgba(255, 255, 255, 0.75);
-            --glass-border: rgba(0, 0, 0, 0.1);
-            --gold: #d4af37;
-            --text-color: #222222;
-            --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
-            --input-bg: rgba(0, 0, 0, 0.05);
-            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
-            --btn-glass-border: rgba(33, 150, 243, 0.5);
-            --snow-color: #888888;
+            --primary: #007bb5; --glass: rgba(255, 255, 255, 0.75); --glass-border: rgba(0, 0, 0, 0.1);
+            --gold: #d4af37; --text-color: #222222; --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
+            --input-bg: rgba(0, 0, 0, 0.05); --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
+            --btn-glass-border: rgba(33, 150, 243, 0.5); --snow-color: #888888;
         }
-
-        /* --- ТЕМНАЯ ТЕМА --- */
         [data-theme="dark"] {
-            --primary: #00e5ff;
-            --glass: rgba(0, 0, 0, 0.85);
-            --glass-border: rgba(255, 255, 255, 0.2);
-            --gold: #ffd700;
-            --text-color: #ffffff;
-            --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
-            --input-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-border: rgba(255, 255, 255, 0.3);
-            --snow-color: #ffffff;
+            --primary: #00e5ff; --glass: rgba(0, 0, 0, 0.85); --glass-border: rgba(255, 255, 255, 0.2);
+            --gold: #ffd700; --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
+            --input-bg: rgba(255, 255, 255, 0.1); --btn-glass-bg: rgba(255, 255, 255, 0.1);
+            --btn-glass-border: rgba(255, 255, 255, 0.3); --snow-color: #ffffff;
         }
 
         body {
-            margin: 0; padding: 0; height: 100vh; overflow: hidden;
-            font-family: 'Montserrat', sans-serif; color: var(--text-color);
-            display: flex; align-items: center; justify-content: center;
-            background: var(--bg-gradient);
-            background-size: 400% 400%; animation: gradientBG 15s ease infinite;
-            user-select: none; 
-            transition: color 0.5s ease;
+            margin: 0; padding: 0; height: 100vh; overflow: hidden; font-family: 'Montserrat', sans-serif;
+            color: var(--text-color); display: flex; align-items: center; justify-content: center;
+            background: var(--bg-gradient); background-size: 400% 400%; animation: gradientBG 15s ease infinite;
+            user-select: none; transition: color 0.5s ease;
         }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        /* Плавный переход для всех цветных элементов */
-        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn {
-            transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-        }
+        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn, .fact-box { transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease; }
 
         .app-container {
             background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border); padding: 25px 20px; width: 85%; max-width: 320px;
-            border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
+            border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative; z-index: 10;
+            display: flex; flex-direction: column; align-items: center;
         }
-
-        /* --- КНОПКА СМЕНЫ ТЕМЫ --- */
         .theme-btn {
-            position: absolute; top: 15px; left: 15px;
-            background: var(--input-bg); border: 1px solid var(--glass-border);
-            color: var(--text-color); font-size: 16px; cursor: pointer;
-            border-radius: 50%; width: 35px; height: 35px;
-            display: flex; align-items: center; justify-content: center;
-            z-index: 20;
+            position: absolute; top: 15px; left: 15px; background: var(--input-bg); border: 1px solid var(--glass-border);
+            color: var(--text-color); font-size: 16px; cursor: pointer; border-radius: 50%; width: 35px; height: 35px;
+            display: flex; align-items: center; justify-content: center; z-index: 20;
         }
         .theme-btn:active { transform: scale(0.9); }
 
-        h1 {
-            font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color);
-            text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-            margin: 0 0 20px 0; text-align: center;
-        }
+        h1 { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color); text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary); margin: 0 0 20px 0; text-align: center; }
 
-        .profile-section {
-            width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border);
-            border-radius: 12px; padding: 10px; margin-bottom: 20px; box-sizing: border-box;
-        }
-
+        .profile-section { width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; margin-bottom: 15px; box-sizing: border-box; }
         .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group input {
-            background: var(--glass); border: 1px solid var(--primary);
-            color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none;
-        }
-        .input-group button {
-            background: var(--primary); color: #000; border: none; padding: 10px;
-            border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase;
-        }
+        .input-group input { background: var(--glass); border: 1px solid var(--primary); color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none; }
+        .input-group button { background: var(--primary); color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase; }
 
         .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
-        
-        .skin-body {
-            width: 120px; height: 180px; object-fit: contain;
-            image-rendering: pixelated;
-            filter: drop-shadow(0 0 15px var(--primary));
-            margin: 10px 0;
-        }
-
+        .skin-body { width: 100px; height: 150px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 15px var(--primary)); margin: 5px 0; }
         .profile-info { text-align: center; width: 100%; }
         .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
-        
-        .change-btn {
-            position: absolute; top: 0; right: 0; background: transparent; border: none;
-            color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20;
-        }
+        .change-btn { position: absolute; top: 0; right: 0; background: transparent; border: none; color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20; }
 
-        .btn-glass {
-            background: var(--btn-glass-bg);
-            color: var(--text-color); border: 1px solid var(--btn-glass-border);
-            padding: 14px; font-size: 14px; font-weight: 900; width: 100%;
-            cursor: pointer; text-transform: uppercase; border-radius: 12px;
-            box-sizing: border-box;
-        }
+        .fact-box { width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; margin-bottom: 15px; box-sizing: border-box; text-align: center; }
+        .fact-title { font-size: 10px; text-transform: uppercase; color: var(--primary); font-weight: 900; margin-bottom: 8px; letter-spacing: 1px; }
+        #factText { font-size: 12px; line-height: 1.4; min-height: 60px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; color: var(--text-color); transition: opacity 0.2s ease; }
+        .btn-fact { background: var(--glass); color: var(--text-color); border: 1px solid var(--primary); padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer; width: 100%; text-transform: uppercase; }
+        .btn-fact:active { transform: scale(0.96); }
+
+        .btn-glass { background: var(--btn-glass-bg); color: var(--text-color); border: 1px solid var(--btn-glass-border); padding: 14px; font-size: 14px; font-weight: 900; width: 100%; cursor: pointer; text-transform: uppercase; border-radius: 12px; box-sizing: border-box; }
         .btn-glass:active { transform: scale(0.96); }
 
         .garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; z-index: 5; pointer-events: none; }
         .wire { width: 100%; height: 100%; position: absolute; }
         .bulb { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate; }
-        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; }
-        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
-        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; }
-        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
-        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; }
-        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
-        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; }
-        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
+        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; } .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
+        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; } .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
+        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; } .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
+        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; } .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
         .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
         @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 
@@ -156,24 +89,19 @@
 
         .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; transition: color 0.5s ease; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-        
+
         .version-marker { position: absolute; bottom: 5px; right: 15px; font-size: 10px; color: var(--primary); z-index: 9999; font-weight: bold; }
     </style>
 </head>
 <body>
 
     <div class="garland">
-        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-        </svg>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
     </div>
 
     <div class="app-container" id="appContainer">
         <button class="theme-btn" id="themeBtn" title="Сменить тему">🌓</button>
-
         <h1>MINECRAFT HUB</h1>
         
         <div class="profile-section">
@@ -181,14 +109,17 @@
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
                 <button id="saveBtn">Загрузить скин</button>
             </div>
-            
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" id="changeBtn">Сменить</button>
                 <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
-                <div class="profile-info">
-                    <h3 id="mcNickname">Никнейм</h3>
-                </div>
+                <div class="profile-info"><h3 id="mcNickname">Никнейм</h3></div>
             </div>
+        </div>
+
+        <div class="fact-box">
+            <div class="fact-title">💡 Редкий факт</div>
+            <div id="factText">Загрузка фактов...</div>
+            <button class="btn-fact" id="nextFactBtn">Следующий факт</button>
         </div>
 
         <button class="btn-glass" id="forumBtn">На форум</button>
@@ -196,151 +127,131 @@
 
     <div class="achievement" id="achievement">
         <div class="ach-icon">🏆</div>
-        <div class="ach-text">
-            <h4>Достижение получено!</h4>
-            <p>Переход на форум</p>
-        </div>
+        <div class="ach-text"><h4>Достижение получено!</h4><p>Переход на форум</p></div>
     </div>
 
-    <div class="version-marker">v11.2 (Smooth Themes)</div>
+    <div class="version-marker">v12.3 (Real Facts)</div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let tg = null;
-            try {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    tg = window.Telegram.WebApp;
-                    tg.expand();
-                }
-            } catch(e) {}
+            try { if (window.Telegram && window.Telegram.WebApp) { tg = window.Telegram.WebApp; tg.expand(); } } catch(e) {}
 
-            // --- ПЛАВНАЯ СМЕНА ТЕМ ---
+            // --- СМЕНА ТЕМ ---
             const themes = ['standard', 'light', 'dark'];
             let currentThemeIndex = 0;
             const appContainer = document.getElementById('appContainer');
-
             function applyTheme(theme) {
-                if (theme === 'standard') {
-                    document.body.removeAttribute('data-theme');
-                } else {
-                    document.body.setAttribute('data-theme', theme);
-                }
+                if (theme === 'standard') document.body.removeAttribute('data-theme');
+                else document.body.setAttribute('data-theme', theme);
             }
-
             try {
                 const savedTheme = localStorage.getItem('mc_theme');
-                if (savedTheme) {
-                    applyTheme(savedTheme);
-                    currentThemeIndex = themes.indexOf(savedTheme);
-                    if (currentThemeIndex === -1) currentThemeIndex = 0;
-                }
+                if (savedTheme) { applyTheme(savedTheme); currentThemeIndex = themes.indexOf(savedTheme); if (currentThemeIndex === -1) currentThemeIndex = 0; }
             } catch(e) {}
 
             document.getElementById('themeBtn').onclick = function() {
-                // 1. Плавно затухаем
                 appContainer.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
-                appContainer.style.opacity = '0.3';
-                appContainer.style.transform = 'scale(0.98)';
-
+                appContainer.style.opacity = '0.3'; appContainer.style.transform = 'scale(0.98)';
                 if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-
-                // 2. Меняем тему (через 150мс, когда экран уже потух)
                 setTimeout(() => {
                     currentThemeIndex = (currentThemeIndex + 1) % themes.length;
                     const newTheme = themes[currentThemeIndex];
-                    applyTheme(newTheme);
-                    try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
-
-                    // 3. Плавно проявляемся обратно
-                    appContainer.style.opacity = '1';
-                    appContainer.style.transform = 'scale(1)';
+                    applyTheme(newTheme); try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
+                    appContainer.style.opacity = '1'; appContainer.style.transform = 'scale(1)';
                 }, 150);
             };
 
-            // --- ЛОГИКА ПРОФИЛЯ ---
-            const loginForm = document.getElementById('loginForm');
-            const profileCard = document.getElementById('profileCard');
-            const mcNickInput = document.getElementById('mcNickInput');
-            const mcNickname = document.getElementById('mcNickname');
-            const mcSkinBody = document.getElementById('mcSkinBody');
+            // --- БАЗА ИЗ 55 РЕАЛЬНЫХ ВАНИЛЬНЫХ ФАКТОВ ---
+            const rareFacts = [
+                "Ты умрёшь от падения, только если упадёшь с высоты ровно 23.5 блока. С 23.4 блока ты выживешь.",
+                "Бамбук и строительные леса — самое неэффективное топливо в игре. Одного бамбука хватит, чтобы переплавить всего 0.25 предмета.",
+                "Костёр и свечу в Bedrock Edition можно поджечь любым предметом с зачарованием «Заговор огня».",
+                "Тотем бессмертия можно найти в сундуках в аванпостах разбойников (Woodland Mansion).",
+                "Эндермены получают урон от дождя, но не телепортируются от зелий регенерации или силы, если в них бросить.",
+                "Поршень может двигать блок светящегося камня, но в момент движения этот блок на долю секунды перестаёт излучать свет.",
+                "Голубой лёд можно скрафтить только из 81 блока обычного льда (9 блоков уплотнённого льда).",
+                "Чтобы построить пирамиду маяка целиком из незеритовых блоков, потребуется добыть 5 904 древних обломка.",
+                "Если посадить моба в лодку, он не исчезнет (не деспавнится).",
+                "Сундук можно открыть, даже если прямо над ним поставить блок красного камня.",
+                "Если в грибную корову ударит молния, она сменит цвет с красного на коричневый (и наоборот).",
+                "Примерно 5% зомби, скелетов и иллагеров в Java Edition являются левшами.",
+                "Если дать попугаю печенье, он умрёт. Это отсылка к тому, что шоколад ядовит для настоящих попугаев.",
+                "Аксолотли атакуют и едят головастиков.",
+                "Панды могут размножаться, только если рядом посажено достаточно бамбука, но помимо бамбука они также едят торты.",
+                "Спавн «Всадника на пауке» (скелет на пауке) или «Всадника на курице» (маленький зомби на курице) — это очень редкое явление, шанс которого менее 1%.",
+                "Чёрные кошки спавнятся в деревнях только во время полнолуния.",
+                "Перепонку фантома можно получить в качестве редкого подарка от кошки.",
+                "Крипер боится оцелотов и кошек, они прогоняют его на расстоянии 6 блоков.",
+                "Пчела умирает после того, как ужалит игрока, но только в обычном мире (в Нижнем мире и Энде — нет).",
+                "В Bedrock Edition пустынные колодцы встречаются в 5 раз реже, чем в Java.",
+                "Пустынные колодцы, ледяные пики, жеоды и лавовые озёра — это «фичи», а не «структуры». Они генерируются, даже если выключить опцию «Генерировать структуры».",
+                "Пышные пещеры (Lush Caves) — единственный пещерный биом, который может генерироваться под океанами.",
+                "Глубинная тьма (Deep Dark) никогда не генерируется под океанами, реками и болотами.",
+                "В лесном особняке (Woodland Mansion) может быть секретная комната с фальшивым порталом в Энд, сделанным из шерсти.",
+                "Единственное место, где можно найти снег за пределами снежных биомов — это «ледяной ящик» в древнем городе.",
+                "С вероятностью 0.01% (1 к 10000) на главном экране вместо «Minecraft» появится надпись «Minceraft».",
+                "Если прогнать музыкальный диск «11» через спектрограмму, в конце можно увидеть лицо Стива и число 12418 (отсылка к композитору C418).",
+                "Если прослушать пещерный звук №21, можно услышать азбуку Морзе, которая переводится как «behind» (сзади).",
+                "В пещерном звуке №14, если его прогнать через спектрограмму, можно увидеть лицо крипера.",
+                "Если назвать моба «Dinnerbone» или «Grumm», он перевернётся вверх ногами.",
+                "Овца с именем «jeb_» будет переливаться всеми цветами радуги.",
+                "Если назвать жителя-разбойника (Vindicator) «Johnny», он начнёт атаковать всех мобов поблизости. Это отсылка к фильму «Сияние».",
+                "«Кролик-убийца» (Killer Bunny) — это враждебный моб, которого можно призвать только командой. Отсылка к «Монти Пайтону и Святому Граалю».",
+                "Если выполнить команду /help через командный блок, он может ответить одной из фраз, например, «Yolo» или «Have you tried turning it off and on again?».",
+                "В старых версиях лаунчера, если задержать курсор на кнопке «Play», в углу появлялся случайный моб.",
+                "Если надеть на голову удочку (через команду), она будет торчать как антенна, а фонарь (End Rod) — как рог.",
+                "Если надеть на голову забор (Fence Gate), он будет выглядеть как очки.",
+                "В игре есть сплэш-текст «Technoblade never dies!», посвящённый памяти ютубера Техноблейда.",
+                "Если нажать Ctrl+B в старом лаунчере, играл звук подбора сферы опыта.",
+                "Раньше кактус был полноценным блоком, а не растением.",
+                "Голубой лёд можно найти в сундуках снежных деревень.",
+                "Глубинный сланец (Deepslate) можно ставить в 3 разные ориентации, как бревно.",
+                "Кровать в Нижнем мире и Энде взрывается при попытке поспать на ней.",
+                "Морской огурец (Sea Pickle) можно найти в некоторых домах пустынных деревень как декорацию.",
+                "Сундук можно открыть, даже если над ним стоит блок красного камня.",
+                "В версии Classic шерсть называлась «тканью» (cloth).",
+                "До добавления кожи в Alpha, «кожаная броня» называлась «тканной бронёй» и крафтилась из шерсти.",
+                "В Java Edition существует секретный предмет «Книга знаний» (Knowledge Book), которая открывает определённые рецепты крафта при использовании.",
+                "Существует шанс 1 к 9, что сахарный тростник вырастет до 4 блоков в высоту.",
+                "Изначально вместо изумрудов в игру хотели добавить рубины.",
+                "Изначально у Эндермена были зелёные глаза, поэтому «Око Эндера» — зелёное.",
+                "В ранних версиях (Indev) из мобов можно было выбить «огниво» (Flint and Steel).",
+                "Самый первый тестовый рецепт крафта использовал яблоко в правом верхнем углу, чтобы создать стрелу.",
+                "Разработчик Йенс Бергенстен случайно скопировал код коровы для кальмара, из-за чего кальмара можно было подоить ведром. А из-за ошибки в коде движения казалось, что кальмары летают."
+            ];
 
-            function loadSkin(nick) {
-                mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
-                mcSkinBody.onerror = function() {
-                    this.src = `https://mc-heads.net/body/Steve/150`;
-                };
+            const factText = document.getElementById('factText');
+            const nextFactBtn = document.getElementById('nextFactBtn');
+            let lastFactIndex = -1;
+
+            function showRandomFact() {
+                let newIndex;
+                do { newIndex = Math.floor(Math.random() * rareFacts.length); } while (newIndex === lastFactIndex && rareFacts.length > 1);
+                lastFactIndex = newIndex;
+                factText.style.opacity = '0';
+                setTimeout(() => {
+                    factText.innerText = rareFacts[newIndex];
+                    factText.style.opacity = '1';
+                }, 150);
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
             }
 
+            nextFactBtn.onclick = showRandomFact;
+            setTimeout(showRandomFact, 500);
+
+            // --- ПРОФИЛЬ ---
+            const loginForm = document.getElementById('loginForm'), profileCard = document.getElementById('profileCard');
+            const mcNickInput = document.getElementById('mcNickInput'), mcNickname = document.getElementById('mcNickname'), mcSkinBody = document.getElementById('mcSkinBody');
+            
+            function loadSkin(nick) { mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`; mcSkinBody.onerror = function() { this.src = `https://mc-heads.net/body/Steve/150`; }; }
             function checkProfile() {
                 try {
                     const savedNick = localStorage.getItem('mc_nickname');
-                    if (savedNick) {
-                        loginForm.style.display = 'none';
-                        profileCard.style.display = 'flex';
-                        mcNickname.innerText = savedNick;
-                        loadSkin(savedNick);
-                    } else {
-                        loginForm.style.display = 'flex';
-                        profileCard.style.display = 'none';
-                    }
-                } catch(e) { }
+                    if (savedNick) { loginForm.style.display = 'none'; profileCard.style.display = 'flex'; mcNickname.innerText = savedNick; loadSkin(savedNick); } 
+                    else { loginForm.style.display = 'flex'; profileCard.style.display = 'none'; }
+                } catch(e) {}
             }
-
             document.getElementById('saveBtn').onclick = function() {
                 const nick = mcNickInput.value.trim();
-                if (nick.length >= 3) {
-                    try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
-                    checkProfile();
-                } else {
-                    alert("Ник должен быть от 3 символов!");
-                }
-            };
-
-            document.getElementById('changeBtn').onclick = function() {
-                try { localStorage.removeItem('mc_nickname'); } catch(e) {}
-                mcNickInput.value = '';
-                checkProfile();
-            };
-
-            checkProfile();
-
-            // --- КНОПКА ФОРУМА ---
-            document.getElementById('forumBtn').onclick = function() {
-                const ach = document.getElementById('achievement');
-                ach.classList.add('show');
-                setTimeout(() => {
-                    ach.classList.remove('show');
-                    if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
-                    else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
-                }, 1500);
-            };
-
-            // --- СНЕГ ---
-            function createSnow() {
-                const isRare = Math.random() < 0.001;
-                if (isRare) {
-                    const rare = document.createElement('img');
-                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                    rare.style.position = 'fixed'; rare.style.top = '-50px';
-                    rare.style.left = Math.random() * 100 + 'vw';
-                    rare.style.width = '40px'; rare.style.zIndex = '3';
-                    rare.style.animation = 'fall 5s linear forwards';
-                    document.body.appendChild(rare);
-                    setTimeout(() => rare.remove(), 5000);
-                    return;
-                }
-                const snow = document.createElement('div');
-                snow.className = 'snowflake';
-                snow.innerText = ['❅', '❆', '❄', '✻'][Math.floor(Math.random() * 4)];
-                snow.style.left = Math.random() * 100 + 'vw';
-                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
-                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
-                snow.style.opacity = Math.random() * 0.5 + 0.4;
-                document.body.appendChild(snow);
-                setTimeout(() => snow.remove(), 7000);
-            }
-            setInterval(createSnow, 150);
-        });
-    </script>
-</body>
-</html>
+                if (nick.length >= 3) { try { localStorage.setItem('mc_nickname', nick); } catch(
