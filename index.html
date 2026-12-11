@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Minecraft Hub v11</title>
+    <title>Minecraft Hub v12</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
@@ -59,12 +59,15 @@
 
         .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
         
-        /* Контейнер для скина */
-        #skin_container { width: 100%; height: 180px; cursor: grab; outline: none; display: none; }
-        #skin_container:active { cursor: grabbing; }
-
-        /* Запасной 2D скин (пока грузится 3D или если 3D сломалось) */
-        #mcAvatarFallback { width: 80px; height: 80px; image-rendering: pixelated; display: none; margin: 30px 0; }
+        /* Картинка скина в полный рост */
+        .skin-body {
+            width: 120px;
+            height: 180px;
+            object-fit: contain;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 15px rgba(0, 229, 255, 0.4));
+            margin: 10px 0;
+        }
 
         .profile-info { text-align: center; width: 100%; }
         .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
@@ -148,9 +151,8 @@
             
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" id="changeBtn">Сменить</button>
-                <!-- Сначала видим 2D, потом если загрузится - появится 3D -->
-                <canvas id="skin_container"></canvas>
-                <img id="mcAvatarFallback" src="" alt="Skin">
+                <!-- Тут будет полноценный скин в полный рост (как 3D, но 2D-картинкой) -->
+                <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
                 <div class="profile-info">
                     <h3 id="mcNickname">Никнейм</h3>
                 </div>
@@ -198,9 +200,8 @@
         </div>
     </div>
 
-    <div class="version-marker">v11.0 (Stable)</div>
+    <div class="version-marker">v12.0 (Stable 2D)</div>
 
-    <!-- СКРИПТ 1: БАЗОВАЯ ЛОГИКА (РАБОТАЕТ ВСЕГДА) -->
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let tg = null;
@@ -211,58 +212,20 @@
                 }
             } catch(e) {}
 
-            // Профиль
             const loginForm = document.getElementById('loginForm');
             const profileCard = document.getElementById('profileCard');
             const mcNickInput = document.getElementById('mcNickInput');
             const mcNickname = document.getElementById('mcNickname');
-            const canvas = document.getElementById("skin_container");
-            const fallbackImg = document.getElementById("mcAvatarFallback");
-            let skinViewer = null;
+            const mcSkinBody = document.getElementById('mcSkinBody');
 
-            // Функция отрисовки 2D (мгновенно)
-            function show2DSkin(nick) {
-                canvas.style.display = 'none';
-                fallbackImg.style.display = 'block';
-                fallbackImg.src = `https://mc-heads.net/avatar/${nick}/100`;
-            }
-
-            // Функция запуска 3D (в фоне)
-            function init3DSkin(nick) {
-                // Проверяем, загрузилась ли библиотека
-                if (typeof skinview3d !== 'undefined') {
-                    try {
-                        canvas.style.display = 'block';
-                        fallbackImg.style.display = 'none';
-                        if (skinViewer) skinViewer.dispose();
-                        skinViewer = new skinview3d.SkinViewer({
-                            canvas: canvas, width: 250, height: 180,
-                            skin: `https://mc-heads.net/skin/${nick}`
-                        });
-                        skinViewer.controls.enableRotate = true; 
-                        skinViewer.controls.enableZoom = false; 
-                        skinViewer.animation = new skinview3d.WalkingAnimation();
-                        skinViewer.animation.speed = 0.5; 
-                        skinViewer.camera.position.x = 30;
-                        skinViewer.camera.position.y = 20;
-                        skinViewer.camera.position.z = 50;
-                    } catch (e) {
-                        console.log("3D сбой, оставляем 2D");
-                        show2DSkin(nick);
-                    }
-                } else {
-                    // Если библиотека не загрузилась, грузим скрипт
-                    const script = document.createElement('script');
-                    script.src = 'https://cdn.jsdelivr.net/npm/skinview3d@3.0.0/bundles/skinview3d.bundle.js';
-                    script.onload = () => init3DSkin(nick); // Пробуем снова после загрузки
-                    script.onerror = () => console.log("Не удалось скачать 3D библиотеку");
-                    document.head.appendChild(script);
-                }
-            }
-
+            // Загрузка скина (2D-рендер в полный рост, грузится мгновенно)
             function loadSkin(nick) {
-                show2DSkin(nick); // Сначала показываем 2D, чтобы не было пустоты
-                setTimeout(() => init3DSkin(nick), 100); // В фоне грузим 3D
+                // Этот сервис отдает красивую картинку скина в полный рост
+                mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
+                mcSkinBody.onerror = function() {
+                    // Если ник неправильный, ставим Стива
+                    this.src = `https://mc-heads.net/body/Steve/150`;
+                };
             }
 
             function checkProfile() {
@@ -293,13 +256,11 @@
             document.getElementById('changeBtn').onclick = function() {
                 try { localStorage.removeItem('mc_nickname'); } catch(e) {}
                 mcNickInput.value = '';
-                if (skinViewer) { skinViewer.dispose(); skinViewer = null; }
                 checkProfile();
             };
 
             checkProfile();
 
-            // Кнопка Форума
             document.getElementById('forumBtn').onclick = function() {
                 const ach = document.getElementById('achievement');
                 ach.classList.add('show');
@@ -364,4 +325,38 @@
                         const anim = conf.animate([
                             { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
                             { transform: `translate(${x}px, ${y}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
-                        ], { durat
+                        ], { duration: 1000 + Math.random() * 1000, easing: 'cubic-bezier(0, .9, .57, 1)' });
+                        anim.onfinish = () => conf.remove();
+                    }
+                }, 5100);
+            };
+
+            // Снег
+            function createSnow() {
+                const isRare = Math.random() < 0.001;
+                if (isRare) {
+                    const rare = document.createElement('img');
+                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
+                    rare.style.position = 'fixed'; rare.style.top = '-50px';
+                    rare.style.left = Math.random() * 100 + 'vw';
+                    rare.style.width = '40px'; rare.style.zIndex = '3';
+                    rare.style.animation = 'fall 5s linear forwards';
+                    document.body.appendChild(rare);
+                    setTimeout(() => rare.remove(), 5000);
+                    return;
+                }
+                const snow = document.createElement('div');
+                snow.className = 'snowflake';
+                snow.innerText = ['❅', '❆', '❄', '✻'][Math.floor(Math.random() * 4)];
+                snow.style.left = Math.random() * 100 + 'vw';
+                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
+                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                snow.style.opacity = Math.random() * 0.5 + 0.4;
+                document.body.appendChild(snow);
+                setTimeout(() => snow.remove(), 7000);
+            }
+            setInterval(createSnow, 150);
+        });
+    </script>
+</body>
+</html>
