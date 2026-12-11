@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Minecraft Hub v12</title>
+    <title>Minecraft Hub v10.0</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
@@ -151,7 +151,6 @@
             
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" id="changeBtn">Сменить</button>
-                <!-- Тут будет полноценный скин в полный рост (как 3D, но 2D-картинкой) -->
                 <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
                 <div class="profile-info">
                     <h3 id="mcNickname">Никнейм</h3>
@@ -200,7 +199,7 @@
         </div>
     </div>
 
-    <div class="version-marker">v12.0 (Stable 2D)</div>
+    <div class="version-marker">v10.0</div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -218,12 +217,9 @@
             const mcNickname = document.getElementById('mcNickname');
             const mcSkinBody = document.getElementById('mcSkinBody');
 
-            // Загрузка скина (2D-рендер в полный рост, грузится мгновенно)
             function loadSkin(nick) {
-                // Этот сервис отдает красивую картинку скина в полный рост
                 mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
                 mcSkinBody.onerror = function() {
-                    // Если ник неправильный, ставим Стива
                     this.src = `https://mc-heads.net/body/Steve/150`;
                 };
             }
@@ -271,7 +267,6 @@
                 }, 1500);
             };
 
-            // Рулетка
             const prizes = [
                 "64 алмаза! 💎", "Тотем бессмертия! 🗿", "20 TPS удачи! 📈", 
                 "Скелет промахнется! 💀", "Крипер не взорвет дом! 💥", "Деревня с лутом! 🏘",
@@ -331,7 +326,6 @@
                 }, 5100);
             };
 
-            // Снег
             function createSnow() {
                 const isRare = Math.random() < 0.001;
                 if (isRare) {
