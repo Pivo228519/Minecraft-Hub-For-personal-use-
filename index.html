@@ -71,23 +71,16 @@
             box-sizing: border-box;
         }
 
-        .input-group {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
+        .input-group { display: flex; flex-direction: column; gap: 10px; }
         .input-group input {
             background: rgba(255, 255, 255, 0.1);
             border: 1px solid var(--primary);
             color: #fff;
             padding: 10px;
             border-radius: 8px;
-            font-family: 'Montserrat', sans-serif;
             text-align: center;
             outline: none;
         }
-
         .input-group button {
             background: var(--primary);
             color: #000;
@@ -99,175 +92,72 @@
             text-transform: uppercase;
         }
 
-        .profile-card {
-            display: none;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            gap: 10px;
-            position: relative;
-        }
-
-        .profile-card img {
-            width: 70px;
-            height: 70px;
-            image-rendering: pixelated;
-            filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5));
-        }
-
-        .profile-info {
-            text-align: center;
-        }
-
-        .profile-info h3 {
-            margin: 0;
-            font-size: 18px;
-            color: var(--primary);
-            text-shadow: 0 0 5px rgba(0, 229, 255, 0.5);
-        }
-
+        .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; position: relative; }
+        .profile-card img { width: 70px; height: 70px; image-rendering: pixelated; }
+        .profile-info h3 { margin: 0; font-size: 18px; color: var(--primary); }
         .change-btn {
-            position: absolute;
-            top: 0;
-            right: 0;
-            background: transparent;
-            border: none;
-            color: #777;
-            font-size: 10px;
-            cursor: pointer;
-            text-decoration: underline;
+            position: absolute; top: 0; right: 0; background: transparent; border: none;
+            color: #777; font-size: 10px; cursor: pointer; text-decoration: underline;
         }
 
         .btn-glass {
             background: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
-            backdrop-filter: blur(10px);
-            color: #fff;
-            border: 1px solid rgba(0, 229, 255, 0.5);
-            padding: 14px;
-            font-size: 14px;
-            font-weight: 900;
-            width: 100%;
-            cursor: pointer;
-            text-transform: uppercase;
-            border-radius: 14px;
-            box-shadow: 0 8px 20px rgba(0, 229, 255, 0.2);
-            transition: all 0.3s ease;
-            box-sizing: border-box;
-            margin-bottom: 20px;
+            color: #fff; border: 1px solid rgba(0, 229, 255, 0.5);
+            padding: 14px; font-size: 14px; font-weight: 900; width: 100%;
+            cursor: pointer; text-transform: uppercase; border-radius: 14px;
+            box-sizing: border-box; margin-bottom: 20px; transition: 0.2s;
         }
         .btn-glass:active { transform: scale(0.96); }
 
-        .gift-area {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            cursor: pointer;
-        }
+        .gift-area { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .gift-text { font-size: 11px; text-transform: uppercase; color: var(--gold); margin-bottom: 5px; font-weight: 700; }
+        .gift-icon { font-size: 45px; animation: float 2s infinite; }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
-        .gift-text {
-            font-size: 11px;
-            text-transform: uppercase;
-            color: var(--gold);
-            margin-bottom: 5px;
-            font-weight: 700;
-        }
-
-        .gift-icon {
-            font-size: 45px;
-            filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
-            animation: float 2s ease-in-out infinite;
-        }
-        .gift-area:active .gift-icon { transform: scale(0.8); }
-
-        @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
-        }
-
-        .garland {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100px;
-            z-index: 5; pointer-events: none;
-        }
+        /* Гирлянда */
+        .garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; z-index: 5; pointer-events: none; }
         .wire { width: 100%; height: 100%; position: absolute; }
-        .bulb {
-            position: absolute; width: 12px; height: 12px; border-radius: 50%;
-            transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate;
-        }
-        .bulb::after {
-            content: ''; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
-            width: 4px; height: 4px; background: #333; border-radius: 2px;
-        }
-        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; box-shadow: 0 0 15px #ff0055; }
-        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; box-shadow: 0 0 15px #00ff55; animation-delay: 0.2s; }
-        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; box-shadow: 0 0 15px #0055ff; animation-delay: 0.4s; }
-        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; box-shadow: 0 0 15px #ffdd00; animation-delay: 0.6s; }
-        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; box-shadow: 0 0 15px #ff00ff; animation-delay: 0.8s; }
-        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; box-shadow: 0 0 15px #00ffff; animation-delay: 1.0s; }
-        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; box-shadow: 0 0 15px #ff8800; animation-delay: 1.2s; }
-        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; box-shadow: 0 0 15px #ff0055; animation-delay: 0.1s; }
-        .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; box-shadow: 0 0 15px #00ff55; animation-delay: 0.3s; }
-        @keyframes pulse { 0% { opacity: 0.3; filter: brightness(0.5); } 100% { opacity: 1; filter: brightness(1.5); } }
+        .bulb { position: absolute; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate; }
+        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; }
+        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
+        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; }
+        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
+        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; }
+        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
+        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; }
+        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
+        .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
+        @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 
-        .modal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.8); z-index: 1000;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            opacity: 0; pointer-events: none; transition: opacity 0.3s;
-        }
+        /* Модалка */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.3s; }
         .modal.active { opacity: 1; pointer-events: auto; }
         .wheel-box { position: relative; width: 270px; height: 270px; margin-bottom: 20px; }
-
-        .pointer {
-            position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
-            border-left: 15px solid transparent; border-right: 15px solid transparent;
-            border-top: 30px solid var(--gold); z-index: 20;
-        }
-
-        .wheel {
-            width: 100%; height: 100%; border-radius: 50%; border: 8px solid var(--gold);
-            background: conic-gradient(
-                #ff2a2a 0 30deg, #2a7fff 30deg 60deg, #2aff7a 60deg 90deg, 
-                #ffb02a 90deg 120deg, #b52aff 120deg 150deg, #2ae3ff 150deg 180deg,
-                #ff2a2a 180deg 210deg, #2a7fff 210deg 240deg, #2aff7a 240deg 270deg,
-                #ffb02a 270deg 300deg, #b52aff 300deg 330deg, #2ae3ff 330deg 360deg
-            );
-            transition: transform 5s cubic-bezier(0.15, 1, 0.15, 1);
-            position: relative;
-        }
-
-        .wheel-center {
-            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 45px; height: 45px; background: radial-gradient(circle, #fff, var(--gold));
-            border: 3px solid #fff; border-radius: 50%; z-index: 10;
-        }
-
+        .pointer { position: absolute; top: -15px; left: 50%; transform: translateX(-50%); border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid var(--gold); z-index: 20; }
+        .wheel { width: 100%; height: 100%; border-radius: 50%; border: 8px solid var(--gold); background: conic-gradient(#ff2a2a 0 30deg, #2a7fff 30deg 60deg, #2aff7a 60deg 90deg, #ffb02a 90deg 120deg, #b52aff 120deg 150deg, #2ae3ff 150deg 180deg, #ff2a2a 180deg 210deg, #2a7fff 210deg 240deg, #2aff7a 240deg 270deg, #ffb02a 270deg 300deg, #b52aff 300deg 330deg, #2ae3ff 330deg 360deg); transition: transform 5s cubic-bezier(0.15, 1, 0.15, 1); position: relative; }
+        .wheel-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 45px; height: 45px; background: var(--gold); border: 3px solid #fff; border-radius: 50%; z-index: 10; }
         .icon { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin-top: -15px; margin-left: -15px; font-size: 20px; display: flex; align-items: center; justify-content: center; z-index: 3; }
-        .result { font-size: 16px; font-weight: 900; text-align: center; margin-bottom: 20px; color: #fff; line-height: 1.4; padding: 0 15px;}
-        
-        .btn-action {
-            background: #fff; color: #111; border: none; padding: 15px 40px;
-            font-size: 16px; font-weight: 900; border-radius: 50px; cursor: pointer;
-        }
+        .result { font-size: 16px; font-weight: 900; text-align: center; margin-bottom: 20px; padding: 0 15px;}
+        .btn-action { background: #fff; color: #111; border: none; padding: 15px 40px; font-size: 16px; font-weight: 900; border-radius: 50px; cursor: pointer; }
         .btn-close { background: #333; color: #fff; display: none; margin-top: 10px; }
 
         .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; pointer-events: none; z-index: 2000; }
 
-        .achievement {
-            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
-            background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px;
-            display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s;
-            width: 80%; max-width: 300px;
-        }
+        .achievement { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s; width: 80%; max-width: 300px; }
         .achievement.show { top: 20px; }
-        .ach-icon { font-size: 30px; }
         .ach-text h4 { margin: 0; color: #ffff55; font-size: 14px; }
         .ach-text p { margin: 2px 0 0; color: #fff; font-size: 12px; }
-        
-        /* МАРКЕР ВЕРСИИ */
-        .version-marker {
-            position: absolute; bottom: 5px; right: 15px;
-            font-size: 10px; color: #4caf50; z-index: 9999; font-weight: bold;
+
+        /* Снежинки (через CSS, чтобы не грузить процессор) */
+        .snowflake {
+            position: fixed; top: -20px; color: #fff; pointer-events: none; z-index: 1;
+            animation: fall linear forwards;
         }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(360deg); }
+        }
+        
+        .version-marker { position: absolute; bottom: 5px; right: 15px; font-size: 10px; color: #4caf50; z-index: 9999; font-weight: bold; }
     </style>
 </head>
 <body>
@@ -284,14 +174,14 @@
     <div class="app-container">
         <h1>MINECRAFT HUB</h1>
         
-        <div class="profile-section" id="profileSection">
+        <div class="profile-section">
             <div class="input-group" id="loginForm">
-                <input type="text" id="mcNickInput" placeholder="Введи свой ник в MC" maxlength="16" autocomplete="off">
-                <button onclick="saveProfile()">Загрузить скин</button>
+                <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
+                <button id="saveBtn">Загрузить скин</button>
             </div>
             
             <div class="profile-card" id="profileCard">
-                <button class="change-btn" onclick="changeProfile()">Сменить</button>
+                <button class="change-btn" id="changeBtn">Сменить</button>
                 <img id="mcAvatar" src="" alt="Skin">
                 <div class="profile-info">
                     <h3 id="mcNickname">Никнейм</h3>
@@ -299,9 +189,9 @@
             </div>
         </div>
 
-        <button class="btn-glass" onclick="goToForum()">На форум</button>
+        <button class="btn-glass" id="forumBtn">На форум</button>
 
-        <div class="gift-area" onclick="openWheel()">
+        <div class="gift-area" id="giftBtn">
             <div class="gift-text">Крутить рулетку</div>
             <div class="gift-icon">🎁</div>
         </div>
@@ -328,8 +218,8 @@
         </div>
         
         <div class="result" id="resultText">Крути и узнай свою судьбу!</div>
-        <button class="btn-action" id="spinBtn" onclick="spin()">Крутить!</button>
-        <button class="btn-action btn-close" id="closeBtn" onclick="closeWheel()">Закрыть</button>
+        <button class="btn-action" id="spinBtn">Крутить!</button>
+        <button class="btn-action btn-close" id="closeBtn">Закрыть</button>
     </div>
 
     <div class="achievement" id="achievement">
@@ -340,131 +230,184 @@
         </div>
     </div>
 
-    <div class="version-marker">Версия 7</div>
+    <div class="version-marker">Версия 8 (Стабильная)</div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        
-        function checkProfile() {
-            try {
-                const savedNick = localStorage.getItem('mc_nickname');
-                if (savedNick) {
-                    document.getElementById('loginForm').style.display = 'none';
-                    document.getElementById('profileCard').style.display = 'flex';
-                    document.getElementById('mcNickname').innerText = savedNick;
-                    
-                    const img = document.getElementById('mcAvatar');
-                    img.src = `https://mc-heads.net/avatar/${savedNick}/100`;
-                    img.onerror = function() { this.src = 'https://mc-heads.net/avatar/Steve/100'; };
-                } else {
-                    document.getElementById('loginForm').style.display = 'flex';
-                    document.getElementById('profileCard').style.display = 'none';
-                }
-            } catch (e) {
-                document.getElementById('loginForm').style.display = 'flex';
-                document.getElementById('profileCard').style.display = 'none';
-            }
-        }
-
-        function saveProfile() {
-            const nick = document.getElementById('mcNickInput').value.trim();
-            if (nick.length >= 3) {
-                try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
-                checkProfile();
-            } else {
-                if (tg && tg.showAlert) tg.showAlert("Ник должен быть от 3 символов!");
-            }
-        }
-
-        function changeProfile() {
-            try { localStorage.removeItem('mc_nickname'); } catch(e) {}
-            document.getElementById('mcNickInput').value = '';
-            checkProfile();
-        }
-
-        function goToForum() {
-            const ach = document.getElementById('achievement');
-            ach.classList.add('show');
-            setTimeout(() => {
-                ach.classList.remove('show');
-                if (tg && tg.openLink) tg.openLink("https://minecraft-inside.ru/forum/"); 
-                else window.open("https://minecraft-inside.ru/forum/", "_blank");
-            }, 1500);
-        }
-
-        const prizes = [
-            "64 алмаза в инвентарь! 💎", "Тотем бессмертия сработает в жизни! 🗿",
-            "20 TPS удачи на весь год! 📈", "Скелет промахнется 100 раз! 💀",
-            "Крипер не взорвет твой дом! 💥", "Деревня с лучшим лутом! 🏘",
-            "Кирка на Эфф. V с 1 раза! ⛏", "Голод не отнимает здоровье! 🍗",
-            "Свинья станет маунтом! 🐷", "Зелье невидимости в реале! 🧪",
-            "Молния не попадет в дом! ⚡", "Эндер-дракон с 1 удара! 🐉"
-        ];
-
-        let currentRotation = 0;
-        let isSpinning = false;
-
-        function openWheel() {
-            document.getElementById('wheelModal').classList.add('active');
-            document.getElementById('resultText').innerText = "Крути и узнай свою судьбу!";
-            document.getElementById('spinBtn').style.display = 'block';
-            document.getElementById('closeBtn').style.display = 'none';
-        }
-
-        function closeWheel() {
-            document.getElementById('wheelModal').classList.remove('active');
-        }
-
-        function spin() {
-            if (isSpinning) return;
-            isSpinning = true;
-            document.getElementById('spinBtn').style.display = 'none';
-            document.getElementById('resultText').innerText = "Крутится...";
-
-            const randomIndex = Math.floor(Math.random() * prizes.length);
-            const targetAngle = (randomIndex * 30) + 15; 
-            const spinDegrees = 3600 + (360 - targetAngle); 
+        // ВСЁ ВНУТРИ WINDOW.ONLOAD, ЧТОБЫ ГАРАНТИРОВАННО ЗАГРУЗИЛОСЬ
+        window.onload = function() {
             
-            currentRotation += spinDegrees;
-            document.getElementById('wheel').style.transform = `rotate(${currentRotation}deg)`;
-
-            setTimeout(() => {
-                isSpinning = false;
-                document.getElementById('resultText').innerText = prizes[randomIndex];
-                document.getElementById('closeBtn').style.display = 'block';
-                createConfetti();
-            }, 5100);
-        }
-
-        function createConfetti() {
-            const colors = ['#ff0055', '#00ff55', '#0055ff', '#ffdd00', '#ff00ff', '#00ffff'];
-            for (let i = 0; i < 50; i++) {
-                const confetti = document.createElement('div');
-                confetti.classList.add('confetti');
-                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
-                confetti.style.left = '50%';
-                confetti.style.top = '40%';
-                document.body.appendChild(confetti);
-                const x = (Math.random() - 0.5) * window.innerWidth;
-                const y = (Math.random() - 0.5) * window.innerHeight;
-                const animation = confetti.animate([
-                    { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
-                    { transform: `translate(${x}px, ${y}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
-                ], { duration: 1000 + Math.random() * 1000, easing: 'cubic-bezier(0, .9, .57, 1)' });
-                animation.onfinish = () => confetti.remove();
+            // 1. Безопасная инициализация Telegram
+            let tg = null;
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    tg = window.Telegram.WebApp;
+                    tg.expand();
+                }
+            } catch(e) {
+                console.log("Telegram API недоступен");
             }
-        }
 
-        function createSnow() {
-            const isRare = Math.random() < 0.001; 
+            // 2. Элементы
+            const loginForm = document.getElementById('loginForm');
+            const profileCard = document.getElementById('profileCard');
+            const mcNickInput = document.getElementById('mcNickInput');
+            const mcAvatar = document.getElementById('mcAvatar');
+            const mcNickname = document.getElementById('mcNickname');
+            const modal = document.getElementById('wheelModal');
+            const wheel = document.getElementById('wheel');
+            const resultText = document.getElementById('resultText');
+            const spinBtn = document.getElementById('spinBtn');
+            const closeBtn = document.getElementById('closeBtn');
+            const achievement = document.getElementById('achievement');
 
-            if (isRare) {
-                const rareDrop = document.createElement('img');
-                rareDrop.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                rareDrop.style.position = 'fixed';
-                rareDrop.style.top = '-50px';
-                rareDrop.style.left = Math.random() * 100 + 'vw';
-                rareDrop.style.width = '50px';
-                rareDrop.style.height = '50px';
-                rareDrop.style.pointerEvents = 'none';
-                rareDrop.style.zIndex = '3
+            // 3. Логика профиля
+            function checkProfile() {
+                try {
+                    const savedNick = localStorage.getItem('mc_nickname');
+                    if (savedNick) {
+                        loginForm.style.display = 'none';
+                        profileCard.style.display = 'flex';
+                        mcNickname.innerText = savedNick;
+                        mcAvatar.src = `https://mc-heads.net/avatar/${savedNick}/100`;
+                        mcAvatar.onerror = function() { this.src = 'https://mc-heads.net/avatar/Steve/100'; };
+                    } else {
+                        loginForm.style.display = 'flex';
+                        profileCard.style.display = 'none';
+                    }
+                } catch(e) {
+                    loginForm.style.display = 'flex';
+                    profileCard.style.display = 'none';
+                }
+            }
+
+            document.getElementById('saveBtn').onclick = function() {
+                const nick = mcNickInput.value.trim();
+                if (nick.length >= 3) {
+                    try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
+                    checkProfile();
+                } else {
+                    alert("Ник должен быть от 3 символов!");
+                }
+            };
+
+            document.getElementById('changeBtn').onclick = function() {
+                try { localStorage.removeItem('mc_nickname'); } catch(e) {}
+                mcNickInput.value = '';
+                checkProfile();
+            };
+
+            checkProfile(); // Запускаем проверку
+
+            // 4. Кнопка на форум
+            document.getElementById('forumBtn').onclick = function() {
+                achievement.classList.add('show');
+                setTimeout(() => {
+                    achievement.classList.remove('show');
+                    if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
+                    else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
+                }, 1500);
+            };
+
+            // 5. Логика колеса
+            const prizes = [
+                "64 алмаза в инвентарь! 💎", "Тотем бессмертия сработает в жизни! 🗿",
+                "20 TPS удачи на весь год! 📈", "Скелет промахнется 100 раз! 💀",
+                "Крипер не взорвет твой дом! 💥", "Деревня с лучшим лутом! 🏘",
+                "Кирка на Эфф. V с 1 раза! ⛏", "Голод не отнимает здоровье! 🍗",
+                "Свинья станет маунтом! 🐷", "Зелье невидимости в реале! 🧪",
+                "Молния не попадет в дом! ⚡", "Эндер-дракон с 1 удара! 🐉"
+            ];
+            let currentRotation = 0;
+            let isSpinning = false;
+
+            document.getElementById('giftBtn').onclick = function() {
+                modal.classList.add('active');
+                resultText.innerText = "Крути и узнай свою судьбу!";
+                spinBtn.style.display = 'block';
+                closeBtn.style.display = 'none';
+            };
+
+            closeBtn.onclick = function() {
+                modal.classList.remove('active');
+            };
+
+            spinBtn.onclick = function() {
+                if (isSpinning) return;
+                isSpinning = true;
+                spinBtn.style.display = 'none';
+                resultText.innerText = "Крутится...";
+
+                const randomIndex = Math.floor(Math.random() * prizes.length);
+                const targetAngle = (randomIndex * 30) + 15; 
+                const spinDegrees = 3600 + (360 - targetAngle); 
+                
+                currentRotation += spinDegrees;
+                wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+                setTimeout(() => {
+                    isSpinning = false;
+                    resultText.innerText = prizes[randomIndex];
+                    closeBtn.style.display = 'block';
+                    createConfetti();
+                }, 5100);
+            };
+
+            // 6. Конфетти
+            function createConfetti() {
+                const colors = ['#ff0055', '#00ff55', '#0055ff', '#ffdd00', '#ff00ff', '#00ffff'];
+                for (let i = 0; i < 40; i++) {
+                    const conf = document.createElement('div');
+                    conf.className = 'confetti';
+                    conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    conf.style.left = '50%';
+                    conf.style.top = '40%';
+                    document.body.appendChild(conf);
+                    
+                    const x = (Math.random() - 0.5) * window.innerWidth;
+                    const y = (Math.random() - 0.5) * window.innerHeight;
+                    
+                    const anim = conf.animate([
+                        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+                        { transform: `translate(${x}px, ${y}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                    ], { duration: 1000 + Math.random() * 1000, easing: 'cubic-bezier(0, .9, .57, 1)' });
+                    
+                    anim.onfinish = () => conf.remove();
+                }
+            }
+
+            // 7. Снег (самый безопасный)
+            function createSnow() {
+                const isRare = Math.random() < 0.001;
+
+                if (isRare) {
+                    const rare = document.createElement('img');
+                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
+                    rare.style.position = 'fixed';
+                    rare.style.top = '-50px';
+                    rare.style.left = Math.random() * 100 + 'vw';
+                    rare.style.width = '50px';
+                    rare.style.zIndex = '3';
+                    rare.style.animation = 'fall 5s linear forwards';
+                    document.body.appendChild(rare);
+                    setTimeout(() => rare.remove(), 5000);
+                    return;
+                }
+
+                const snow = document.createElement('div');
+                snow.className = 'snowflake';
+                snow.innerText = ['❅', '❆', '❄', '✻'][Math.floor(Math.random() * 4)];
+                snow.style.left = Math.random() * 100 + 'vw';
+                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
+                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                snow.style.opacity = Math.random() * 0.5 + 0.4;
+                
+                document.body.appendChild(snow);
+                
+                setTimeout(() => snow.remove(), 7000);
+            }
+
+            setInterval(createSnow, 100);
+        };
+    </script>
+</body>
+</html>
