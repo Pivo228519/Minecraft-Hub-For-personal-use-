@@ -407,7 +407,7 @@
         // --- СНЕГ (С ПАСХАЛКОЙ) ---
         function createSnow() {
             // Шанс выпадения редкой картинки 1 к 200 (0.5%)
-            const isRare = Math.random() < 0.005; 
+            const isRare = Math.random() < 0.05; 
 
             if (isRare) {
                 const rareDrop = document.createElement('img');
@@ -415,7 +415,7 @@
                 // ВНИМАНИЕ: Чтобы поставить ТВОЮ картинку, загрузи её в этот же репозиторий под именем "rare.png"
                 // и поменяй ссылку ниже на "./rare.png"
                 // Сейчас тут временная ссылка на пиксельный смайлик, чтобы ты увидел эффект.
-                rareDrop.src = 'https://i.ibb.co/68Zk9QZ/rare-face.png'; 
+                rareDrop.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
                 
                 rareDrop.style.position = 'fixed';
                 rareDrop.style.top = '-50px';
