@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minecraft Hub | Premium</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* --- БАЗА И ЖИВОЙ ФОН --- */
+        :root {
+            --primary: #00e5ff;
+            --primary-dark: #00838f;
+            --glass: rgba(20, 25, 30, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --gold: #ffd700;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- ГЛАВНОЕ СТЕКЛЯННОЕ ОКНО --- */
+        .app-container {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 30px 20px;
+            width: 85%;
+            max-width: 320px;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.05);
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 20px;
+            color: #fff;
+            text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
+            margin: 0 0 15px 0;
+            line-height: 1.4;
+            text-align: center;
+        }
+
+        p.subtitle {
+            font-size: 13px;
+            color: #b0bec5;
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        /* --- КНОПКА НА ФОРУМ (СИНЕЕ СТЕКЛО) --- */
+        .btn-glass {
+            background: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
+            backdrop-filter: blur(10px);
+            color: #fff;
+            border: 1px solid rgba(0, 229, 255, 0.5);
+            padding: 16px;
+            font-size: 15px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            width: 100%;
+            cursor: pointer;
+            text-transform: uppercase;
+            border-radius: 14px;
+            box-shadow: 0 8px 20px rgba(0, 229, 255, 0.2), inset 0 0 10px rgba(0, 229, 255, 0.2);
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1px;
+        }
+
+        .btn-glass::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: 0.5s;
+        }
+
+        .btn-glass:hover::before { left: 100%; }
+        .btn-glass:active { transform: scale(0.96); }
+
+        /* --- БЛОК ПОДАРКА --- */
+        .gift-area {
+            margin-top: 35px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .gift-text {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--gold);
+            margin-bottom: 10px;
+            font-weight: 700;
+            text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
+        }
+
+        .gift-icon {
+            font-size: 50px;
+            filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
+            animation: float 2s ease-in-out infinite;
+            transition: transform 0.2s;
+        }
+
+        .gift-area:active .gift-icon { transform: scale(0.8); }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        /* --- ГИРЛЯНДА --- */
+        .garland {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100px;
+            z-index: 5; pointer-events: none;
+        }
+        .wire { width: 100%; height: 100%; position: absolute; }
+        .bulb {
+            position: absolute; width: 12px; height: 12px; border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: pulse 1.5s infinite alternate;
+        }
+        .bulb::after {
+            content: ''; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
+            width: 4px; height: 4px; background: #333; border-radius: 2px;
+        }
+        /* Цвета и позиции лампочек (синхронизированы с дугой) */
+        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; box-shadow: 0 0 15px #ff0055; }
+        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; box-shadow: 0 0 15px #00ff55; animation-delay: 0.2s; }
+        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; box-shadow: 0 0 15px #0055ff; animation-delay: 0.4s; }
+        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; box-shadow: 0 0 15px #ffdd00; animation-delay: 0.6s; }
+        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; box-shadow: 0 0 15px #ff00ff; animation-delay: 0.8s; }
+        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; box-shadow: 0 0 15px #00ffff; animation-delay: 1.0s; }
+        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; box-shadow: 0 0 15px #ff8800; animation-delay: 1.2s; }
+        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; box-shadow: 0 0 15px #ff0055; animation-delay: 0.1s; }
+        .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; box-shadow: 0 0 15px #00ff55; animation-delay: 0.3s; }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; filter: brightness(0.5); }
+            100% { opacity: 1; filter: brightness(1.5); }
+        }
+
+        /* --- МОДАЛЬНОЕ ОКНО (КОЛЕСО) --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px);
+            z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        .modal.active { opacity: 1; pointer-events: auto; }
+
+        .wheel-box { position: relative; width: 290px; height: 290px; margin-bottom: 25px; }
+
+        .pointer {
+            position: absolute; top: -15px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0; 
+            border-left: 15px solid transparent; border-right: 15px solid transparent;
+            border-top: 30px solid var(--gold);
+            z-index: 20; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.8));
+        }
+
+        .wheel {
+            width: 100%; height: 100%; border-radius: 50%;
+            border: 8px solid var(--gold);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3), inset 0 0 30px rgba(0,0,0,0.8);
+            background: conic-gradient(
+                #ff2a2a 0 30deg, #2a7fff 30deg 60deg, #2aff7a 60deg 90deg, 
+                #ffb02a 90deg 120deg, #b52aff 120deg 150deg, #2ae3ff 150deg 180deg,
+                #ff2a2a 180deg 210deg, #2a7fff 210deg 240deg, #2aff7a 240deg 270deg,
+                #ffb02a 270deg 300deg, #b52aff 300deg 330deg, #2ae3ff 330deg 360deg
+            );
+            transition: transform 5s cubic-bezier(0.15, 1, 0.15, 1);
+            position: relative;
+        }
+
+        .wheel::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 50%;
+            background: repeating-conic-gradient(transparent 0deg 28deg, rgba(0,0,0,0.4) 28deg 30deg);
+            z-index: 2;
+        }
+
+        .wheel-center {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 50px; height: 50px; background: radial-gradient(circle, #fff, var(--gold));
+            border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 20px rgba(0,0,0,0.8); z-index: 10;
+        }
+
+        .icon {
+            position: absolute; top: 50%; left: 50%; width: 30px; height: 30px;
+            margin-top: -15px; margin-left: -15px; font-size: 22px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 3; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+        }
+
+        .result { font-size: 18px; font-weight: 900; text-align: center; margin-bottom: 20px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); line-height: 1.4; padding: 0 15px;}
+        
+        .btn-action {
+            background: #fff; color: #111; border: none; padding: 15px 40px;
+            font-size: 16px; font-weight: 900; border-radius: 50px; text-transform: uppercase;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3); cursor: pointer; transition: 0.2s;
+        }
+        .btn-action:active { transform: scale(0.95); }
+        .btn-close { background: #333; color: #fff; display: none; margin-top: 10px; }
+
+        /* --- КОНФЕТТИ --- */
+        .confetti {
+            position: absolute; width: 10px; height: 10px;
+            background: #f00; opacity: 0; pointer-events: none; z-index: 2000;
+        }
+
+        /* --- АЧИВКА MINECRAFT --- */
+        .achievement {
+            position: fixed; top: -100px; left: 50%; transform: translateX(-50%);
+            background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px;
+            display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); width: 80%; max-width: 300px;
+        }
+        .achievement.show { top: 20px; }
+        .ach-icon { font-size: 30px; }
+        .ach-text h4 { margin: 0; color: #ffff55; font-size: 14px; }
+        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <!-- Гирлянда -->
+    <div class="garland">
+        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+    </div>
+
+    <!-- Главное меню -->
+    <div class="app-container">
+        <h1>MINECRAFT<br>HUB</h1>
+        <p class="subtitle">Добро пожаловать! Испытай удачу или загляни на наш форум.</p>
+        
+        <button class="btn-glass" onclick="goToForum()">На форум</button>
+
+        <div class="gift-area" onclick="openWheel()">
+            <div class="gift-text">Крутить рулетку</div>
+            <div class="gift-icon">🎁</div>
+        </div>
+    </div>
+
+    <!-- Модальное окно с колесом -->
+    <div class="modal" id="wheelModal">
+        <div class="wheel-box">
+            <div class="pointer"></div>
+            <div class="wheel" id="wheel">
+                <div class="icon" style="transform: rotate(15deg) translateY(-90px) rotate(-15deg);">💎</div>
+                <div class="icon" style="transform: rotate(45deg) translateY(-90px) rotate(-45deg);">🗿</div>
+                <div class="icon" style="transform: rotate(75deg) translateY(-90px) rotate(-75deg);">📈</div>
+                <div class="icon" style="transform: rotate(105deg) translateY(-90px) rotate(-105deg);">💀</div>
+                <div class="icon" style="transform: rotate(135deg) translateY(-90px) rotate(-135deg);">💥</div>
+                <div class="icon" style="transform: rotate(165deg) translateY(-90px) rotate(-165deg);">🏘</div>
+                <div class="icon" style="transform: rotate(195deg) translateY(-90px) rotate(-195deg);">⛏</div>
+                <div class="icon" style="transform: rotate(225deg) translateY(-90px) rotate(-225deg);">🍗</div>
+                <div class="icon" style="transform: rotate(255deg) translateY(-90px) rotate(-255deg);">🐷</div>
+                <div class="icon" style="transform: rotate(285deg) translateY(-90px) rotate(-285deg);">🧪</div>
+                <div class="icon" style="transform: rotate(315deg) translateY(-90px) rotate(-315deg);">⚡</div>
+                <div class="icon" style="transform: rotate(345deg) translateY(-90px) rotate(-345deg);">🐉</div>
+                <div class="wheel-center"></div>
+            </div>
+        </div>
+        
+        <div class="result" id="resultText">Крути и узнай свою судьбу!</div>
+        <button class="btn-action" id="spinBtn" onclick="spin()">Крутить!</button>
+        <button class="btn-action btn-close" id="closeBtn" onclick="closeWheel()">Закрыть</button>
+    </div>
+
+    <!-- Ачивка -->
+    <div class="achievement" id="achievement">
+        <div class="ach-icon">🏆</div>
+        <div class="ach-text">
+            <h4>Достижение получено!</h4>
+            <p>Переход на форум</p>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // --- ЛОГИКА КНОПКИ ФОРУМА ---
+        function goToForum() {
+            // Показываем ачивку
+            const ach = document.getElementById('achievement');
+            ach.classList.add('show');
+            
+            if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+            setTimeout(() => {
+                ach.classList.remove('show');
+                tg.openLink("https://minecraft-inside.ru/forum/"); 
+            }, 1500);
+        }
+
+        // --- ЛОГИКА КОЛЕСА ---
+        const prizes = [
+            "64 алмаза в инвентарь! 💎", "Тотем бессмертия сработает в жизни! 🗿",
+            "20 TPS удачи на весь год! 📈", "Скелет промахнется 100 раз! 💀",
+            "Крипер не взорвет твой дом! 💥", "Деревня с лучшим лутом! 🏘",
+            "Кирка на Эфф. V с 1 раза! ⛏", "Голод не отнимает здоровье! 🍗",
+            "Свинья станет маунтом! 🐷", "Зелье невидимости в реале! 🧪",
+            "Молния не попадет в дом! ⚡", "Эндер-дракон с 1 удара! 🐉"
+        ];
+
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        function openWheel() {
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            document.getElementById('wheelModal').classList.add('active');
+            document.getElementById('resultText').innerText = "Крути и узнай свою судьбу!";
+            document.getElementById('spinBtn').style.display = 'block';
+            document.getElementById('closeBtn').style.display = 'none';
+        }
+
+        function closeWheel() {
+            document.getElementById('wheelModal').classList.remove('active');
+        }
+
+        function spin() {
+            if (isSpinning) return;
+            isSpinning = true;
+
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+            document.getElementById('spinBtn').style.display = 'none';
+            document.getElementById('resultText').innerText = "Крутится...";
+
+            const randomIndex = Math.floor(Math.random() * prizes.length);
+            const targetAngle = (randomIndex * 30) + 15; 
+            const spinDegrees = 3600 + (360 - targetAngle); // 10 оборотов
+            
+            currentRotation += spinDegrees;
+            document.getElementById('wheel').style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+                document.getElementById('resultText').innerText = prizes[randomIndex];
+                document.getElementById('closeBtn').style.display = 'block';
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                
+                // Запуск конфетти
+                createConfetti();
+            }, 5100);
+        }
+
+        // --- КОНФЕТТИ (САЛЮТ) ---
+        function createConfetti() {
+            const colors = ['#ff0055', '#00ff55', '#0055ff', '#ffdd00', '#ff00ff', '#00ffff'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.left = '50%';
+                confetti.style.top = '40%';
+                
+                // Случайное направление
+                const x = (Math.random() - 0.5) * window.innerWidth;
+                const y = (Math.random() - 0.5) * window.innerHeight;
+                
+                document.body.appendChild(confetti);
+
+                const animation = confetti.animate([
+                    { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(${x}px, ${y}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                ], {
+                    duration: 1000 + Math.random() * 1000,
+                    easing: 'cubic-bezier(0, .9, .57, 1)'
+                });
+
+                animation.onfinish = () => confetti.remove();
+            }
+        }
+
+        // --- СНЕГ (С ЭФФЕКТОМ ГЛУБИНЫ) ---
+        function createSnow() {
+            const snow = document.createElement('div');
+            snow.style.position = 'fixed';
+            snow.style.top = '-10px';
+            snow.style.left = Math.random() * 100 + 'vw';
+            snow.style.color = '#fff';
+            snow.style.pointerEvents = 'none';
+            snow.style.zIndex = '1';
+            
+            const flakes = ['❅', '❆', '❄', '✻'];
+            snow.innerText = flakes[Math.floor(Math.random() * flakes.length)];
+            
+            // Разный размер для эффекта глубины
+            const size = Math.random() * 20 + 5; 
+            snow.style.fontSize = size + 'px';
+            
+            // Размытие для дальних снежинок
+            if (size < 10) {
+                snow.style.filter = 'blur(1.5px)';
+                snow.style.opacity = '0.4';
+            } else {
+                snow.style.textShadow = '0 0 10px rgba(255,255,255,0.8)';
+                snow.style.opacity = '0.9';
+            }
+
+            document.body.appendChild(snow);
+
+            const duration = Math.random() * 5000 + 5000;
+            const sway = (Math.random() - 0.5) * 100;
+
+            const animation = snow.animate([
+                { transform: `translate(0, 0) rotate(0deg)` },
+                { transform: `translate(${sway}px, 110vh) rotate(${Math.random() * 360}deg)` }
+            ], {
+                duration: duration,
+                easing: 'linear'
+            });
+
+            animation.onfinish = () => snow.remove();
+        }
+
+        setInterval(createSnow, 100);
+    </script>
+</body>
+  </html>
