@@ -155,7 +155,6 @@
             content: ''; position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
             width: 4px; height: 4px; background: #333; border-radius: 2px;
         }
-        /* Цвета и позиции лампочек (синхронизированы с дугой) */
         .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; box-shadow: 0 0 15px #ff0055; }
         .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; box-shadow: 0 0 15px #00ff55; animation-delay: 0.2s; }
         .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; box-shadow: 0 0 15px #0055ff; animation-delay: 0.4s; }
@@ -318,7 +317,6 @@
 
         // --- ЛОГИКА КНОПКИ ФОРУМА ---
         function goToForum() {
-            // Показываем ачивку
             const ach = document.getElementById('achievement');
             ach.classList.add('show');
             
@@ -375,13 +373,11 @@
                 document.getElementById('resultText').innerText = prizes[randomIndex];
                 document.getElementById('closeBtn').style.display = 'block';
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-                
-                // Запуск конфетти
                 createConfetti();
             }, 5100);
         }
 
-        // --- КОНФЕТТИ (САЛЮТ) ---
+        // --- КОНФЕТТИ ---
         function createConfetti() {
             const colors = ['#ff0055', '#00ff55', '#0055ff', '#ffdd00', '#ff00ff', '#00ffff'];
             for (let i = 0; i < 50; i++) {
@@ -391,7 +387,6 @@
                 confetti.style.left = '50%';
                 confetti.style.top = '40%';
                 
-                // Случайное направление
                 const x = (Math.random() - 0.5) * window.innerWidth;
                 const y = (Math.random() - 0.5) * window.innerHeight;
                 
@@ -409,49 +404,54 @@
             }
         }
 
-        // --- СНЕГ (С ЭФФЕКТОМ ГЛУБИНЫ) ---
+        // --- СНЕГ (С ПАСХАЛКОЙ) ---
         function createSnow() {
+            // Шанс выпадения редкой картинки 1 к 200 (0.5%)
+            const isRare = Math.random() < 0.005; 
+
+            if (isRare) {
+                const rareDrop = document.createElement('img');
+                
+                // ВНИМАНИЕ: Чтобы поставить ТВОЮ картинку, загрузи её в этот же репозиторий под именем "rare.png"
+                // и поменяй ссылку ниже на "./rare.png"
+                // Сейчас тут временная ссылка на пиксельный смайлик, чтобы ты увидел эффект.
+                rareDrop.src = 'https://i.ibb.co/68Zk9QZ/rare-face.png'; 
+                
+                rareDrop.style.position = 'fixed';
+                rareDrop.style.top = '-50px';
+                rareDrop.style.left = Math.random() * 100 + 'vw';
+                rareDrop.style.width = '50px';
+                rareDrop.style.height = '50px';
+                rareDrop.style.pointerEvents = 'none';
+                rareDrop.style.zIndex = '3';
+                rareDrop.style.imageRendering = 'pixelated'; // Чтобы пиксели были четкими
+                
+                document.body.appendChild(rareDrop);
+
+                // Радостная вибрация при появлении редкой картинки!
+                if (tg.HapticFeedback) {
+                    tg.HapticFeedback.notificationOccurred('success');
+                }
+
+                const duration = Math.random() * 5000 + 5000;
+                const sway = (Math.random() - 0.5) * 100;
+
+                const animation = rareDrop.animate([
+                    { transform: `translate(0, 0) rotate(0deg)` },
+                    { transform: `translate(${sway}px, 110vh) rotate(${Math.random() * 360}deg)` }
+                ], {
+                    duration: duration,
+                    easing: 'linear'
+                });
+
+                animation.onfinish = () => rareDrop.remove();
+                return; // Выходим, чтобы не рисовать обычную снежинку
+            }
+
+            // Обычная снежинка
             const snow = document.createElement('div');
             snow.style.position = 'fixed';
             snow.style.top = '-10px';
             snow.style.left = Math.random() * 100 + 'vw';
             snow.style.color = '#fff';
-            snow.style.pointerEvents = 'none';
-            snow.style.zIndex = '1';
-            
-            const flakes = ['❅', '❆', '❄', '✻'];
-            snow.innerText = flakes[Math.floor(Math.random() * flakes.length)];
-            
-            // Разный размер для эффекта глубины
-            const size = Math.random() * 20 + 5; 
-            snow.style.fontSize = size + 'px';
-            
-            // Размытие для дальних снежинок
-            if (size < 10) {
-                snow.style.filter = 'blur(1.5px)';
-                snow.style.opacity = '0.4';
-            } else {
-                snow.style.textShadow = '0 0 10px rgba(255,255,255,0.8)';
-                snow.style.opacity = '0.9';
-            }
-
-            document.body.appendChild(snow);
-
-            const duration = Math.random() * 5000 + 5000;
-            const sway = (Math.random() - 0.5) * 100;
-
-            const animation = snow.animate([
-                { transform: `translate(0, 0) rotate(0deg)` },
-                { transform: `translate(${sway}px, 110vh) rotate(${Math.random() * 360}deg)` }
-            ], {
-                duration: duration,
-                easing: 'linear'
-            });
-
-            animation.onfinish = () => snow.remove();
-        }
-
-        setInterval(createSnow, 100);
-    </script>
-</body>
-  </html>
+            snow.style.pointerEvents = 
