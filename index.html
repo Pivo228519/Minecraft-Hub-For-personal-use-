@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Minecraft Hub v9</title>
+    <title>Minecraft Hub v10</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Библиотека 3D скинов -->
     <script src="https://unpkg.com/skinview3d@3.0.0/bundles/skinview3d.bundle.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
@@ -16,18 +17,11 @@
         }
 
         body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            overflow: hidden;
-            font-family: 'Montserrat', sans-serif;
-            color: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            margin: 0; padding: 0; height: 100vh; overflow: hidden;
+            font-family: 'Montserrat', sans-serif; color: #fff;
+            display: flex; align-items: center; justify-content: center;
             background: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
-            background-size: 400% 400%;
-            animation: gradientBG 15s ease infinite;
+            background-size: 400% 400%; animation: gradientBG 15s ease infinite;
             user-select: none; 
         }
 
@@ -38,79 +32,40 @@
         }
 
         .app-container {
-            background: var(--glass);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            padding: 20px;
-            width: 85%;
-            max-width: 320px;
-            border-radius: 24px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            position: relative;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+            background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border); padding: 20px; width: 85%; max-width: 320px;
+            border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
         }
 
         h1 {
-            font-family: 'Press Start 2P', monospace;
-            font-size: 18px;
-            color: #fff;
+            font-family: 'Press Start 2P', monospace; font-size: 18px; color: #fff;
             text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-            margin: 0 0 15px 0;
-            text-align: center;
+            margin: 0 0 15px 0; text-align: center;
         }
 
         .profile-section {
-            width: 100%;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            padding: 10px;
-            margin-bottom: 15px;
-            box-sizing: border-box;
+            width: 100%; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px; padding: 10px; margin-bottom: 15px; box-sizing: border-box;
         }
 
         .input-group { display: flex; flex-direction: column; gap: 8px; }
         .input-group input {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid var(--primary);
-            color: #fff;
-            padding: 10px;
-            border-radius: 8px;
-            text-align: center;
-            outline: none;
+            background: rgba(255, 255, 255, 0.1); border: 1px solid var(--primary);
+            color: #fff; padding: 10px; border-radius: 8px; text-align: center; outline: none;
         }
         .input-group button {
-            background: var(--primary);
-            color: #000;
-            border: none;
-            padding: 10px;
-            border-radius: 8px;
-            font-weight: 900;
-            cursor: pointer;
-            text-transform: uppercase;
+            background: var(--primary); color: #000; border: none; padding: 10px;
+            border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase;
         }
 
-        .profile-card { 
-            display: none; 
-            align-items: center; 
-            justify-content: center; 
-            flex-direction: column; 
-            gap: 5px; 
-            position: relative;
-            width: 100%;
-        }
+        .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
         
-        #skin_container {
-            width: 100%;
-            height: 180px; 
-            cursor: grab;
-            outline: none;
-        }
+        #skin_container { width: 100%; height: 180px; cursor: grab; outline: none; display: none; }
         #skin_container:active { cursor: grabbing; }
+
+        /* Запасной 2D скин */
+        #mcAvatarFallback { width: 60px; height: 60px; image-rendering: pixelated; display: none; margin: 20px 0; }
 
         .profile-info { text-align: center; width: 100%; }
         .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
@@ -189,13 +144,13 @@
         <div class="profile-section">
             <div class="input-group" id="loginForm">
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
-                <!-- ТУТ ВОЗВРАЩЕНА НАДПИСЬ -->
                 <button id="saveBtn">Загрузить скин</button>
             </div>
             
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" id="changeBtn">Сменить</button>
                 <canvas id="skin_container"></canvas>
+                <img id="mcAvatarFallback" src="" alt="Skin">
                 <div class="profile-info">
                     <h3 id="mcNickname">Никнейм</h3>
                 </div>
@@ -243,7 +198,7 @@
         </div>
     </div>
 
-    <div class="version-marker">v9.2</div>
+    <div class="version-marker">v10.0 (Fix)</div>
 
     <script>
         window.onload = function() {
@@ -255,36 +210,48 @@
                 }
             } catch(e) {}
 
-            let skinViewer = null;
             const loginForm = document.getElementById('loginForm');
             const profileCard = document.getElementById('profileCard');
             const mcNickInput = document.getElementById('mcNickInput');
             const mcNickname = document.getElementById('mcNickname');
+            const canvas = document.getElementById("skin_container");
+            const fallbackImg = document.getElementById("mcAvatarFallback");
+            let skinViewer = null;
 
-            function load3DSkin(nickname) {
-                const canvas = document.getElementById("skin_container");
-                
-                if (skinViewer) {
-                    skinViewer.dispose();
+            // Функция безопасной загрузки 3D (или 2D, если 3D не загрузилось)
+            function loadSkin(nickname) {
+                try {
+                    // Проверяем, загрузилась ли 3D библиотека
+                    if (typeof skinview3d !== 'undefined') {
+                        canvas.style.display = 'block';
+                        fallbackImg.style.display = 'none';
+                        
+                        if (skinViewer) skinViewer.dispose();
+
+                        skinViewer = new skinview3d.SkinViewer({
+                            canvas: canvas,
+                            width: 250, height: 180,
+                            skin: `https://mc-heads.net/skin/${nickname}` 
+                        });
+
+                        skinViewer.controls.enableRotate = true; 
+                        skinViewer.controls.enableZoom = false; 
+                        skinViewer.animation = new skinview3d.WalkingAnimation();
+                        skinViewer.animation.speed = 0.5; 
+                        
+                        skinViewer.camera.position.x = 30;
+                        skinViewer.camera.position.y = 20;
+                        skinViewer.camera.position.z = 50;
+                    } else {
+                        throw new Error("Библиотека 3D не загрузилась");
+                    }
+                } catch (error) {
+                    // Если 3D сломалось, включаем 2D картинку
+                    console.log("Переход на 2D скин:", error);
+                    canvas.style.display = 'none';
+                    fallbackImg.style.display = 'block';
+                    fallbackImg.src = `https://mc-heads.net/avatar/${nickname}/100`;
                 }
-
-                skinViewer = new skinview3d.SkinViewer({
-                    canvas: canvas,
-                    width: 250, 
-                    height: 180,
-                    skin: `https://mc-heads.net/skin/${nickname}` 
-                });
-
-                skinViewer.controls.enableRotate = true; 
-                skinViewer.controls.enableZoom = false; 
-                skinViewer.controls.enablePan = false; 
-                
-                skinViewer.animation = new skinview3d.WalkingAnimation();
-                skinViewer.animation.speed = 0.5; 
-                
-                skinViewer.camera.position.x = 30;
-                skinViewer.camera.position.y = 20;
-                skinViewer.camera.position.z = 50;
             }
 
             function checkProfile() {
@@ -294,7 +261,7 @@
                         loginForm.style.display = 'none';
                         profileCard.style.display = 'flex';
                         mcNickname.innerText = savedNick;
-                        load3DSkin(savedNick);
+                        loadSkin(savedNick);
                     } else {
                         loginForm.style.display = 'flex';
                         profileCard.style.display = 'none';
@@ -305,12 +272,12 @@
                 }
             }
 
+            // --- ПРИВЯЗКА КНОПОК (теперь они работают даже если скин сломался) ---
             document.getElementById('saveBtn').onclick = function() {
                 const nick = mcNickInput.value.trim();
                 if (nick.length >= 3) {
                     try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
                     checkProfile();
-                    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
                 } else {
                     alert("Ник должен быть от 3 символов!");
                 }
@@ -323,8 +290,6 @@
                 checkProfile();
             };
 
-            checkProfile();
-
             document.getElementById('forumBtn').onclick = function() {
                 const ach = document.getElementById('achievement');
                 ach.classList.add('show');
@@ -335,6 +300,7 @@
                 }, 1500);
             };
 
+            // Рулетка
             const prizes = [
                 "64 алмаза! 💎", "Тотем бессмертия! 🗿", "20 TPS удачи! 📈", 
                 "Скелет промахнется! 💀", "Крипер не взорвет дом! 💥", "Деревня с лутом! 🏘",
@@ -375,41 +341,30 @@
                     isSpinning = false;
                     resultText.innerText = prizes[randomIndex];
                     closeBtn.style.display = 'block';
-                    createConfetti();
+                    
+                    // Конфетти
+                    const colors = ['#ff0055', '#00ff55', '#0055ff', '#ffdd00', '#ff00ff', '#00ffff'];
+                    for (let i = 0; i < 30; i++) {
+                        const conf = document.createElement('div');
+                        conf.className = 'confetti';
+                        conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+                        conf.style.left = '50%'; conf.style.top = '40%';
+                        document.body.appendChild(conf);
+                        const x = (Math.random() - 0.5) * window.innerWidth;
+                        const y = (Math.random() - 0.5) * window.innerHeight;
+                        const anim = conf.animate([
+                            { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+                            { transform: `translate(${x}px, ${y}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+                        ], { duration: 1000 + Math.random() * 1000, easing: 'cubic-bezier(0, .9, .57, 1)' });
+                        anim.onfinish = () => conf.remove();
+                    }
                 }, 5100);
             };
 
-            function createConfetti() {
-                const colors = ['#ff0055', '#00ff55', '#0055ff', '#ffdd00', '#ff00ff', '#00ffff'];
-                for (let i = 0; i < 30; i++) {
-                    const conf = document.createElement('div');
-                    conf.className = 'confetti';
-                    conf.style.background = colors[Math.floor(Math.random() * colors.length)];
-                    conf.style.left = '50%'; conf.style.top = '40%';
-                    document.body.appendChild(conf);
-                    const x = (Math.random() - 0.5) * window.innerWidth;
-                    const y = (Math.random() - 0.5) * window.innerHeight;
-                    const anim = conf.animate([
-                        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
-                        { transform: `translate(${x}px, ${y}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
-                    ], { duration: 1000 + Math.random() * 1000, easing: 'cubic-bezier(0, .9, .57, 1)' });
-                    anim.onfinish = () => conf.remove();
-                }
-            }
-
+            // Снег
             function createSnow() {
                 const isRare = Math.random() < 0.001;
                 if (isRare) {
                     const rare = document.createElement('img');
                     rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                    rare.style.position = 'fixed'; rare.style.top = '-50px';
-                    rare.style.left = Math.random() * 100 + 'vw';
-                    rare.style.width = '40px'; rare.style.zIndex = '3';
-                    rare.style.animation = 'fall 5s linear forwards';
-                    document.body.appendChild(rare);
-                    setTimeout(() => rare.remove(), 5000);
-                    return;
-                }
-                const snow = document.createElement('div');
-                snow.className = 'snowflake';
-                snow.inne
+                    rare.style.p
