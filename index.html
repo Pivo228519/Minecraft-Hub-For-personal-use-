@@ -7,7 +7,6 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
-        /* --- ТЕМЫ --- */
         :root {
             --primary: #00e5ff; --glass: rgba(20, 25, 30, 0.65); --glass-border: rgba(255, 255, 255, 0.15);
             --gold: #ffd700; --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
@@ -36,17 +35,14 @@
         }
         @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
-        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn {
-            transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-        }
+        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn { transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease; }
 
         .app-container {
             background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border); padding: 25px 20px; width: 85%; max-width: 320px;
-            border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
+            border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); position: relative; z-index: 10;
+            display: flex; flex-direction: column; align-items: center;
         }
-
         .theme-btn {
             position: absolute; top: 15px; left: 15px; background: var(--input-bg); border: 1px solid var(--glass-border);
             color: var(--text-color); font-size: 16px; cursor: pointer; border-radius: 50%; width: 35px; height: 35px;
@@ -54,7 +50,7 @@
         }
         .theme-btn:active { transform: scale(0.9); }
 
-        h1 { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color); text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary); margin: 0 0 20px 0; text-align: center; }
+        h1 { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color); text-shadow: 0 0 10px var(--primary); margin: 0 0 20px 0; text-align: center; }
 
         .profile-section { width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; margin-bottom: 15px; box-sizing: border-box; }
         .input-group { display: flex; flex-direction: column; gap: 8px; }
@@ -62,9 +58,9 @@
         .input-group button { background: var(--primary); color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase; }
 
         .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
-        .skin-body { width: 100px; height: 150px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 15px var(--primary)); margin: 10px 0; }
+        .skin-body { width: 100px; height: 150px; object-fit: contain; image-rendering: pixelated; margin: 10px 0; filter: drop-shadow(0 0 15px var(--primary)); }
         .profile-info { text-align: center; width: 100%; }
-        .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
+        .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); }
         .change-btn { position: absolute; top: 0; right: 0; background: transparent; border: none; color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20; }
 
         .btn-glass {
@@ -74,7 +70,6 @@
         }
         .btn-glass:active { transform: scale(0.96); }
 
-        /* Гирлянда */
         .garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; z-index: 5; pointer-events: none; }
         .wire { width: 100%; height: 100%; position: absolute; }
         .bulb { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate; }
@@ -85,24 +80,17 @@
         .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
         @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 
-        /* --- ВАНИЛЬНОЕ ДОСТИЖЕНИЕ (Всплывающее окно) --- */
         .achievement-toast {
-            position: fixed; top: -100px; right: 15px; 
-            background: #212121; border: 2px solid #555;
+            position: fixed; top: -100px; right: 15px; background: #212121; border: 2px solid #555;
             box-shadow: inset 0 0 0 2px #000, 0 4px 10px rgba(0,0,0,0.7);
             padding: 10px; display: flex; align-items: center; gap: 12px;
-            z-index: 3000; transition: top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            width: 260px; border-radius: 2px;
+            z-index: 3000; transition: top 0.5s ease; width: 260px; border-radius: 2px;
         }
         .achievement-toast.show { top: 20px; }
-        .ach-icon { 
-            width: 32px; height: 32px; background: #333; border: 1px solid #555; 
-            display: flex; justify-content: center; align-items: center; font-size: 18px; 
-        }
-        .ach-text h4 { margin: 0; color: #ffff55; font-size: 12px; text-shadow: 1px 1px 0 #3f3f00; font-family: 'Montserrat', sans-serif; font-weight: 900;}
-        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 11px; text-shadow: 1px 1px 0 #3f3f3f; font-family: 'Montserrat', sans-serif;}
+        .ach-icon { width: 32px; height: 32px; background: #333; border: 1px solid #555; display: flex; justify-content: center; align-items: center; font-size: 18px; }
+        .ach-text h4 { margin: 0; color: #ffff55; font-size: 12px; text-shadow: 1px 1px 0 #3f3f00; font-weight: 900;}
+        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 11px; text-shadow: 1px 1px 0 #3f3f3f; }
 
-        /* --- ТАБЛО ДОСТИЖЕНИЙ (Модалка) --- */
         .ach-modal {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.85); z-index: 2000;
@@ -115,33 +103,24 @@
             width: 85%; max-width: 300px; padding: 20px; box-sizing: border-box;
             max-height: 70vh; overflow-y: auto;
         }
-        .ach-board h2 { color: #ffff55; text-align: center; font-size: 18px; margin-top: 0; margin-bottom: 15px; text-shadow: 1px 1px 0 #3f3f00; }
-        .ach-item {
-            display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
-            background: #333; border: 1px solid #555; padding: 8px;
-        }
+        .ach-board h2 { color: #ffff55; text-align: center; font-size: 18px; margin-top: 0; margin-bottom: 15px; }
+        .ach-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; background: #333; border: 1px solid #555; padding: 8px; }
         .ach-item.locked { opacity: 0.5; filter: grayscale(1); }
         .ach-item-icon { font-size: 20px; width: 30px; text-align: center; }
         .ach-item-text h3 { margin: 0; color: #fff; font-size: 13px; }
         .ach-item-text p { margin: 2px 0 0; color: #aaa; font-size: 10px; }
-        .btn-close-modal {
-            background: #555; color: #fff; border: 2px solid #222; box-shadow: inset 2px 2px 0 #777, inset -2px -2px 0 #333;
-            padding: 10px; width: 100%; margin-top: 15px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif;
-        }
+        .btn-close-modal { background: #555; color: #fff; border: 2px solid #222; padding: 10px; width: 100%; margin-top: 15px; font-weight: bold; cursor: pointer; }
         .btn-close-modal:active { background: #444; }
 
-        .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; transition: color 0.5s ease; }
+        .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-        
         .version-marker { position: absolute; bottom: 5px; right: 15px; font-size: 10px; color: var(--primary); z-index: 9999; font-weight: bold; }
     </style>
 </head>
 <body>
 
     <div class="garland">
-        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-        </svg>
+        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
@@ -149,7 +128,6 @@
 
     <div class="app-container" id="appContainer">
         <button class="theme-btn" id="themeBtn" title="Сменить тему">🌓</button>
-
         <h1>MINECRAFT HUB</h1>
         
         <div class="profile-section">
@@ -157,17 +135,13 @@
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
                 <button id="saveBtn">Загрузить скин</button>
             </div>
-            
             <div class="profile-card" id="profileCard">
                 <button class="change-btn" id="changeBtn">Сменить</button>
                 <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
-                <div class="profile-info">
-                    <h3 id="mcNickname">Никнейм</h3>
-                </div>
+                <div class="profile-info"><h3 id="mcNickname">Никнейм</h3></div>
             </div>
         </div>
 
-        <!-- НОВАЯ КНОПКА ТАБЛО ДОСТИЖЕНИЙ -->
         <button class="btn-glass" id="showAchBtn" style="background: rgba(255, 215, 0, 0.2); border-color: rgba(255, 215, 0, 0.5); color: #ffd700;">
             🏆 Достижения
         </button>
@@ -175,7 +149,6 @@
         <button class="btn-glass" id="forumBtn">На форум</button>
     </div>
 
-    <!-- Всплывающее окно достижения (Vanilla Style) -->
     <div class="achievement-toast" id="achievementToast">
         <div class="ach-icon" id="toastIcon">🏆</div>
         <div class="ach-text">
@@ -184,109 +157,120 @@
         </div>
     </div>
 
-    <!-- Модалка с табло достижений -->
     <div class="ach-modal" id="achModal">
         <div class="ach-board">
             <h2>Достижения</h2>
-            <div id="achList">
-                <!-- Сюда будут добавляться элементы через JS -->
-            </div>
+            <div id="achList"></div>
             <button class="btn-close-modal" id="closeAchBtn">Закрыть</button>
         </div>
     </div>
 
-    <div class="version-marker">v15.0 (Achievements)</div>
+    <div class="version-marker">v16.0 (Stable)</div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            let tg = null;
-            try { if (window.Telegram && window.Telegram.WebApp) { tg = window.Telegram.WebApp; tg.expand(); } } catch(e) {}
+        window.onload = function() {
+            // 1. БАЗОВАЯ ИНИЦИАЛИЗАЦИЯ TELEGRAM
+            var tg = null;
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    tg = window.Telegram.WebApp;
+                    tg.expand();
+                }
+            } catch(e) {}
 
-            // --- СИСТЕМА ДОСТИЖЕНИЙ ---
-            const allAchievements = [
+            // 2. ДОСТИЖЕНИЯ (Простые массивы, без сложных конструкций)
+            var allAchievements = [
                 { id: 'start', icon: '👋', title: 'Первые шаги', desc: 'Зашел в приложение' },
                 { id: 'skin', icon: '👕', title: 'Модник', desc: 'Загрузил свой скин' },
                 { id: 'theme', icon: '🌓', title: 'Стиляга', desc: 'Сменил тему оформления' },
                 { id: 'forum', icon: '💬', title: 'Путешественник', desc: 'Перешел на форум' }
             ];
 
-            let unlocked = [];
+            var unlocked = [];
             try {
-                const saved = localStorage.getItem('mc_achievements');
-                if (saved) unlocked = JSON.parse(saved);
+                var savedAch = localStorage.getItem('mc_achievements');
+                if (savedAch) unlocked = JSON.parse(savedAch);
             } catch(e) {}
-            
-            if (!unlocked.includes('start')) {
+
+            if (unlocked.indexOf('start') === -1) {
                 unlocked.push('start');
                 try { localStorage.setItem('mc_achievements', JSON.stringify(unlocked)); } catch(e) {}
             }
 
-            // Функция показа всплывающего окна
-            const toast = document.getElementById('achievementToast');
-            const toastDesc = document.getElementById('toastDesc');
-            const toastIcon = document.getElementById('toastIcon');
-            let toastTimeout;
+            var toast = document.getElementById('achievementToast');
+            var toastDesc = document.getElementById('toastDesc');
+            var toastIcon = document.getElementById('toastIcon');
+            var toastTimeout;
 
             function showToast(title, icon) {
                 toastDesc.innerText = title;
                 toastIcon.innerText = icon;
                 toast.classList.add('show');
-                
-                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-
+                if (tg && tg.HapticFeedback) {
+                    try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {}
+                }
                 clearTimeout(toastTimeout);
-                toastTimeout = setTimeout(() => {
-                    toast.classList.remove('show');
-                }, 3000);
+                toastTimeout = setTimeout(function() { toast.classList.remove('show'); }, 3000);
             }
 
-            // Функция выдачи достижения
             function unlockAchievement(id) {
-                if (!unlocked.includes(id)) {
+                if (unlocked.indexOf(id) === -1) {
                     unlocked.push(id);
                     try { localStorage.setItem('mc_achievements', JSON.stringify(unlocked)); } catch(e) {}
-                    
-                    const ach = allAchievements.find(a => a.id === id);
-                    if (ach) {
-                        showToast(ach.title, ach.icon);
-                        renderBoard(); // Обновляем табло
+                    for (var i = 0; i < allAchievements.length; i++) {
+                        if (allAchievements[i].id === id) {
+                            showToast(allAchievements[i].title, allAchievements[i].icon);
+                            break;
+                        }
                     }
+                    renderBoard();
                 }
             }
 
-            // Отрисовка табло
-            const achList = document.getElementById('achList');
+            var achList = document.getElementById('achList');
             function renderBoard() {
                 achList.innerHTML = '';
-                allAchievements.forEach(ach => {
-                    const isUnlocked = unlocked.includes(ach.id);
-                    const div = document.createElement('div');
-                    div.className = 'ach-item' + (isUnlocked ? '' : ' locked');
-                    div.innerHTML = `
-                        <div class="ach-item-icon">${isUnlocked ? ach.icon : '🔒'}</div>
-                        <div class="ach-item-text">
-                            <h3>${ach.title}</h3>
-                            <p>${ach.desc}</p>
-                        </div>
-                    `;
-                    achList.appendChild(div);
-                });
+                for (var i = 0; i < allAchievements.length; i++) {
+                    var ach = allAchievements[i];
+                    var isUnlocked = unlocked.indexOf(ach.id) !== -1;
+                    
+                    var itemDiv = document.createElement('div');
+                    itemDiv.className = 'ach-item' + (isUnlocked ? '' : ' locked');
+                    
+                    var iconDiv = document.createElement('div');
+                    iconDiv.className = 'ach-item-icon';
+                    iconDiv.innerText = isUnlocked ? ach.icon : '🔒';
+                    
+                    var textDiv = document.createElement('div');
+                    textDiv.className = 'ach-item-text';
+                    
+                    var h3 = document.createElement('h3');
+                    h3.innerText = ach.title;
+                    
+                    var p = document.createElement('p');
+                    p.innerText = ach.desc;
+                    
+                    textDiv.appendChild(h3);
+                    textDiv.appendChild(p);
+                    itemDiv.appendChild(iconDiv);
+                    itemDiv.appendChild(textDiv);
+                    achList.appendChild(itemDiv);
+                }
             }
 
-            // Управление модалкой
-            const achModal = document.getElementById('achModal');
-            document.getElementById('showAchBtn').onclick = () => {
+            var achModal = document.getElementById('achModal');
+            document.getElementById('showAchBtn').onclick = function() {
                 renderBoard();
                 achModal.classList.add('active');
             };
-            document.getElementById('closeAchBtn').onclick = () => {
+            document.getElementById('closeAchBtn').onclick = function() {
                 achModal.classList.remove('active');
             };
 
-            // --- СМЕНА ТЕМ ---
-            const themes = ['standard', 'light', 'dark'];
-            let currentThemeIndex = 0;
-            const appContainer = document.getElementById('appContainer');
+            // 3. ТЕМЫ
+            var themes = ['standard', 'light', 'dark'];
+            var currentThemeIndex = 0;
+            var appContainer = document.getElementById('appContainer');
 
             function applyTheme(theme) {
                 if (theme === 'standard') document.body.removeAttribute('data-theme');
@@ -294,42 +278,49 @@
             }
 
             try {
-                const savedTheme = localStorage.getItem('mc_theme');
-                if (savedTheme) { applyTheme(savedTheme); currentThemeIndex = themes.indexOf(savedTheme); if (currentThemeIndex === -1) currentThemeIndex = 0; }
+                var savedTheme = localStorage.getItem('mc_theme');
+                if (savedTheme) {
+                    applyTheme(savedTheme);
+                    currentThemeIndex = themes.indexOf(savedTheme);
+                    if (currentThemeIndex === -1) currentThemeIndex = 0;
+                }
             } catch(e) {}
 
             document.getElementById('themeBtn').onclick = function() {
                 appContainer.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
-                appContainer.style.opacity = '0.3'; appContainer.style.transform = 'scale(0.98)';
+                appContainer.style.opacity = '0.3';
+                appContainer.style.transform = 'scale(0.98)';
                 
-                if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                if (tg && tg.HapticFeedback) {
+                    try { tg.HapticFeedback.impactOccurred('light'); } catch(e) {}
+                }
 
-                setTimeout(() => {
+                setTimeout(function() {
                     currentThemeIndex = (currentThemeIndex + 1) % themes.length;
-                    const newTheme = themes[currentThemeIndex];
-                    applyTheme(newTheme); try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
-                    appContainer.style.opacity = '1'; appContainer.style.transform = 'scale(1)';
-                    
-                    // Выдаем достижение
+                    var newTheme = themes[currentThemeIndex];
+                    applyTheme(newTheme);
+                    try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
+                    appContainer.style.opacity = '1';
+                    appContainer.style.transform = 'scale(1)';
                     unlockAchievement('theme');
                 }, 150);
             };
 
-            // --- ПРОФИЛЬ ---
-            const loginForm = document.getElementById('loginForm');
-            const profileCard = document.getElementById('profileCard');
-            const mcNickInput = document.getElementById('mcNickInput');
-            const mcNickname = document.getElementById('mcNickname');
-            const mcSkinBody = document.getElementById('mcSkinBody');
+            // 4. ПРОФИЛЬ
+            var loginForm = document.getElementById('loginForm');
+            var profileCard = document.getElementById('profileCard');
+            var mcNickInput = document.getElementById('mcNickInput');
+            var mcNickname = document.getElementById('mcNickname');
+            var mcSkinBody = document.getElementById('mcSkinBody');
 
             function loadSkin(nick) {
-                mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
-                mcSkinBody.onerror = function() { this.src = `https://mc-heads.net/body/Steve/150`; };
+                mcSkinBody.src = 'https://mc-heads.net/body/' + nick + '/150';
+                mcSkinBody.onerror = function() { this.src = 'https://mc-heads.net/body/Steve/150'; };
             }
 
             function checkProfile() {
                 try {
-                    const savedNick = localStorage.getItem('mc_nickname');
+                    var savedNick = localStorage.getItem('mc_nickname');
                     if (savedNick) {
                         loginForm.style.display = 'none';
                         profileCard.style.display = 'flex';
@@ -339,15 +330,15 @@
                         loginForm.style.display = 'flex';
                         profileCard.style.display = 'none';
                     }
-                } catch(e) { }
+                } catch(e) {}
             }
 
             document.getElementById('saveBtn').onclick = function() {
-                const nick = mcNickInput.value.trim();
+                var nick = mcNickInput.value.trim();
                 if (nick.length >= 3) {
                     try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
                     checkProfile();
-                    unlockAchievement('skin'); // Выдаем достижение
+                    unlockAchievement('skin');
                 } else {
                     alert("Ник должен быть от 3 символов!");
                 }
@@ -361,19 +352,23 @@
 
             checkProfile();
 
-            // --- КНОПКА ФОРУМА ---
+            // 5. КНОПКА ФОРУМА
             document.getElementById('forumBtn').onclick = function() {
-                // Выдаем достижение и показываем всплывашку
                 unlockAchievement('forum');
-                
-                setTimeout(() => {
+                setTimeout(function() {
                     if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
                     else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
-                }, 1000); // Небольшая задержка, чтобы юзер увидел ачивку
+                }, 1000);
             };
 
-            // --- СНЕГ ---
+            // 6. СНЕГ И ПАСХАЛКА
             function createSnow() {
-                const isRare = Math.random() < 0.001;
+                var isRare = Math.random() < 0.001;
                 if (isRare) {
-                    const rare = d
+                    var rare = document.createElement('img');
+                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
+                    rare.style.position = 'fixed';
+                    rare.style.top = '-50px';
+                    rare.style.left = Math.random() * 100 + 'vw';
+                    rare.style.width = '40px';
+                    rare.style.zIndex = '3'
