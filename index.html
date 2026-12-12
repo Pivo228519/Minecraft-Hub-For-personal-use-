@@ -773,7 +773,7 @@ body.sheet-open { overflow: hidden; }
         <div class="passport-sheet avatar-sheet" role="dialog" aria-modal="true" aria-labelledby="avatarTitle">
             <button class="sheet-close" id="avatarClose" type="button" aria-label="Закрыть">✕</button>
             <h2 class="passport-title" id="avatarTitle">Аватарка</h2>
-            <div class="passport-sub" id="avatarSub">Крути пальцем и сохрани картинку</div>
+            <div class="passport-sub" id="avatarSub">Крути пальцем и сохрани PNG</div>
             <div class="avatar-stage">
                 <canvas id="avatarCanvas" role="img" aria-label="3D-модель скина для аватарки"></canvas>
             </div>
@@ -2821,13 +2821,16 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         elytra: '🚫 Снять плащ'
     };
 
-    const APP_VERSION = '7.2';
+    const APP_VERSION = '7.3';
     const SEEN_KEY = 'mc_seen_version';
     const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
     const SKIN_CACHE_KEY = 'mc_skin_cache';
     const PASSPORT_CACHE_KEY = 'mc_passport_cache';
     const PASSPORT_CACHE_MAX = 10;
     const CHANGELOG = [
+        'Жест «назад» теперь закрывает окна, а не приложение.',
+        'Кнопка «Сохранить PNG» сохраняет скин в память телефона.',
+        'На экране аватарки видно твой скин, а не стандартный.',
         'Скин и паспорт теперь остаются в памяти телефона.',
         'Без сети ты увидишь последний скин и паспорт, а не пустой экран.',
         '3D-библиотека встроена в файл: запуск быстрее и надёжнее.',
@@ -3067,10 +3070,38 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         } catch (e) { /* старый клиент */ }
     }
 
+    function openSheetKind() {
+        if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
+        if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
+        if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
+        return '';
+    }
+
+    // Каждое открытое окно — один шаг в истории. Поэтому телефонный жест
+    // «назад» закрывает окно, а приложение закрывается только с главного экрана.
+    function pushSheet(kind) {
+        try {
+            history.pushState({ mhSheet: kind }, '');
+        } catch (e) { /* очень старый браузер */ }
+    }
+
+    // Убираем свой шаг истории. Если шага нет, ничего не трогаем.
+    function dropSheet() {
+        try {
+            if (history.state && history.state.mhSheet) history.back();
+        } catch (e) { /* пропускаем */ }
+    }
+
+    function closeTopSheet() {
+        const kind = openSheetKind();
+        if (kind === 'whatsnew') closeWhatsNew();
+        else if (kind === 'avatar') closeAvatar();
+        else if (kind === 'passport') closePassport();
+        return Boolean(kind);
+    }
+
     function handleBack() {
-        if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) closeWhatsNew();
-        else if (ui.avatarOverlay && !ui.avatarOverlay.hidden) closeAvatar();
-        else closePassport();
+        closeTopSheet();
     }
 
     function updateMainButton() {
@@ -3994,6 +4025,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         passportNick = nick;
         passportTrigger = document.activeElement;
         renderPassportLoading(nick);
+        pushSheet('passport');
         ui.passportOverlay.hidden = false;
         document.body.classList.add('sheet-open');
         ui.passportClose.focus();
@@ -4006,6 +4038,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.passportOverlay.hidden = true;
         document.body.classList.remove('sheet-open');
         updateBackButton();
+        dropSheet();
         if (passportTrigger && passportTrigger.focus) passportTrigger.focus();
     }
 
@@ -4362,11 +4395,33 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         }
     }
 
+    // Картинка скина для 3D. Берём из памяти, а без памяти — через Image:
+    // этот путь уже проверен при кэшировании.
+    async function avatarSkinData(nick) {
+        const cached = readSkinCache(nick);
+        if (cached) return cached;
+        const img = await loadImageSafe(skinUrl(nick), 6000);
+        if (!img) return '';
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || 64;
+            canvas.height = img.naturalHeight || 64;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return '';
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(img, 0, 0);
+            return canvas.toDataURL('image/png');
+        } catch (e) {
+            return '';
+        }
+    }
+
     async function openAvatar() {
         const nick = ui.nickname.textContent.trim();
         if (!nick) return;
         avatarTrigger = document.activeElement;
         ui.avatarSub.textContent = nick + ' · крути пальцем';
+        pushSheet('avatar');
         ui.avatarOverlay.hidden = false;
         document.body.classList.add('sheet-open');
         updateBackButton();
@@ -4379,14 +4434,25 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         requestAnimationFrame(resizeAvatarViewer);
         setTimeout(resizeAvatarViewer, 120);
 
-        try {
-            await avatarViewer.loadSkin(skinUrl(nick));
-        } catch (e) {
-            const cached = readSkinCache(nick);
-            if (cached) {
-                try { await avatarViewer.loadSkin(cached); } catch (err) { /* без картинки */ }
-            }
+        ui.avatarSub.textContent = '⏳ Загружаем скин...';
+        let loaded = false;
+        const data = await avatarSkinData(nick);
+        if (data) {
+            try {
+                await avatarViewer.loadSkin(data);
+                loaded = true;
+            } catch (e) { /* попробуем ссылку ниже */ }
         }
+        if (!loaded) {
+            try {
+                await avatarViewer.loadSkin(skinUrl(nick));
+                loaded = true;
+            } catch (e) { loaded = false; }
+        }
+        if (ui.avatarOverlay.hidden) return;
+        ui.avatarSub.textContent = loaded
+            ? nick + ' · крути пальцем'
+            : '⚠️ Скин не загрузился. Нажми ещё раз.';
     }
 
     function closeAvatar() {
@@ -4394,6 +4460,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.avatarOverlay.hidden = true;
         document.body.classList.remove('sheet-open');
         updateBackButton();
+        dropSheet();
         if (avatarTrigger && avatarTrigger.focus) avatarTrigger.focus();
     }
 
@@ -4403,65 +4470,47 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.avatarModeHead.classList.toggle('is-active', avatarMode === 'head');
     }
 
+    function avatarPngUrl(nick) {
+        const kind = avatarMode === 'head' ? 'head' : 'body';
+        return 'https://mc-heads.net/' + kind + '/' + encodeURIComponent(nick) + '/512';
+    }
+
     async function saveAvatarImage() {
         const nick = ui.nickname.textContent.trim();
         if (!nick) return;
+        const url = avatarPngUrl(nick);
+        const safeName = nick.replace(/[^a-zA-Z0-9_-]/g, '') || 'player';
+        const fileName = 'skin-' + safeName + (avatarMode === 'head' ? '-head' : '') + '.png';
+
         ui.avatarSave.disabled = true;
-        ui.avatarSave.textContent = '⏳ Готовим картинку...';
+        ui.avatarSave.textContent = '⏳ Готовим PNG...';
 
         try {
-            const size = 720;
-            const canvas = document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) throw new Error('canvas');
-
-            const bg = ctx.createLinearGradient(0, 0, size, size);
-            bg.addColorStop(0, '#0a1322');
-            bg.addColorStop(0.55, '#14324a');
-            bg.addColorStop(1, '#1b1030');
-            ctx.fillStyle = bg;
-            ctx.fillRect(0, 0, size, size);
-
-            const glow = ctx.createRadialGradient(size / 2, size * 0.42, 40, size / 2, size * 0.42, size * 0.55);
-            glow.addColorStop(0, 'rgba(0, 229, 255, 0.28)');
-            glow.addColorStop(1, 'rgba(0, 229, 255, 0)');
-            ctx.fillStyle = glow;
-            ctx.fillRect(0, 0, size, size);
-
-            const kind = avatarMode === 'head' ? 'head' : 'body';
-            const img = await loadImageSafe('https://mc-heads.net/' + kind + '/' + encodeURIComponent(nick) + '/512', 7000);
-            if (!img) throw new Error('image');
-
-            ctx.imageSmoothingEnabled = false;
-            if (avatarMode === 'head') {
-                const side = 400;
-                ctx.drawImage(img, (size - side) / 2, 120, side, side);
-            } else {
-                const height = 470;
-                const width = img.width ? Math.round(height * img.width / img.height) : 320;
-                ctx.drawImage(img, (size - width) / 2, 96, width, height);
+            // Внутри Telegram обычная ссылка «скачать» заблокирована.
+            // Зато есть родное окно: оно кладёт файл в память телефона.
+            if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+                tg.downloadFile({ url: url, file_name: fileName }, (ok) => {
+                    notify(ok ? '📥 Файл уходит в память телефона' : '⚠️ Скачивание отменено');
+                });
+                haptic('medium');
+                return;
             }
 
-            ctx.textAlign = 'center';
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 44px Montserrat, sans-serif';
-            ctx.fillText(nick, size / 2, size - 86, size - 80);
-
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-            ctx.font = '700 18px Montserrat, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText('MINECRAFT HUB', 28, size - 28);
-            ctx.textAlign = 'right';
-            ctx.fillText('v' + APP_VERSION, size - 28, size - 28);
+            const img = await loadImageSafe(url, 8000);
+            if (!img) throw new Error('image');
+            const size = img.naturalWidth || 512;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = img.naturalHeight || 512;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('canvas');
+            ctx.drawImage(img, 0, 0);
 
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
             if (!blob) throw new Error('blob');
-            const safeName = nick.replace(/[^a-zA-Z0-9_-]/g, '') || 'player';
-            await saveOrSharePng(blob, 'avatar-' + safeName + '.png', 'Аватарка ' + nick, 'Моя аватарка из Minecraft Hub');
+            await saveOrSharePng(blob, fileName, 'Скин ' + nick, 'Скин игрока ' + nick + ' из Minecraft Hub');
         } catch (e) {
-            notify('⚠️ Не удалось создать картинку');
+            notify('⚠️ PNG не сохранился. Попробуй ещё раз.');
         } finally {
             ui.avatarSave.disabled = false;
             ui.avatarSave.textContent = '💾 Сохранить PNG';
@@ -4478,6 +4527,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
             item.textContent = text;
             ui.whatsNewList.appendChild(item);
         });
+        pushSheet('whatsnew');
         ui.whatsNewOverlay.hidden = false;
         document.body.classList.add('sheet-open');
         updateBackButton();
@@ -4490,6 +4540,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         document.body.classList.remove('sheet-open');
         writeStorage(SEEN_KEY, APP_VERSION);
         updateBackButton();
+        dropSheet();
     }
 
     function maybeShowWhatsNew() {
@@ -4589,11 +4640,9 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
             if (e.target === ui.whatsNewOverlay) closeWhatsNew();
         });
         ui.versionBtn.addEventListener('click', openWhatsNew);
+        window.addEventListener('popstate', closeTopSheet);
         document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape') return;
-            if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) closeWhatsNew();
-            else if (ui.avatarOverlay && !ui.avatarOverlay.hidden) closeAvatar();
-            else closePassport();
+            if (e.key === 'Escape') closeTopSheet();
         });
 
         window.addEventListener('resize', () => {
