@@ -1,956 +1,804 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minecraft Hub v13.1</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary:#00e5ff;
+            --glass:rgba(20,25,30,.78);
+            --border:rgba(255,255,255,.15);
+            --text:#ffffff;
+            --input:rgba(255,255,255,.1);
+            --gold:#ffd700;
+            --bg:linear-gradient(-45deg,#0f0c29,#302b63,#24243e,#141e30);
+        }
 
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        [data-theme="light"] {
+            --primary:#007bb5;
+            --glass:rgba(255,255,255,.88);
+            --border:rgba(0,0,0,.12);
+            --text:#222222;
+            --input:rgba(0,0,0,.05);
+            --gold:#b8860b;
+            --bg:linear-gradient(-45deg,#e0eafc,#cfdef3);
+        }
 
-<title>Minecraft Hub v13.1</title>
+        [data-theme="dark"] {
+            --primary:#00e5ff;
+            --glass:rgba(0,0,0,.9);
+            --border:rgba(255,255,255,.2);
+            --text:#ffffff;
+            --input:rgba(255,255,255,.1);
+            --gold:#ffd700;
+            --bg:linear-gradient(-45deg,#000000,#111111,#080808);
+        }
 
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+        * {
+            box-sizing:border-box;
+            -webkit-tap-highlight-color:transparent;
+        }
 
-<script src="https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js"></script>
+        body {
+            margin:0;
+            min-height:100vh;
+            min-height:100dvh;
+            overflow-x:hidden;
+            padding:90px 15px 40px;
+            font-family:Montserrat,sans-serif;
+            color:var(--text);
+            background:var(--bg);
+            background-size:400% 400%;
+            animation:gradient 15s ease infinite;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            transition:color .4s;
+        }
 
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+        @keyframes gradient {
+            0% {background-position:0 50%}
+            50% {background-position:100% 50%}
+            100% {background-position:0 50%}
+        }
 
-<style>
+        .app-container {
+            width:100%;
+            max-width:380px;
+            padding:25px 20px;
+            background:var(--glass);
+            border:1px solid var(--border);
+            border-radius:25px;
+            backdrop-filter:blur(22px);
+            -webkit-backdrop-filter:blur(22px);
+            box-shadow:0 20px 60px rgba(0,0,0,.4);
+            position:relative;
+            z-index:10;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            animation:appear .7s ease;
+        }
 
-:root {
-    --primary:#00e5ff;
-    --glass:rgba(20,25,30,.78);
-    --border:rgba(255,255,255,.15);
-    --text:#ffffff;
-    --input:rgba(255,255,255,.1);
-    --gold:#ffd700;
-    --bg:linear-gradient(-45deg,#0f0c29,#302b63,#24243e,#141e30);
-}
+        @keyframes appear {
+            from { opacity:0; transform:translateY(25px) scale(.95); }
+            to { opacity:1; transform:translateY(0) scale(1); }
+        }
 
-[data-theme="light"] {
-    --primary:#007bb5;
-    --glass:rgba(255,255,255,.88);
-    --border:rgba(0,0,0,.12);
-    --text:#222222;
-    --input:rgba(0,0,0,.05);
-    --gold:#b8860b;
-    --bg:linear-gradient(-45deg,#e0eafc,#cfdef3);
-}
+        .theme-btn {
+            position:absolute;
+            top:15px;
+            left:15px;
+            width:38px;
+            height:38px;
+            border-radius:50%;
+            border:1px solid var(--border);
+            background:var(--input);
+            color:var(--text);
+            font-size:19px;
+            cursor:pointer;
+        }
 
-[data-theme="dark"] {
-    --primary:#00e5ff;
-    --glass:rgba(0,0,0,.9);
-    --border:rgba(255,255,255,.2);
-    --text:#ffffff;
-    --input:rgba(255,255,255,.1);
-    --gold:#ffd700;
-    --bg:linear-gradient(-45deg,#000000,#111111,#080808);
-}
+        h1 {
+            font-family:'Press Start 2P',monospace;
+            font-size:16px;
+            line-height:1.8;
+            text-align:center;
+            margin:22px 0;
+            text-shadow:0 0 12px var(--primary);
+        }
 
-* {
-    box-sizing:border-box;
-    -webkit-tap-highlight-color:transparent;
-}
+        .subtitle {
+            font-size:11px;
+            opacity:.65;
+            margin-top:-12px;
+            margin-bottom:20px;
+        }
 
-body {
-    margin:0;
-    min-height:100vh;
-    min-height:100dvh;
-    overflow-x:hidden;
-    padding:90px 15px 40px;
-    font-family:Montserrat,sans-serif;
-    color:var(--text);
-    background:var(--bg);
-    background-size:400% 400%;
-    animation:gradient 15s ease infinite;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    transition:color .4s;
-}
+        .profile-section {
+            width:100%;
+            padding:14px;
+            background:var(--input);
+            border:1px solid var(--border);
+            border-radius:17px;
+            margin-bottom:16px;
+        }
 
-@keyframes gradient {
-    0% {background-position:0 50%}
-    50% {background-position:100% 50%}
-    100% {background-position:0 50%}
-}
+        .input-group {
+            display:flex;
+            flex-direction:column;
+            gap:10px;
+        }
 
-.app-container {
-    width:100%;
-    max-width:380px;
-    padding:25px 20px;
-    background:var(--glass);
-    border:1px solid var(--border);
-    border-radius:25px;
-    backdrop-filter:blur(22px);
-    -webkit-backdrop-filter:blur(22px);
-    box-shadow:0 20px 60px rgba(0,0,0,.4);
-    position:relative;
-    z-index:10;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    animation:appear .7s ease;
-}
+        .input-group input {
+            width:100%;
+            padding:13px;
+            border-radius:10px;
+            border:1px solid var(--primary);
+            background:var(--glass);
+            color:var(--text);
+            text-align:center;
+            outline:none;
+            font-family:inherit;
+            font-size:14px;
+        }
 
-@keyframes appear {
-    from {
-        opacity:0;
-        transform:translateY(25px) scale(.95);
-    }
-    to {
-        opacity:1;
-        transform:translateY(0) scale(1);
-    }
-}
+        .main-btn {
+            padding:13px;
+            border:none;
+            border-radius:10px;
+            background:var(--primary);
+            color:#000;
+            font-weight:900;
+            text-transform:uppercase;
+            cursor:pointer;
+        }
 
-.theme-btn {
-    position:absolute;
-    top:15px;
-    left:15px;
-    width:38px;
-    height:38px;
-    border-radius:50%;
-    border:1px solid var(--border);
-    background:var(--input);
-    color:var(--text);
-    font-size:19px;
-    cursor:pointer;
-}
+        .main-btn:disabled {
+            opacity:.5;
+            cursor:wait;
+        }
 
-h1 {
-    font-family:'Press Start 2P',monospace;
-    font-size:16px;
-    line-height:1.8;
-    text-align:center;
-    margin:22px 0;
-    text-shadow:0 0 12px var(--primary);
-}
+        .profile-card {
+            display:none;
+            flex-direction:column;
+            align-items:center;
+            width:100%;
+            gap:8px;
+        }
 
-.subtitle {
-    font-size:11px;
-    opacity:.65;
-    margin-top:-12px;
-    margin-bottom:20px;
-}
+        .viewer-container {
+            width:100%;
+            height:320px;
+            position:relative;
+            border-radius:15px;
+            overflow:hidden;
+            background:rgba(0,0,0,.12);
+            border:1px solid var(--border);
+            touch-action:none;
+        }
 
-.profile-section {
-    width:100%;
-    padding:14px;
-    background:var(--input);
-    border:1px solid var(--border);
-    border-radius:17px;
-    margin-bottom:16px;
-}
+        #skinViewer {
+            width:100%;
+            height:100%;
+            display:block;
+            touch-action:none;
+        }
 
-.input-group {
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-}
+        .viewer-label {
+            position:absolute;
+            bottom:10px;
+            left:0;
+            right:0;
+            text-align:center;
+            font-size:10px;
+            opacity:.6;
+            pointer-events:none;
+        }
 
-.input-group input {
-    width:100%;
-    padding:13px;
-    border-radius:10px;
-    border:1px solid var(--primary);
-    background:var(--glass);
-    color:var(--text);
-    text-align:center;
-    outline:none;
-    font-family:inherit;
-    font-size:14px;
-}
+        .profile-info {
+            text-align:center;
+        }
 
-.main-btn {
-    padding:13px;
-    border:none;
-    border-radius:10px;
-    background:var(--primary);
-    color:#000;
-    font-weight:900;
-    text-transform:uppercase;
-    cursor:pointer;
-}
+        .profile-info h3 {
+            color:var(--primary);
+            font-size:17px;
+            margin:5px 0;
+        }
 
-.main-btn:disabled {
-    opacity:.5;
-    cursor:wait;
-}
+        .profile-status {
+            font-size:11px;
+            color:#42e68a;
+        }
 
-.profile-card {
-    display:none;
-    flex-direction:column;
-    align-items:center;
-    width:100%;
-    gap:8px;
-}
+        .profile-actions {
+            display:flex;
+            gap:8px;
+            width:100%;
+            margin-top:10px;
+        }
 
-.viewer-container {
-    width:100%;
-    height:320px;
-    position:relative;
-    border-radius:15px;
-    overflow:hidden;
-    background:rgba(0,0,0,.12);
-    border:1px solid var(--border);
-    touch-action:none;
-}
+        .small-btn {
+            flex:1;
+            padding:11px 5px;
+            border:1px solid var(--border);
+            border-radius:10px;
+            background:var(--input);
+            color:var(--text);
+            font-size:11px;
+            font-weight:800;
+            cursor:pointer;
+        }
 
-#skinViewer {
-    width:100%;
-    height:100%;
-    display:block;
-    touch-action:none;
-}
+        .animation-btn {
+            width:100%;
+            padding:12px;
+            background:linear-gradient(135deg,#673ab7,#2196f3);
+            color:white;
+            border:none;
+            border-radius:10px;
+            font-weight:900;
+            cursor:pointer;
+        }
 
-.viewer-label {
-    position:absolute;
-    bottom:10px;
-    left:0;
-    right:0;
-    text-align:center;
-    font-size:10px;
-    opacity:.6;
-    pointer-events:none;
-}
+        .tip-card {
+            width:100%;
+            padding:13px;
+            background:var(--input);
+            border:1px solid var(--border);
+            border-radius:13px;
+            margin-bottom:15px;
+        }
 
-.profile-info {
-    text-align:center;
-}
+        .tip-title {
+            color:var(--gold);
+            font-size:12px;
+            font-weight:900;
+            margin-bottom:8px;
+        }
 
-.profile-info h3 {
-    color:var(--primary);
-    font-size:17px;
-    margin:5px 0;
-}
+        .tip-text {
+            font-size:11px;
+            line-height:1.6;
+        }
 
-.profile-status {
-    font-size:11px;
-    color:#42e68a;
-}
+        .tip-next {
+            margin-top:10px;
+            background:none;
+            border:none;
+            color:var(--primary);
+            font-weight:900;
+            font-size:11px;
+            cursor:pointer;
+        }
 
-.profile-actions {
-    display:flex;
-    gap:8px;
-    width:100%;
-    margin-top:10px;
-}
+        .btn-glass {
+            width:100%;
+            padding:15px;
+            border:1px solid var(--primary);
+            border-radius:12px;
+            background:linear-gradient(135deg,rgba(33,150,243,.35),rgba(0,229,255,.08));
+            color:var(--text);
+            font-weight:900;
+            font-size:14px;
+            cursor:pointer;
+        }
 
-.small-btn {
-    flex:1;
-    padding:11px 5px;
-    border:1px solid var(--border);
-    border-radius:10px;
-    background:var(--input);
-    color:var(--text);
-    font-size:11px;
-    font-weight:800;
-    cursor:pointer;
-}
+        .garland {
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100px;
+            pointer-events:none;
+            z-index:5;
+        }
 
-.animation-btn {
-    width:100%;
-    padding:12px;
-    background:linear-gradient(135deg,#673ab7,#2196f3);
-    color:white;
-    border:none;
-    border-radius:10px;
-    font-weight:900;
-    cursor:pointer;
-}
+        .wire {
+            width:100%;
+            height:100%;
+            position:absolute;
+        }
 
-.tip-card {
-    width:100%;
-    padding:13px;
-    background:var(--input);
-    border:1px solid var(--border);
-    border-radius:13px;
-    margin-bottom:15px;
-}
+        .bulb {
+            position:absolute;
+            width:10px;
+            height:10px;
+            border-radius:50%;
+            transform:translate(-50%,-50%);
+            animation:pulse 1.5s infinite alternate;
+        }
 
-.tip-title {
-    color:var(--gold);
-    font-size:12px;
-    font-weight:900;
-    margin-bottom:8px;
-}
+        .bulb:nth-of-type(1) {left:10%;top:30px;background:#ff0055}
+        .bulb:nth-of-type(2) {left:20%;top:45px;background:#00ff55}
+        .bulb:nth-of-type(3) {left:30%;top:56px;background:#0055ff}
+        .bulb:nth-of-type(4) {left:40%;top:63px;background:#ffdd00}
+        .bulb:nth-of-type(5) {left:50%;top:65px;background:#ff00ff}
+        .bulb:nth-of-type(6) {left:60%;top:63px;background:#00ffff}
+        .bulb:nth-of-type(7) {left:70%;top:56px;background:#ff8800}
+        .bulb:nth-of-type(8) {left:80%;top:45px;background:#ff0055}
+        .bulb:nth-of-type(9) {left:90%;top:30px;background:#00ff55}
 
-.tip-text {
-    font-size:11px;
-    line-height:1.6;
-}
+        @keyframes pulse {
+            from {opacity:.3}
+            to {opacity:1;filter:brightness(1.5)}
+        }
 
-.tip-next {
-    margin-top:10px;
-    background:none;
-    border:none;
-    color:var(--primary);
-    font-weight:900;
-    font-size:11px;
-    cursor:pointer;
-}
+        .toast {
+            position:fixed;
+            bottom:-100px;
+            left:50%;
+            transform:translateX(-50%);
+            width:calc(100% - 35px);
+            max-width:340px;
+            padding:15px;
+            background:#171717;
+            border:1px solid var(--primary);
+            border-radius:13px;
+            color:white;
+            font-size:12px;
+            font-weight:700;
+            text-align:center;
+            z-index:3000;
+            transition:bottom .4s;
+        }
 
-.btn-glass {
-    width:100%;
-    padding:15px;
-    border:1px solid var(--primary);
-    border-radius:12px;
-    background:linear-gradient(135deg,rgba(33,150,243,.35),rgba(0,229,255,.08));
-    color:var(--text);
-    font-weight:900;
-    font-size:14px;
-    cursor:pointer;
-}
+        .toast.show {
+            bottom:25px;
+        }
 
-.garland {
-    position:fixed;
-    top:0;
-    left:0;
-    width:100%;
-    height:100px;
-    pointer-events:none;
-    z-index:5;
-}
+        .version-marker {
+            position:fixed;
+            bottom:8px;
+            right:12px;
+            color:var(--primary);
+            font-size:10px;
+            font-weight:900;
+        }
 
-.wire {
-    width:100%;
-    height:100%;
-    position:absolute;
-}
+        /* Снежинки */
+        .snowflake {
+            position: fixed;
+            top: -20px;
+            color: var(--text);
+            pointer-events: none;
+            z-index: 1;
+            animation: fall linear forwards;
+            opacity: 0.8;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(360deg); }
+        }
 
-.bulb {
-    position:absolute;
-    width:10px;
-    height:10px;
-    border-radius:50%;
-    transform:translate(-50%,-50%);
-    animation:pulse 1.5s infinite alternate;
-}
+        @media(max-height:700px) {
+            body { align-items:flex-start; padding-top:65px; }
+        }
 
-.bulb:nth-of-type(1) {left:10%;top:30px;background:#ff0055}
-.bulb:nth-of-type(2) {left:20%;top:45px;background:#00ff55}
-.bulb:nth-of-type(3) {left:30%;top:56px;background:#0055ff}
-.bulb:nth-of-type(4) {left:40%;top:63px;background:#ffdd00}
-.bulb:nth-of-type(5) {left:50%;top:65px;background:#ff00ff}
-.bulb:nth-of-type(6) {left:60%;top:63px;background:#00ffff}
-.bulb:nth-of-type(7) {left:70%;top:56px;background:#ff8800}
-.bulb:nth-of-type(8) {left:80%;top:45px;background:#ff0055}
-.bulb:nth-of-type(9) {left:90%;top:30px;background:#00ff55}
-
-@keyframes pulse {
-    from {opacity:.3}
-    to {opacity:1;filter:brightness(1.5)}
-}
-
-.toast {
-    position:fixed;
-    bottom:-100px;
-    left:50%;
-    transform:translateX(-50%);
-    width:calc(100% - 35px);
-    max-width:340px;
-    padding:15px;
-    background:#171717;
-    border:1px solid var(--primary);
-    border-radius:13px;
-    color:white;
-    font-size:12px;
-    font-weight:700;
-    text-align:center;
-    z-index:3000;
-    transition:bottom .4s;
-}
-
-.toast.show {
-    bottom:25px;
-}
-
-.version-marker {
-    position:fixed;
-    bottom:8px;
-    right:12px;
-    color:var(--primary);
-    font-size:10px;
-    font-weight:900;
-}
-
-@media(max-height:700px) {
-    body {
-        align-items:flex-start;
-        padding-top:65px;
-    }
-}
-
-@media(prefers-reduced-motion:reduce) {
-    *,*::before,*::after {
-        animation:none!important;
-        transition:none!important;
-    }
-}
-
-</style>
+        @media(prefers-reduced-motion:reduce) {
+            *,*::before,*::after { animation:none!important; transition:none!important; }
+        }
+    </style>
 </head>
 
 <body>
 
-<!-- НОВОГОДНЯЯ ГИРЛЯНДА -->
-
-<div class="garland">
-
-    <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <path d="M 0,0 Q 50,80 100,0"
-        fill="none" stroke="#222" stroke-width="1.5"/>
-    </svg>
-
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-    <div class="bulb"></div>
-
-</div>
-
-<!-- ГЛАВНОЕ ПРИЛОЖЕНИЕ -->
-
-<main class="app-container" id="appContainer">
-
-    <button class="theme-btn" id="themeBtn">
-        🌓
-    </button>
-
-    <h1>MINECRAFT HUB</h1>
-
-    <div class="subtitle">
-        YOUR MINECRAFT WORLD
+    <!-- НОВОГОДНЯЯ ГИРЛЯНДА -->
+    <div class="garland">
+        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5"/>
+        </svg>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
+        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
     </div>
 
-    <section class="profile-section">
+    <!-- ГЛАВНОЕ ПРИЛОЖЕНИЕ -->
+    <main class="app-container" id="appContainer">
+        <button class="theme-btn" id="themeBtn">🌓</button>
+        <h1>MINECRAFT HUB</h1>
+        <div class="subtitle">YOUR MINECRAFT WORLD</div>
 
-        <div class="input-group" id="loginForm">
+        <section class="profile-section">
+            <div class="input-group" id="loginForm">
+                <input type="text" id="mcNickInput" placeholder="Введи свой Minecraft ник" maxlength="16" autocomplete="off" spellcheck="false">
+                <button class="main-btn" id="saveBtn">🎮 Загрузить мой скин</button>
+            </div>
 
-            <input
-                type="text"
-                id="mcNickInput"
-                placeholder="Введи свой Minecraft ник"
-                maxlength="16"
-                autocomplete="off"
-                spellcheck="false"
-            >
-
-            <button class="main-btn" id="saveBtn">
-                🎮 Загрузить мой скин
-            </button>
-
-        </div>
-
-        <div class="profile-card" id="profileCard">
-
-            <div class="viewer-container">
-
-                <canvas id="skinViewer"></canvas>
-
-                <div class="viewer-label">
-                    ✨ ПЕРЕТАСКИВАЙ ПАЛЬЦЕМ, ЧТОБЫ ВРАЩАТЬ
+            <div class="profile-card" id="profileCard">
+                <div class="viewer-container">
+                    <canvas id="skinViewer"></canvas>
+                    <div class="viewer-label">✨ ПЕРЕТАСКИВАЙ ПАЛЬЦЕМ, ЧТОБЫ ВРАЩАТЬ</div>
                 </div>
-
-            </div>
-
-            <div class="profile-info">
-
-                <h3 id="mcNickname">Player</h3>
-
-                <div class="profile-status" id="skinStatus">
-                    ⏳ Ожидание скина...
+                <div class="profile-info">
+                    <h3 id="mcNickname">Player</h3>
+                    <div class="profile-status" id="skinStatus">⏳ Ожидание скина...</div>
                 </div>
-
+                <button class="animation-btn" id="animationBtn">🚶 Включить ходьбу</button>
+                <div class="profile-actions">
+                    <button class="small-btn" id="copyBtn">📋 Копировать ник</button>
+                    <button class="small-btn" id="changeBtn">✏️ Сменить ник</button>
+                </div>
             </div>
-
-            <button class="animation-btn" id="animationBtn">
-                🚶 Включить ходьбу
-            </button>
-
-            <div class="profile-actions">
-
-                <button class="small-btn" id="copyBtn">
-                    📋 Копировать ник
-                </button>
-
-                <button class="small-btn" id="changeBtn">
-                    ✏️ Сменить ник
-                </button>
-
-            </div>
-
-        </div>
-
-    </section>
-
-    <section class="tip-card">
-
-        <div class="tip-title">
-            💡 СОВЕТ MINECRAFT
-        </div>
-
-        <div class="tip-text" id="tipText">
-            Не забывай брать ведро воды при исследовании пещер!
-        </div>
-
-        <button class="tip-next" id="nextTip">
-            Следующий совет →
-        </button>
-
-    </section>
-
-    <button class="btn-glass" id="forumBtn">
-        🌐 НА ФОРУМ
-    </button>
-
-</main>
-
-<div class="toast" id="toast" role="status" aria-live="polite">
-    Уведомление
-</div>
-
-<div class="version-marker">
-    v13.1
-</div>
-
-<script>
-
-document.addEventListener('DOMContentLoaded', () => {
-
-    console.log('[Minecraft Hub] Запуск v13.1');
-
-    // ==================================
-    // TELEGRAM WEB APP
-    // ==================================
-
-    let tg = null;
-
-    try {
-        if (window.Telegram && window.Telegram.WebApp) {
-            tg = window.Telegram.WebApp;
-            tg.ready();
-            tg.expand();
-        }
-    } catch(e) {
-        console.warn('Telegram SDK:', e);
-    }
-
-    // ==================================
-    // ЭЛЕМЕНТЫ
-    // ==================================
-
-    const $ = id => document.getElementById(id);
-
-    const loginForm = $('loginForm');
-    const profileCard = $('profileCard');
-    const nickInput = $('mcNickInput');
-    const nickname = $('mcNickname');
-    const skinStatus = $('skinStatus');
-    const canvas = $('skinViewer');
-    const viewerContainer = canvas.parentElement;
-
-    const saveBtn = $('saveBtn');
-    const animationBtn = $('animationBtn');
-
-    // ==================================
-    // УВЕДОМЛЕНИЯ
-    // ==================================
-
-    let toastTimer;
-
-    function notify(message) {
-
-        const toast = $('toast');
-
-        toast.textContent = message;
-        toast.classList.add('show');
-
-        clearTimeout(toastTimer);
-
-        toastTimer = setTimeout(() => {
-            toast.classList.remove('show');
-        }, 2500);
-    }
-
-    function haptic(style = 'light') {
-        try {
-            tg?.HapticFeedback?.impactOccurred(style);
-        } catch(e) {}
-    }
-
-    // ==================================
-    // ТЕМЫ
-    // ==================================
-
-    const themes = ['standard', 'light', 'dark'];
-
-    let currentTheme = 0;
-
-    function applyTheme(theme) {
-
-        if (theme === 'standard') {
-            document.body.removeAttribute('data-theme');
-        } else {
-            document.body.dataset.theme = theme;
-        }
-
-        currentTheme = themes.indexOf(theme);
-
-        try {
-            localStorage.setItem('mc_theme', theme);
-        } catch(e) {}
-    }
-
-    try {
-
-        const savedTheme = localStorage.getItem('mc_theme');
-
-        if (themes.includes(savedTheme)) {
-            applyTheme(savedTheme);
-        }
-
-    } catch(e) {}
-
-    $('themeBtn').addEventListener('click', () => {
-
-        currentTheme = (currentTheme + 1) % themes.length;
-
-        applyTheme(themes[currentTheme]);
-
-        notify('🎨 Тема изменена!');
-
-        haptic();
-    });
-
-    // ==================================
-    // 3D MINECRAFT VIEWER
-    // ==================================
-
-    let viewer = null;
-    let walking = false;
-
-    let skinRequestId = 0;
-
-    function resizeViewer() {
-
-        if (!viewer) return;
-
-        const w = viewerContainer.clientWidth;
-        const h = viewerContainer.clientHeight;
-
-        if (w > 0 && h > 0) {
-            viewer.width = w;
-            viewer.height = h;
-        }
-    }
-
-    try {
-
-        if (typeof skinview3d === 'undefined') {
-            throw new Error('Библиотека skinview3d не загружена');
-        }
-
-        viewer = new skinview3d.SkinViewer({
-            canvas: canvas,
-            width: 320,
-            height: 320,
-            skin: 'https://mc-heads.net/skin/Steve'
-        });
-
-        viewer.controls.enableRotate = true;
-        viewer.controls.enableZoom = true;
-        viewer.controls.enablePan = false;
-
-        viewer.autoRotate = true;
-        viewer.autoRotateSpeed = 0.5;
-
-        console.log('[Minecraft Hub] 3D Viewer создан');
-
-    } catch(e) {
-
-        console.error('Ошибка 3D Viewer:', e);
-
-        skinStatus.textContent = '⚠️ 3D недоступно';
-    }
-
-    window.addEventListener('resize', resizeViewer);
-
-    if (typeof ResizeObserver !== 'undefined') {
-
-        const resizeObserver = new ResizeObserver(() => {
-            resizeViewer();
-        });
-
-        resizeObserver.observe(viewerContainer);
-    }
-
-    // ==================================
-    // ЗАГРУЗКА СКИНА
-    // ==================================
-
-    async function loadSkin(nick) {
-
-        const requestId = ++skinRequestId;
-
-        if (!viewer) {
-            skinStatus.textContent = '⚠️ 3D-модель недоступна';
-            return;
-        }
-
-        skinStatus.textContent = '⏳ Загружаем скин...';
-
-        try {
-
-            const url = 'https://mc-heads.net/skin/' +
-                encodeURIComponent(nick);
-
-            await viewer.loadSkin(url);
-
-            if (requestId !== skinRequestId) return;
-
-            skinStatus.textContent = '● Скин загружен!';
-
-            notify('🎮 3D-скин успешно загружен!');
-
-        } catch(e) {
-
-            if (requestId !== skinRequestId) return;
-
-            console.warn('Не удалось загрузить скин:', e);
+        </section>
+
+        <section class="tip-card">
+            <div class="tip-title">💡 СОВЕТ MINECRAFT</div>
+            <div class="tip-text" id="tipText">Не забывай брать ведро воды при исследовании пещер!</div>
+            <button class="tip-next" id="nextTip">Следующий совет →</button>
+        </section>
+
+        <button class="btn-glass" id="forumBtn">🌐 НА ФОРУМ</button>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">Уведомление</div>
+    
+    <div class="version-marker">v4.0 (bug fix)</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('[Minecraft Hub] Запуск v4.0 (bug fix)');
+
+            // ==================================
+            // TELEGRAM WEB APP
+            // ==================================
+            let tg = null;
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    tg = window.Telegram.WebApp;
+                    tg.ready();
+                    tg.expand();
+                }
+            } catch(e) {
+                console.warn('Telegram SDK:', e);
+            }
+
+            // ==================================
+            // ЭЛЕМЕНТЫ
+            // ==================================
+            const $ = id => document.getElementById(id);
+            const loginForm = $('loginForm');
+            const profileCard = $('profileCard');
+            const nickInput = $('mcNickInput');
+            const nickname = $('mcNickname');
+            const skinStatus = $('skinStatus');
+            const canvas = $('skinViewer');
+            const viewerContainer = canvas.parentElement;
+            const saveBtn = $('saveBtn');
+            const animationBtn = $('animationBtn');
+
+            // ==================================
+            // УВЕДОМЛЕНИЯ
+            // ==================================
+            let toastTimer;
+            function notify(message) {
+                const toast = $('toast');
+                toast.textContent = message;
+                toast.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2500);
+            }
+
+            function haptic(style = 'light') {
+                try {
+                    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style);
+                } catch(e) {}
+            }
+
+            // ==================================
+            // ТЕМЫ
+            // ==================================
+            const themes = ['standard', 'light', 'dark'];
+            let currentTheme = 0;
+
+            function applyTheme(theme) {
+                if (theme === 'standard') {
+                    document.body.removeAttribute('data-theme');
+                } else {
+                    document.body.dataset.theme = theme;
+                }
+                currentTheme = themes.indexOf(theme);
+                try { localStorage.setItem('mc_theme', theme); } catch(e) {}
+            }
 
             try {
-
-                await viewer.loadSkin(
-                    'https://mc-heads.net/skin/Steve'
-                );
-
-                if (requestId !== skinRequestId) return;
-
-                skinStatus.textContent =
-                    '⚠️ Показан стандартный скин';
-
-            } catch(err) {
-
-                if (requestId !== skinRequestId) return;
-
-                skinStatus.textContent =
-                    '❌ Не удалось загрузить модель';
-            }
-        }
-    }
-
-    // ==================================
-    // ПРОВЕРКА НИКА
-    // ==================================
-
-    function validNick(nick) {
-        return /^[a-zA-Z0-9_]{3,16}$/.test(nick);
-    }
-
-    // ==================================
-    // ПОКАЗ ПРОФИЛЯ
-    // ==================================
-
-    async function showProfile(nick) {
-
-        loginForm.style.display = 'none';
-        profileCard.style.display = 'flex';
-
-        nickname.textContent = nick;
-
-        requestAnimationFrame(() => {
-
-            resizeViewer();
-
-            setTimeout(resizeViewer, 100);
-            setTimeout(resizeViewer, 400);
-
-        });
-
-        await loadSkin(nick);
-    }
-
-    // ==================================
-    // ПРОВЕРКА СОХРАНЕННОГО ПРОФИЛЯ
-    // ==================================
-
-    function checkProfile() {
-
-        try {
-
-            const savedNick = localStorage.getItem('mc_nickname');
-
-            if (savedNick && validNick(savedNick)) {
-
-                showProfile(savedNick);
-
-            } else {
-
-                loginForm.style.display = 'flex';
-                profileCard.style.display = 'none';
-            }
-
-        } catch(e) {
-
-            loginForm.style.display = 'flex';
-            profileCard.style.display = 'none';
-        }
-    }
-
-    // ==================================
-    // СОХРАНЕНИЕ НИКА
-    // ==================================
-
-    async function saveNick() {
-
-        const nick = nickInput.value.trim();
-
-        if (!validNick(nick)) {
-
-            notify('❌ Введи корректный Minecraft-ник!');
-
-            haptic('light');
-
-            return;
-        }
-
-        saveBtn.disabled = true;
-
-        try {
-            localStorage.setItem('mc_nickname', nick);
-        } catch(e) {
-            console.warn('Не удалось сохранить ник:', e);
-        }
-
-        await showProfile(nick);
-
-        saveBtn.disabled = false;
-
-        haptic('medium');
-    }
-
-    saveBtn.addEventListener('click', saveNick);
-
-    nickInput.addEventListener('keydown', event => {
-
-        if (event.key === 'Enter') {
-            saveNick();
-        }
-
-    });
-
-    // ==================================
-    // СМЕНА НИКА
-    // ==================================
-
-    $('changeBtn').addEventListener('click', () => {
-
-        try {
-            localStorage.removeItem('mc_nickname');
-        } catch(e) {}
-
-        skinRequestId++;
-
-        nickInput.value = '';
-
-        profileCard.style.display = 'none';
-        loginForm.style.display = 'flex';
-
-        if (viewer) {
-            viewer.animation = null;
-            viewer.autoRotate = true;
-        }
-
-        walking = false;
-
-        animationBtn.textContent =
-            '🚶 Включить ходьбу';
-
-        notify('✏️ Введи новый ник!');
-
-    });
-
-    // ==================================
-    // КОПИРОВАНИЕ НИКА
-    // ==================================
-
-    $('copyBtn').addEventListener('click', async () => {
-
-        const nick = nickname.textContent;
-
-        try {
-
-            if (navigator.clipboard && window.isSecureContext) {
-
-                await navigator.clipboard.writeText(nick);
-
-            } else {
-
-                const temp = document.createElement('textarea');
-
-                temp.value = nick;
-                temp.style.position = 'fixed';
-                temp.style.opacity = '0';
-
-                document.body.appendChild(temp);
-
-                temp.select();
-
-                const copied = document.execCommand('copy');
-
-                temp.remove();
-
-                if (!copied) {
-                    throw new Error('Копирование недоступно');
+                const savedTheme = localStorage.getItem('mc_theme');
+                if (themes.includes(savedTheme)) applyTheme(savedTheme);
+            } catch(e) {}
+
+            $('themeBtn').addEventListener('click', () => {
+                currentTheme = (currentTheme + 1) % themes.length;
+                applyTheme(themes[currentTheme]);
+                notify('🎨 Тема изменена!');
+                haptic();
+            });
+
+            // ==================================
+            // 3D MINECRAFT VIEWER
+            // ==================================
+            let viewer = null;
+            let walking = false;
+            let skinRequestId = 0;
+
+            function resizeViewer() {
+                if (!viewer) return;
+                const w = viewerContainer.clientWidth;
+                const h = viewerContainer.clientHeight;
+                if (w > 0 && h > 0) {
+                    viewer.width = w;
+                    viewer.height = h;
                 }
             }
 
-            notify('📋 Ник скопирован!');
-            haptic();
+            try {
+                if (typeof skinview3d === 'undefined') throw new Error('Библиотека skinview3d не загружена');
+                
+                viewer = new skinview3d.SkinViewer({
+                    canvas: canvas,
+                    width: 320,
+                    height: 320,
+                    skin: 'https://mc-heads.net/skin/Steve'
+                });
+                viewer.controls.enableRotate = true;
+                viewer.controls.enableZoom = true;
+                viewer.controls.enablePan = false;
+                viewer.autoRotate = true;
+                viewer.autoRotateSpeed = 0.5;
+                console.log('[Minecraft Hub] 3D Viewer создан');
+            } catch(e) {
+                console.error('Ошибка 3D Viewer:', e);
+                skinStatus.textContent = '⚠️ 3D недоступно';
+            }
 
-        } catch(e) {
+            window.addEventListener('resize', resizeViewer);
+            if (typeof ResizeObserver !== 'undefined') {
+                const resizeObserver = new ResizeObserver(() => resizeViewer());
+                resizeObserver.observe(viewerContainer);
+            }
 
-            notify('⚠️ Не удалось скопировать ник');
+            // ==================================
+            // ЗАГРУЗКА СКИНА
+            // ==================================
+            async function loadSkin(nick) {
+                const requestId = ++skinRequestId;
+                if (!viewer) {
+                    skinStatus.textContent = '⚠️ 3D-модель недоступна';
+                    return;
+                }
+                skinStatus.textContent = '⏳ Загружаем скин...';
+                try {
+                    const url = 'https://mc-heads.net/skin/' + encodeURIComponent(nick);
+                    await viewer.loadSkin(url);
+                    if (requestId !== skinRequestId) return;
+                    skinStatus.textContent = '● Скин загружен!';
+                    notify('🎮 3D-скин успешно загружен!');
+                } catch(e) {
+                    if (requestId !== skinRequestId) return;
+                    console.warn('Не удалось загрузить скин:', e);
+                    try {
+                        await viewer.loadSkin('https://mc-heads.net/skin/Steve');
+                        if (requestId !== skinRequestId) return;
+                        skinStatus.textContent = '⚠️ Показан стандартный скин';
+                    } catch(err) {
+                        if (requestId !== skinRequestId) return;
+                        skinStatus.textContent = '❌ Не удалось загрузить модель';
+                    }
+                }
+            }
 
-        }
-    });
+            // ==================================
+            // ПРОВЕРКА НИКА
+            // ==================================
+            function validNick(nick) {
+                return /^[a-zA-Z0-9_]{3,16}$/.test(nick);
+            }
 
-    // ==================================
-    // АНИМАЦИЯ ХОДЬБЫ
-    // ==================================
+            // ==================================
+            // ПОКАЗ ПРОФИЛЯ
+            // ==================================
+            async function showProfile(nick) {
+                loginForm.style.display = 'none';
+                profileCard.style.display = 'flex';
+                nickname.textContent = nick;
+                requestAnimationFrame(() => {
+                    resizeViewer();
+                    setTimeout(resizeViewer, 100);
+                    setTimeout(resizeViewer, 400);
+                });
+                await loadSkin(nick);
+            }
 
-    animationBtn.addEventListener('click', () => {
+            // ==================================
+            // ПРОВЕРКА СОХРАНЕННОГО ПРОФИЛЯ
+            // ==================================
+            function checkProfile() {
+                try {
+                    const savedNick = localStorage.getItem('mc_nickname');
+                    if (savedNick && validNick(savedNick)) {
+                        showProfile(savedNick);
+                    } else {
+                        loginForm.style.display = 'flex';
+                        profileCard.style.display = 'none';
+                    }
+                } catch(e) {
+                    loginForm.style.display = 'flex';
+                    profileCard.style.display = 'none';
+                }
+            }
 
-        if (!viewer) {
+            // ==================================
+            // СОХРАНЕНИЕ НИКА
+            // ==================================
+            async function saveNick() {
+                const nick = nickInput.value.trim();
+                if (!validNick(nick)) {
+                    notify('❌ Введи корректный Minecraft-ник!');
+                    haptic('light');
+                    return;
+                }
+                saveBtn.disabled = true;
+                try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
+                await showProfile(nick);
+                saveBtn.disabled = false;
+                haptic('medium');
+            }
 
-            notify('⚠️ 3D-модель недоступна');
+            saveBtn.addEventListener('click', saveNick);
+            nickInput.addEventListener('keydown', event => {
+                if (event.key === 'Enter') saveNick();
+            });
 
-            return;
-        }
+            // ==================================
+            // СМЕНА НИКА
+            // ==================================
+            $('changeBtn').addEventListener('click', () => {
+                try { localStorage.removeItem('mc_nickname'); } catch(e) {}
+                skinRequestId++;
+                nickInput.value = '';
+                profileCard.style.display = 'none';
+                loginForm.style.display = 'flex';
+                if (viewer) {
+                    viewer.animation = null;
+                    viewer.autoRotate = true;
+                }
+                walking = false;
+                animationBtn.textContent = '🚶 Включить ходьбу';
+                notify('✏️ Введи новый ник!');
+            });
 
-        if (typeof skinview3d.WalkingAnimation !== 'function') {
+            // ==================================
+            // КОПИРОВАНИЕ НИКА
+            // ==================================
+            $('copyBtn').addEventListener('click', async () => {
+                const nick = nickname.textContent;
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(nick);
+                    } else {
+                        const temp = document.createElement('textarea');
+                        temp.value = nick;
+                        temp.style.position = 'fixed';
+                        temp.style.opacity = '0';
+                        document.body.appendChild(temp);
+                        temp.select();
+                        const copied = document.execCommand('copy');
+                        temp.remove();
+                        if (!copied) throw new Error('Копирование недоступно');
+                    }
+                    notify('📋 Ник скопирован!');
+                    haptic();
+                } catch(e) {
+                    notify('⚠️ Не удалось скопировать ник');
+                }
+            });
 
-            notify('⚠️ Анимация недоступна');
+            // ==================================
+            // АНИМАЦИЯ ХОДЬБЫ
+            // ==================================
+            animationBtn.addEventListener('click', () => {
+                if (!viewer) {
+                    notify('⚠️ 3D-модель недоступна');
+                    return;
+                }
+                if (typeof skinview3d.WalkingAnimation !== 'function') {
+                    notify('⚠️ Анимация недоступна');
+                    return;
+                }
+                try {
+                    walking = !walking;
+                    if (walking) {
+                        viewer.animation = new skinview3d.WalkingAnimation();
+                        viewer.autoRotate = false;
+                        animationBtn.textContent = '⏹ Остановить ходьбу';
+                    } else {
+                        viewer.animation = null;
+                        viewer.autoRotate = true;
+                        animationBtn.textContent = '🚶 Включить ходьбу';
+                    }
+                    haptic();
+                } catch(e) {
+                    console.error(e);
+                    notify('⚠️ Ошибка анимации');
+                }
+            });
 
-            return;
-        }
+            // ==================================
+            // КНОПКА ФОРУМА
+            // ==================================
+            $('forumBtn').addEventListener('click', () => {
+                haptic('medium');
+                if (tg) {
+                    tg.openLink("https://minecraft-inside.ru/forum/");
+                } else {
+                    window.open("https://minecraft-inside.ru/forum/", "_blank");
+                }
+            });
 
-        try {
+            // ==================================
+            // СОВЕТЫ
+            // ==================================
+            const tips = [
+                "Не забывай брать ведро воды при исследовании пещер!",
+                "Криперы боятся кошек. Заведи себе питомца!",
+                "Всегда носи с собой блок песка или гравия, чтобы залить лаву.",
+                "Зачаруй кирку на «Шелковое касание», чтобы добывать блоки руды целиком.",
+                "Используй факелы, чтобы предотвратить спавн мобов в твоем доме.",
+                "Укради у жителей рецепты, чтобы улучшить свои инструменты.",
+                "Золотые яблоки дают регенерацию и поглощение урона.",
+                "Перед спуском в шахту возьми с собой кровать, чтобы переждать ночь."
+            ];
+            let tipIndex = 0;
+            $('nextTip').addEventListener('click', () => {
+                tipIndex = (tipIndex + 1) % tips.length;
+                $('tipText').textContent = tips[tipIndex];
+                haptic();
+            });
 
-            walking = !walking;
+            // ==================================
+            // СНЕГ И ПАСХАЛКА
+            // ==================================
+            function createSnow() {
+                // Пасхалка с желтым смайликом (шанс 1 к 1000)
+                const isRare = Math.random() < 0.001;
+                if (isRare) {
+                    const rare = document.createElement('img');
+                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png';
+                    rare.style.position = 'fixed';
+                    rare.style.top = '-50px';
+                    rare.style.left = Math.random() * 100 + 'vw';
+                    rare.style.width = '40px';
+                    rare.style.zIndex = '3';
+                    rare.style.animation = 'fall 5s linear forwards';
+                    document.body.appendChild(rare);
+                    setTimeout(() => rare.remove(), 5000);
+                    return;
+                }
 
-            if (walking) {
+                const snow = document.createElement('div');
+                snow.className = 'snowflake';
+                const flakes = ['❅', '❆', '❄', '✻', '✼'];
+                snow.innerText = flakes[Math.floor(Math.random() * flakes.length)];
+                snow.style.left = Math.random() * 100 + 'vw';
+                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
+                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                snow.style.opacity = Math.random() * 0.5 + 0.4;
+                document.body.appendChild(snow);
+                setTimeout(() => snow.remove(), 7000);
+            }
 
-                viewer.animation =
-                    new skinview3d.WalkingAnimation();
+            setInterval(createSnow, 150);
 
-                viewer.autoRotate = false;
-
-                animationBtn.textContent =
-    
+            // ==================================
+            // СТАРТ
+            // ==================================
+            checkProfile();
+            resizeViewer();
+        });
+    </script>
+</body>
+</html>
