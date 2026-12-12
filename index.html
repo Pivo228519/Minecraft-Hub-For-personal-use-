@@ -674,6 +674,8 @@ body.sheet-open { overflow: hidden; }
 }
 .avatar-mode.is-active { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .avatar-sheet .main-btn { width: 100%; margin-top: 12px; }
+.avatar-texture { width: 100%; margin-top: 8px; padding: 11px 8px; font-size: 11px; }
+.avatar-note { margin: 8px 0 0; font-size: 10px; line-height: 1.4; opacity: 0.65; text-align: center; }
 
 @media(max-height: 700px) { body { align-items: flex-start; padding-top: 60px; } }
 @media(prefers-reduced-motion: reduce) {
@@ -782,6 +784,8 @@ body.sheet-open { overflow: hidden; }
                 <button class="avatar-mode" id="avatarModeHead" type="button">🙂 Голова</button>
             </div>
             <button class="main-btn" id="avatarSave" type="button">💾 Сохранить PNG</button>
+            <button class="link-btn avatar-texture" id="avatarSaveTexture" type="button">🧩 Скачать развёртку скина</button>
+            <p class="avatar-note">Развёртка — это файл скина 64×64. Выбери его в игре в настройках скина.</p>
         </div>
     </div>
 
@@ -789,7 +793,7 @@ body.sheet-open { overflow: hidden; }
         <div class="passport-sheet whats-new" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
             <button class="sheet-close" id="whatsNewClose" type="button" aria-label="Закрыть">✕</button>
             <h2 class="passport-title" id="whatsNewTitle">Что нового</h2>
-            <div class="passport-sub">Версия 7.2</div>
+            <div class="passport-sub" id="whatsNewVersion">Версия 7.2</div>
             <ul class="whats-new-list" id="whatsNewList"></ul>
             <button class="main-btn" id="whatsNewOk" type="button">Понятно</button>
         </div>
@@ -2821,13 +2825,14 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         elytra: '🚫 Снять плащ'
     };
 
-    const APP_VERSION = '7.3';
+    const APP_VERSION = '7.4';
     const SEEN_KEY = 'mc_seen_version';
     const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
     const SKIN_CACHE_KEY = 'mc_skin_cache';
     const PASSPORT_CACHE_KEY = 'mc_passport_cache';
     const PASSPORT_CACHE_MAX = 10;
     const CHANGELOG = [
+        'Новая кнопка «Скачать развёртку скина»: файл сразу готов для игры.',
         'Жест «назад» теперь закрывает окна, а не приложение.',
         'Кнопка «Сохранить PNG» сохраняет скин в память телефона.',
         'На экране аватарки видно твой скин, а не стандартный.',
@@ -4470,6 +4475,60 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.avatarModeHead.classList.toggle('is-active', avatarMode === 'head');
     }
 
+    // Развёртка: чистый файл скина 64×64, его можно сразу вставить в игру.
+    function avatarTextureUrl(nick) {
+        return skinUrl(nick);
+    }
+
+    async function saveAvatarTexture() {
+        const nick = ui.nickname.textContent.trim();
+        if (!nick) return;
+        const url = avatarTextureUrl(nick);
+        const safeName = nick.replace(/[^a-zA-Z0-9_-]/g, '') || 'player';
+        const fileName = safeName + '-skin.png';
+
+        ui.avatarSaveTexture.disabled = true;
+        ui.avatarSaveTexture.textContent = '⏳ Готовим скин...';
+
+        try {
+            if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+                tg.downloadFile({ url: url, file_name: fileName }, (ok) => {
+                    notify(ok ? '📥 Скин уходит в память телефона' : '⚠️ Скачивание отменено');
+                });
+                haptic('medium');
+                return;
+            }
+
+            // Скачиваем файл как есть, без перерисовки: так он точно подойдёт игре.
+            let blob = null;
+            try {
+                const response = await fetch(url, { cache: 'no-store' });
+                if (response.ok) blob = await response.blob();
+            } catch (e) { /* ниже запасной путь */ }
+
+            if (!blob) {
+                const img = await loadImageSafe(url, 8000);
+                if (!img) throw new Error('image');
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth || 64;
+                canvas.height = img.naturalHeight || 64;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) throw new Error('canvas');
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(img, 0, 0);
+                blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+            }
+            if (!blob) throw new Error('blob');
+
+            await saveOrSharePng(blob, fileName, 'Скин ' + nick, 'Развёртка скина ' + nick + ' из Minecraft Hub');
+        } catch (e) {
+            notify('⚠️ Скин не скачался. Попробуй ещё раз.');
+        } finally {
+            ui.avatarSaveTexture.disabled = false;
+            ui.avatarSaveTexture.textContent = '🧩 Скачать развёртку скина';
+        }
+    }
+
     function avatarPngUrl(nick) {
         const kind = avatarMode === 'head' ? 'head' : 'body';
         return 'https://mc-heads.net/' + kind + '/' + encodeURIComponent(nick) + '/512';
@@ -4573,6 +4632,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.avatarCanvas = $('avatarCanvas');
         ui.avatarSub = $('avatarSub');
         ui.avatarSave = $('avatarSave');
+        ui.avatarSaveTexture = $('avatarSaveTexture');
         ui.avatarModeFull = $('avatarModeFull');
         ui.avatarModeHead = $('avatarModeHead');
         ui.copyBtn = $('copyBtn');
@@ -4597,6 +4657,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.whatsNewList = $('whatsNewList');
         ui.whatsNewClose = $('whatsNewClose');
         ui.whatsNewOk = $('whatsNewOk');
+        ui.whatsNewVersion = $('whatsNewVersion');
         ui.versionBtn = $('versionBtn');
     }
 
@@ -4615,6 +4676,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.avatarBtn.addEventListener('click', openAvatar);
         ui.avatarClose.addEventListener('click', closeAvatar);
         ui.avatarSave.addEventListener('click', saveAvatarImage);
+        ui.avatarSaveTexture.addEventListener('click', saveAvatarTexture);
         ui.avatarModeFull.addEventListener('click', () => setAvatarMode('full'));
         ui.avatarModeHead.addEventListener('click', () => setAvatarMode('head'));
         ui.avatarOverlay.addEventListener('click', (e) => {
@@ -4667,6 +4729,9 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         updateGearLabel();
         bindEvents();
         renderHistory();
+        ui.versionBtn.textContent = 'v' + APP_VERSION;
+        ui.versionBtn.setAttribute('aria-label', 'Что нового в версии ' + APP_VERSION);
+        if (ui.whatsNewVersion) ui.whatsNewVersion.textContent = 'Версия ' + APP_VERSION;
 
         const linkNick = readLinkNick();
         if (linkNick) {
