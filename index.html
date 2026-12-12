@@ -7,63 +7,34 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
-        /* --- СТАНДАРТНАЯ ТЕМА --- */
+        /* --- ТЕМЫ --- */
         :root {
-            --primary: #00e5ff;
-            --glass: rgba(20, 25, 30, 0.65);
-            --glass-border: rgba(255, 255, 255, 0.15);
-            --gold: #ffd700;
-            --text-color: #ffffff;
-            --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
-            --input-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
-            --btn-glass-border: rgba(0, 229, 255, 0.5);
-            --snow-color: #ffffff;
+            --primary: #00e5ff; --glass: rgba(20, 25, 30, 0.65); --glass-border: rgba(255, 255, 255, 0.15);
+            --gold: #ffd700; --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
+            --input-bg: rgba(255, 255, 255, 0.1); --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
+            --btn-glass-border: rgba(0, 229, 255, 0.5); --snow-color: #ffffff;
         }
-
-        /* --- СВЕТЛАЯ ТЕМА --- */
         [data-theme="light"] {
-            --primary: #007bb5;
-            --glass: rgba(255, 255, 255, 0.75);
-            --glass-border: rgba(0, 0, 0, 0.1);
-            --gold: #d4af37;
-            --text-color: #222222;
-            --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
-            --input-bg: rgba(0, 0, 0, 0.05);
-            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
-            --btn-glass-border: rgba(33, 150, 243, 0.5);
-            --snow-color: #888888;
+            --primary: #007bb5; --glass: rgba(255, 255, 255, 0.75); --glass-border: rgba(0, 0, 0, 0.1);
+            --gold: #d4af37; --text-color: #222222; --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
+            --input-bg: rgba(0, 0, 0, 0.05); --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
+            --btn-glass-border: rgba(33, 150, 243, 0.5); --snow-color: #888888;
         }
-
-        /* --- ТЕМНАЯ ТЕМА --- */
         [data-theme="dark"] {
-            --primary: #00e5ff;
-            --glass: rgba(0, 0, 0, 0.85);
-            --glass-border: rgba(255, 255, 255, 0.2);
-            --gold: #ffd700;
-            --text-color: #ffffff;
-            --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
-            --input-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-border: rgba(255, 255, 255, 0.3);
-            --snow-color: #ffffff;
+            --primary: #00e5ff; --glass: rgba(0, 0, 0, 0.85); --glass-border: rgba(255, 255, 255, 0.2);
+            --gold: #ffd700; --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
+            --input-bg: rgba(255, 255, 255, 0.1); --btn-glass-bg: rgba(255, 255, 255, 0.1);
+            --btn-glass-border: rgba(255, 255, 255, 0.3); --snow-color: #ffffff;
         }
 
         body {
             margin: 0; padding: 0; height: 100vh; overflow: hidden;
             font-family: 'Montserrat', sans-serif; color: var(--text-color);
             display: flex; align-items: center; justify-content: center;
-            background: var(--bg-gradient);
-            background-size: 400% 400%; animation: gradientBG 15s ease infinite;
-            user-select: none; 
-            transition: color 0.5s ease;
+            background: var(--bg-gradient); background-size: 400% 400%; animation: gradientBG 15s ease infinite;
+            user-select: none; transition: color 0.5s ease;
         }
-
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
 
         .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn {
             transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
@@ -76,82 +47,88 @@
             position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
         }
 
-        /* --- КНОПКА СМЕНЫ ТЕМЫ --- */
         .theme-btn {
-            position: absolute; top: 15px; left: 15px;
-            background: var(--input-bg); border: 1px solid var(--glass-border);
-            color: var(--text-color); font-size: 16px; cursor: pointer;
-            border-radius: 50%; width: 35px; height: 35px;
-            display: flex; align-items: center; justify-content: center;
-            z-index: 20;
+            position: absolute; top: 15px; left: 15px; background: var(--input-bg); border: 1px solid var(--glass-border);
+            color: var(--text-color); font-size: 16px; cursor: pointer; border-radius: 50%; width: 35px; height: 35px;
+            display: flex; align-items: center; justify-content: center; z-index: 20;
         }
         .theme-btn:active { transform: scale(0.9); }
 
-        h1 {
-            font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color);
-            text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-            margin: 0 0 20px 0; text-align: center;
-        }
+        h1 { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color); text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary); margin: 0 0 20px 0; text-align: center; }
 
-        .profile-section {
-            width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border);
-            border-radius: 12px; padding: 10px; margin-bottom: 20px; box-sizing: border-box;
-        }
-
+        .profile-section { width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; margin-bottom: 15px; box-sizing: border-box; }
         .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group input {
-            background: var(--glass); border: 1px solid var(--primary);
-            color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none;
-        }
-        .input-group button {
-            background: var(--primary); color: #000; border: none; padding: 10px;
-            border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase;
-        }
+        .input-group input { background: var(--glass); border: 1px solid var(--primary); color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none; }
+        .input-group button { background: var(--primary); color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase; }
 
         .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
-        
-        .skin-body {
-            width: 120px; height: 180px; object-fit: contain;
-            image-rendering: pixelated;
-            filter: drop-shadow(0 0 15px var(--primary));
-            margin: 10px 0;
-        }
-
+        .skin-body { width: 100px; height: 150px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 15px var(--primary)); margin: 10px 0; }
         .profile-info { text-align: center; width: 100%; }
         .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
-        
-        .change-btn {
-            position: absolute; top: 0; right: 0; background: transparent; border: none;
-            color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20;
-        }
+        .change-btn { position: absolute; top: 0; right: 0; background: transparent; border: none; color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20; }
 
         .btn-glass {
-            background: var(--btn-glass-bg);
-            color: var(--text-color); border: 1px solid var(--btn-glass-border);
+            background: var(--btn-glass-bg); color: var(--text-color); border: 1px solid var(--btn-glass-border);
             padding: 14px; font-size: 14px; font-weight: 900; width: 100%;
-            cursor: pointer; text-transform: uppercase; border-radius: 12px;
-            box-sizing: border-box;
+            cursor: pointer; text-transform: uppercase; border-radius: 12px; box-sizing: border-box; margin-bottom: 10px;
         }
         .btn-glass:active { transform: scale(0.96); }
 
+        /* Гирлянда */
         .garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; z-index: 5; pointer-events: none; }
         .wire { width: 100%; height: 100%; position: absolute; }
         .bulb { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate; }
-        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; }
-        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
-        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; }
-        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
-        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; }
-        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
-        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; }
-        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
+        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; } .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
+        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; } .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
+        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; } .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
+        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; } .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
         .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
         @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 
-        .achievement { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s; width: 80%; max-width: 300px; }
-        .achievement.show { top: 20px; }
-        .ach-text h4 { margin: 0; color: #ffff55; font-size: 14px; }
-        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 12px; }
+        /* --- ВАНИЛЬНОЕ ДОСТИЖЕНИЕ (Всплывающее окно) --- */
+        .achievement-toast {
+            position: fixed; top: -100px; right: 15px; 
+            background: #212121; border: 2px solid #555;
+            box-shadow: inset 0 0 0 2px #000, 0 4px 10px rgba(0,0,0,0.7);
+            padding: 10px; display: flex; align-items: center; gap: 12px;
+            z-index: 3000; transition: top 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 260px; border-radius: 2px;
+        }
+        .achievement-toast.show { top: 20px; }
+        .ach-icon { 
+            width: 32px; height: 32px; background: #333; border: 1px solid #555; 
+            display: flex; justify-content: center; align-items: center; font-size: 18px; 
+        }
+        .ach-text h4 { margin: 0; color: #ffff55; font-size: 12px; text-shadow: 1px 1px 0 #3f3f00; font-family: 'Montserrat', sans-serif; font-weight: 900;}
+        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 11px; text-shadow: 1px 1px 0 #3f3f3f; font-family: 'Montserrat', sans-serif;}
+
+        /* --- ТАБЛО ДОСТИЖЕНИЙ (Модалка) --- */
+        .ach-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 2000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .ach-modal.active { opacity: 1; pointer-events: auto; }
+        .ach-board {
+            background: #212121; border: 2px solid #555; box-shadow: inset 0 0 0 2px #000;
+            width: 85%; max-width: 300px; padding: 20px; box-sizing: border-box;
+            max-height: 70vh; overflow-y: auto;
+        }
+        .ach-board h2 { color: #ffff55; text-align: center; font-size: 18px; margin-top: 0; margin-bottom: 15px; text-shadow: 1px 1px 0 #3f3f00; }
+        .ach-item {
+            display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+            background: #333; border: 1px solid #555; padding: 8px;
+        }
+        .ach-item.locked { opacity: 0.5; filter: grayscale(1); }
+        .ach-item-icon { font-size: 20px; width: 30px; text-align: center; }
+        .ach-item-text h3 { margin: 0; color: #fff; font-size: 13px; }
+        .ach-item-text p { margin: 2px 0 0; color: #aaa; font-size: 10px; }
+        .btn-close-modal {
+            background: #555; color: #fff; border: 2px solid #222; box-shadow: inset 2px 2px 0 #777, inset -2px -2px 0 #333;
+            padding: 10px; width: 100%; margin-top: 15px; font-weight: bold; cursor: pointer; font-family: 'Montserrat', sans-serif;
+        }
+        .btn-close-modal:active { background: #444; }
 
         .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; transition: color 0.5s ease; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
@@ -190,70 +167,155 @@
             </div>
         </div>
 
+        <!-- НОВАЯ КНОПКА ТАБЛО ДОСТИЖЕНИЙ -->
+        <button class="btn-glass" id="showAchBtn" style="background: rgba(255, 215, 0, 0.2); border-color: rgba(255, 215, 0, 0.5); color: #ffd700;">
+            🏆 Достижения
+        </button>
+
         <button class="btn-glass" id="forumBtn">На форум</button>
     </div>
 
-    <div class="achievement" id="achievement">
-        <div class="ach-icon">🏆</div>
+    <!-- Всплывающее окно достижения (Vanilla Style) -->
+    <div class="achievement-toast" id="achievementToast">
+        <div class="ach-icon" id="toastIcon">🏆</div>
         <div class="ach-text">
             <h4>Достижение получено!</h4>
-            <p>Переход на форум</p>
+            <p id="toastDesc">Переход на форум</p>
         </div>
     </div>
 
-    <div class="version-marker">v11.2</div>
+    <!-- Модалка с табло достижений -->
+    <div class="ach-modal" id="achModal">
+        <div class="ach-board">
+            <h2>Достижения</h2>
+            <div id="achList">
+                <!-- Сюда будут добавляться элементы через JS -->
+            </div>
+            <button class="btn-close-modal" id="closeAchBtn">Закрыть</button>
+        </div>
+    </div>
+
+    <div class="version-marker">v15.0 (Achievements)</div>
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             let tg = null;
-            try {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    tg = window.Telegram.WebApp;
-                    tg.expand();
-                }
-            } catch(e) {}
+            try { if (window.Telegram && window.Telegram.WebApp) { tg = window.Telegram.WebApp; tg.expand(); } } catch(e) {}
 
-            // --- ПЛАВНАЯ СМЕНА ТЕМ ---
+            // --- СИСТЕМА ДОСТИЖЕНИЙ ---
+            const allAchievements = [
+                { id: 'start', icon: '👋', title: 'Первые шаги', desc: 'Зашел в приложение' },
+                { id: 'skin', icon: '👕', title: 'Модник', desc: 'Загрузил свой скин' },
+                { id: 'theme', icon: '🌓', title: 'Стиляга', desc: 'Сменил тему оформления' },
+                { id: 'forum', icon: '💬', title: 'Путешественник', desc: 'Перешел на форум' }
+            ];
+
+            let unlocked = [];
+            try {
+                const saved = localStorage.getItem('mc_achievements');
+                if (saved) unlocked = JSON.parse(saved);
+            } catch(e) {}
+            
+            if (!unlocked.includes('start')) {
+                unlocked.push('start');
+                try { localStorage.setItem('mc_achievements', JSON.stringify(unlocked)); } catch(e) {}
+            }
+
+            // Функция показа всплывающего окна
+            const toast = document.getElementById('achievementToast');
+            const toastDesc = document.getElementById('toastDesc');
+            const toastIcon = document.getElementById('toastIcon');
+            let toastTimeout;
+
+            function showToast(title, icon) {
+                toastDesc.innerText = title;
+                toastIcon.innerText = icon;
+                toast.classList.add('show');
+                
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 3000);
+            }
+
+            // Функция выдачи достижения
+            function unlockAchievement(id) {
+                if (!unlocked.includes(id)) {
+                    unlocked.push(id);
+                    try { localStorage.setItem('mc_achievements', JSON.stringify(unlocked)); } catch(e) {}
+                    
+                    const ach = allAchievements.find(a => a.id === id);
+                    if (ach) {
+                        showToast(ach.title, ach.icon);
+                        renderBoard(); // Обновляем табло
+                    }
+                }
+            }
+
+            // Отрисовка табло
+            const achList = document.getElementById('achList');
+            function renderBoard() {
+                achList.innerHTML = '';
+                allAchievements.forEach(ach => {
+                    const isUnlocked = unlocked.includes(ach.id);
+                    const div = document.createElement('div');
+                    div.className = 'ach-item' + (isUnlocked ? '' : ' locked');
+                    div.innerHTML = `
+                        <div class="ach-item-icon">${isUnlocked ? ach.icon : '🔒'}</div>
+                        <div class="ach-item-text">
+                            <h3>${ach.title}</h3>
+                            <p>${ach.desc}</p>
+                        </div>
+                    `;
+                    achList.appendChild(div);
+                });
+            }
+
+            // Управление модалкой
+            const achModal = document.getElementById('achModal');
+            document.getElementById('showAchBtn').onclick = () => {
+                renderBoard();
+                achModal.classList.add('active');
+            };
+            document.getElementById('closeAchBtn').onclick = () => {
+                achModal.classList.remove('active');
+            };
+
+            // --- СМЕНА ТЕМ ---
             const themes = ['standard', 'light', 'dark'];
             let currentThemeIndex = 0;
             const appContainer = document.getElementById('appContainer');
 
             function applyTheme(theme) {
-                if (theme === 'standard') {
-                    document.body.removeAttribute('data-theme');
-                } else {
-                    document.body.setAttribute('data-theme', theme);
-                }
+                if (theme === 'standard') document.body.removeAttribute('data-theme');
+                else document.body.setAttribute('data-theme', theme);
             }
 
             try {
                 const savedTheme = localStorage.getItem('mc_theme');
-                if (savedTheme) {
-                    applyTheme(savedTheme);
-                    currentThemeIndex = themes.indexOf(savedTheme);
-                    if (currentThemeIndex === -1) currentThemeIndex = 0;
-                }
+                if (savedTheme) { applyTheme(savedTheme); currentThemeIndex = themes.indexOf(savedTheme); if (currentThemeIndex === -1) currentThemeIndex = 0; }
             } catch(e) {}
 
             document.getElementById('themeBtn').onclick = function() {
                 appContainer.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
-                appContainer.style.opacity = '0.3';
-                appContainer.style.transform = 'scale(0.98)';
-
+                appContainer.style.opacity = '0.3'; appContainer.style.transform = 'scale(0.98)';
+                
                 if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
 
                 setTimeout(() => {
                     currentThemeIndex = (currentThemeIndex + 1) % themes.length;
                     const newTheme = themes[currentThemeIndex];
-                    applyTheme(newTheme);
-                    try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
-
-                    appContainer.style.opacity = '1';
-                    appContainer.style.transform = 'scale(1)';
+                    applyTheme(newTheme); try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
+                    appContainer.style.opacity = '1'; appContainer.style.transform = 'scale(1)';
+                    
+                    // Выдаем достижение
+                    unlockAchievement('theme');
                 }, 150);
             };
 
-            // --- ЛОГИКА ПРОФИЛЯ ---
+            // --- ПРОФИЛЬ ---
             const loginForm = document.getElementById('loginForm');
             const profileCard = document.getElementById('profileCard');
             const mcNickInput = document.getElementById('mcNickInput');
@@ -262,9 +324,7 @@
 
             function loadSkin(nick) {
                 mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
-                mcSkinBody.onerror = function() {
-                    this.src = `https://mc-heads.net/body/Steve/150`;
-                };
+                mcSkinBody.onerror = function() { this.src = `https://mc-heads.net/body/Steve/150`; };
             }
 
             function checkProfile() {
@@ -287,6 +347,7 @@
                 if (nick.length >= 3) {
                     try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
                     checkProfile();
+                    unlockAchievement('skin'); // Выдаем достижение
                 } else {
                     alert("Ник должен быть от 3 символов!");
                 }
@@ -302,41 +363,17 @@
 
             // --- КНОПКА ФОРУМА ---
             document.getElementById('forumBtn').onclick = function() {
-                const ach = document.getElementById('achievement');
-                ach.classList.add('show');
+                // Выдаем достижение и показываем всплывашку
+                unlockAchievement('forum');
+                
                 setTimeout(() => {
-                    ach.classList.remove('show');
                     if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
                     else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
-                }, 1500);
+                }, 1000); // Небольшая задержка, чтобы юзер увидел ачивку
             };
 
             // --- СНЕГ ---
             function createSnow() {
                 const isRare = Math.random() < 0.001;
                 if (isRare) {
-                    const rare = document.createElement('img');
-                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                    rare.style.position = 'fixed'; rare.style.top = '-50px';
-                    rare.style.left = Math.random() * 100 + 'vw';
-                    rare.style.width = '40px'; rare.style.zIndex = '3';
-                    rare.style.animation = 'fall 5s linear forwards';
-                    document.body.appendChild(rare);
-                    setTimeout(() => rare.remove(), 5000);
-                    return;
-                }
-                const snow = document.createElement('div');
-                snow.className = 'snowflake';
-                snow.innerText = ['❅', '❆', '❄', '✻'][Math.floor(Math.random() * 4)];
-                snow.style.left = Math.random() * 100 + 'vw';
-                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
-                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
-                snow.style.opacity = Math.random() * 0.5 + 0.4;
-                document.body.appendChild(snow);
-                setTimeout(() => snow.remove(), 7000);
-            }
-            setInterval(createSnow, 150);
-        });
-    </script>
-</body>
-</html>
+                    const rare = d
