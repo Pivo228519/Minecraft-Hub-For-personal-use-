@@ -2,393 +2,487 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
+    <meta name="theme-color" content="#0f0c29">
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
+    <link rel="preconnect" href="https://mc-heads.net" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary: #00e5ff;
-            --glass: rgba(20, 25, 30, 0.45);
-            --glass-highlight: rgba(255, 255, 255, 0.15);
-            --border: rgba(255, 255, 255, 0.2);
-            --text: #ffffff;
-            --input: rgba(0, 0, 0, 0.25);
-            --gold: #ffd700;
-            --bg: #0f0c29;
-            --blob1: #00e5ff;
-            --blob2: #673ab7;
-        }
+:root {
+    --primary: #00e5ff;
+    --glass: rgba(20, 25, 30, 0.45);
+    --glass-highlight: rgba(255, 255, 255, 0.15);
+    --border: rgba(255, 255, 255, 0.2);
+    --text: #ffffff;
+    --input: rgba(0, 0, 0, 0.25);
+    --gold: #ffd700;
+    --bg: #0f0c29;
+    --blob1: #00e5ff;
+    --blob2: #673ab7;
+}
 
-        /* --- ИСПРАВЛЕННАЯ СВЕТЛАЯ ТЕМА --- */
-        [data-theme="light"] {
-            --primary: #007bb5;
-            --glass: rgba(255, 255, 255, 0.7);
-            --glass-highlight: rgba(255, 255, 255, 0.9);
-            --border: rgba(0, 0, 0, 0.1);
-            --text: #111111;
-            --input: rgba(0, 0, 0, 0.06);
-            --gold: #b8860b;
-            --bg: #e0eafc;
-            --blob1: #89f7fe;
-            --blob2: #66a6ff;
-        }
+/* --- СВЕТЛАЯ ТЕМА --- */
+[data-theme="light"] {
+    --primary: #007bb5;
+    --glass: rgba(255, 255, 255, 0.7);
+    --glass-highlight: rgba(255, 255, 255, 0.9);
+    --border: rgba(0, 0, 0, 0.1);
+    --text: #111111;
+    --input: rgba(0, 0, 0, 0.06);
+    --gold: #b8860b;
+    --bg: #e0eafc;
+    --blob1: #89f7fe;
+    --blob2: #66a6ff;
+}
 
-        [data-theme="light"] .main-btn {
-            color: #ffffff; /* Белый текст на синей кнопке */
-        }
-        [data-theme="light"] .app-container {
-            box-shadow: 0 20px 40px rgba(0,0,0,0.15), inset 0 0 0 1px rgba(255,255,255,0.6);
-        }
-        [data-theme="light"] .profile-status {
-            color: #2e7d32; /* Темно-зеленый статус */
-        }
+[data-theme="light"] .main-btn { color: #ffffff; }
+[data-theme="light"] .app-container {
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15), inset 0 0 0 1px rgba(255,255,255,0.6);
+}
+[data-theme="light"] .profile-status { color: #2e7d32; }
 
-        [data-theme="dark"] {
-            --primary: #00e5ff;
-            --glass: rgba(0, 0, 0, 0.65);
-            --glass-highlight: rgba(255, 255, 255, 0.05);
-            --border: rgba(255, 255, 255, 0.1);
-            --text: #ffffff;
-            --input: rgba(255, 255, 255, 0.05);
-            --gold: #ffd700;
-            --bg: #000000;
-            --blob1: #1a1a1a;
-            --blob2: #0a0a0a;
-        }
+[data-theme="dark"] {
+    --primary: #00e5ff;
+    --glass: rgba(0, 0, 0, 0.65);
+    --glass-highlight: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #ffffff;
+    --input: rgba(255, 255, 255, 0.05);
+    --gold: #ffd700;
+    --bg: #000000;
+    --blob1: #1a1a1a;
+    --blob2: #0a0a0a;
+}
 
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+/* --- ЦВЕТА TELEGRAM В СВЕТЛОЙ СХЕМЕ --- */
+[data-tg-scheme="light"] h1 { text-shadow: 0 0 10px rgba(0, 0, 0, 0.12); }
+[data-tg-scheme="light"] .profile-status { color: #2e7d32; }
+[data-tg-scheme="light"] .snowflake { color: #4a5568; text-shadow: none; }
+[data-tg-scheme="light"] .version-marker { text-shadow: none; }
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            min-height: 100dvh;
-            overflow-x: hidden;
-            padding: 90px 15px 40px;
-            font-family: 'Montserrat', sans-serif;
-            color: var(--text);
-            background: var(--bg);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            transition: background 0.5s, color 0.5s;
-        }
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
 
-        /* --- СВЕТЯЩИЕСЯ СФЕРЫ НА ФОНЕ --- */
-        .bg-blobs {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            z-index: 0;
-            overflow: hidden;
-            pointer-events: none;
-            transition: background 0.5s;
-        }
-        .blob {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(80px);
-            opacity: 0.6;
-            animation: floatBlob 10s infinite alternate ease-in-out;
-        }
-        .blob-1 {
-            width: 300px; height: 300px;
-            background: var(--blob1);
-            top: -50px; left: -50px;
-        }
-        .blob-2 {
-            width: 400px; height: 400px;
-            background: var(--blob2);
-            bottom: -100px; right: -100px;
-            animation-delay: -5s;
-        }
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    padding: 90px 15px 40px;
+    font-family: 'Montserrat', sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: background 0.5s, color 0.5s;
+}
 
-        @keyframes floatBlob {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(50px, 50px) scale(1.1); }
-        }
+:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
 
-        /* --- ГЛАВНОЕ СТЕКЛЯННОЕ ОКНО --- */
-        .app-container {
-            width: 100%;
-            max-width: 380px;
-            padding: 30px 20px;
-            background: var(--glass);
-            border: 1px solid var(--border);
-            border-top: 1px solid var(--glass-highlight);
-            border-left: 1px solid var(--glass-highlight);
-            border-radius: 28px;
-            backdrop-filter: blur(30px) saturate(150%);
-            -webkit-backdrop-filter: blur(30px) saturate(150%);
-            box-shadow: 
-                0 30px 60px rgba(0,0,0,0.4),
-                inset 0 0 0 1px rgba(255,255,255,0.05),
-                inset 0 0 20px rgba(255,255,255,0.05);
-            position: relative;
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            animation: appear 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
 
-        @keyframes appear {
-            from { opacity: 0; transform: translateY(30px) scale(0.95); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
+/* --- СВЕТЯЩИЕСЯ СФЕРЫ НА ФОНЕ --- */
+.bg-blobs {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition: background 0.5s;
+}
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.6;
+    animation: floatBlob 10s infinite alternate ease-in-out;
+}
+.blob-1 {
+    width: 300px; height: 300px;
+    background: var(--blob1);
+    top: -50px; left: -50px;
+}
+.blob-2 {
+    width: 400px; height: 400px;
+    background: var(--blob2);
+    bottom: -100px; right: -100px;
+    animation-delay: -5s;
+}
 
-        /* --- КНОПКА ТЕМЫ --- */
-        .theme-btn {
-            position: absolute;
-            top: 20px;
-            left: 20px;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 1px solid var(--border);
-            background: var(--input);
-            color: var(--text);
-            font-size: 20px;
-            cursor: pointer;
-            backdrop-filter: blur(10px);
-            transition: all 0.2s;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-        }
-        .theme-btn:active { transform: scale(0.9); }
+@keyframes floatBlob {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(50px, 50px) scale(1.1); }
+}
 
-        h1 {
-            font-family: 'Press Start 2P', monospace;
-            font-size: 17px;
-            line-height: 1.6;
-            text-align: center;
-            margin: 25px 0 10px;
-            text-shadow: 0 0 15px var(--primary), 0 0 30px var(--primary);
-        }
-        
-        [data-theme="light"] h1 {
-            text-shadow: 0 0 10px rgba(0, 123, 181, 0.4);
-        }
+/* --- ГЛАВНОЕ СТЕКЛЯННОЕ ОКНО --- */
+.app-container {
+    width: 100%;
+    max-width: 380px;
+    padding: 30px 20px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-top: 1px solid var(--glass-highlight);
+    border-left: 1px solid var(--glass-highlight);
+    border-radius: 28px;
+    backdrop-filter: blur(30px) saturate(150%);
+    -webkit-backdrop-filter: blur(30px) saturate(150%);
+    box-shadow:
+        0 30px 60px rgba(0,0,0,0.4),
+        inset 0 0 0 1px rgba(255,255,255,0.05),
+        inset 0 0 20px rgba(255,255,255,0.05);
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: appear 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
-        .subtitle {
-            font-size: 10px;
-            opacity: 0.7;
-            letter-spacing: 2px;
-            margin-bottom: 25px;
-            font-weight: 600;
-        }
+@keyframes appear {
+    from { opacity: 0; transform: translateY(30px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
-        /* --- ПАНЕЛИ ВНУТРИ --- */
-        .profile-section {
-            width: 100%;
-            padding: 16px;
-            background: var(--input);
-            border: 1px solid var(--border);
-            border-radius: 18px;
-            margin-bottom: 18px;
-            box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
-            transition: background 0.5s, border 0.5s;
-        }
+/* --- КНОПКА ТЕМЫ --- */
+.theme-btn {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+.theme-btn:active { transform: scale(0.9); }
 
-        .input-group { display: flex; flex-direction: column; gap: 12px; }
+h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 17px;
+    line-height: 1.6;
+    text-align: center;
+    margin: 25px 0 10px;
+    text-shadow: 0 0 15px var(--primary), 0 0 30px var(--primary);
+}
 
-        .input-group input {
-            width: 100%;
-            padding: 14px;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: var(--glass);
-            color: var(--text);
-            text-align: center;
-            outline: none;
-            font-family: inherit;
-            font-size: 14px;
-            transition: border 0.3s;
-        }
-        .input-group input:focus { border-color: var(--primary); }
+[data-theme="light"] h1 {
+    text-shadow: 0 0 10px rgba(0, 123, 181, 0.4);
+}
 
-        .main-btn {
-            padding: 14px;
-            border: none;
-            border-radius: 12px;
-            background: var(--primary);
-            color: #000;
-            font-weight: 900;
-            font-size: 14px;
-            text-transform: uppercase;
-            cursor: pointer;
-            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4);
-            transition: all 0.2s;
-        }
-        .main-btn:active { transform: translateY(2px); box-shadow: 0 2px 10px rgba(0, 229, 255, 0.4); }
+.subtitle {
+    font-size: 10px;
+    opacity: 0.7;
+    letter-spacing: 2px;
+    margin-bottom: 25px;
+    font-weight: 600;
+}
 
-        /* --- 3D VIEWER --- */
-        .profile-card {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            width: 100%;
-            gap: 10px;
-        }
+/* --- ПАНЕЛИ ВНУТРИ --- */
+.profile-section {
+    width: 100%;
+    padding: 16px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    margin-bottom: 18px;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.05);
+    transition: background 0.5s, border 0.5s;
+}
 
-        .viewer-container {
-            width: 100%;
-            height: 300px;
-            position: relative;
-            border-radius: 18px;
-            overflow: hidden;
-            background: transparent;
-            border: 1px solid var(--border);
-            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
-            touch-action: none;
-        }
+.input-group { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 
-        #skinViewer {
-            width: 100%;
-            height: 100%;
-            display: block;
-            touch-action: none;
-        }
+.input-group input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    color: var(--text);
+    text-align: center;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border 0.3s;
+}
+.input-group input:focus { border-color: var(--primary); }
+.input-group input:focus-visible { outline: none; }
 
-        .viewer-label {
-            position: absolute;
-            bottom: 12px;
-            left: 0; right: 0;
-            text-align: center;
-            font-size: 9px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            opacity: 0.6;
-            pointer-events: none;
-        }
+.main-btn {
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--primary);
+    color: #000;
+    font-weight: 900;
+    font-size: 14px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4);
+    transition: all 0.2s;
+}
+.main-btn:active { transform: translateY(2px); box-shadow: 0 2px 10px rgba(0, 229, 255, 0.4); }
+.main-btn.is-hidden { display: none; }
 
-        .profile-info { text-align: center; }
-        .profile-info h3 { color: var(--primary); font-size: 18px; margin: 5px 0; text-shadow: 0 0 10px var(--primary); }
-        [data-theme="light"] .profile-info h3 { text-shadow: none; }
-        .profile-status { font-size: 11px; color: #42e68a; font-weight: 600; }
+/* --- ИСТОРИЯ НИКОВ --- */
+.history { width: 100%; }
+.history-title {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin-bottom: 8px;
+    text-align: center;
+    font-weight: 600;
+}
+.history-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.history-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 5px 5px 5px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--glass);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.history-chip:active { background: var(--border); }
+.history-open {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    padding: 0;
+    cursor: pointer;
+}
+.history-remove {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    opacity: 0.55;
+}
+.history-remove:hover { opacity: 1; }
 
-        .animation-btn {
-            width: 100%;
-            padding: 14px;
-            background: linear-gradient(135deg, #673ab7, #2196f3);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-weight: 900;
-            cursor: pointer;
-            box-shadow: 0 6px 20px rgba(103, 58, 183, 0.4);
-        }
-        .animation-btn:active { transform: scale(0.98); }
+/* --- 3D VIEWER --- */
+.profile-card {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    gap: 10px;
+}
 
-        .profile-actions { display: flex; gap: 10px; width: 100%; margin-top: 5px; }
-        .small-btn {
-            flex: 1;
-            padding: 12px 5px;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            background: var(--glass);
-            color: var(--text);
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            backdrop-filter: blur(5px);
-        }
-        .small-btn:active { background: var(--border); }
+.viewer-container {
+    width: 100%;
+    height: 300px;
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    background: transparent;
+    border: 1px solid var(--border);
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+    touch-action: none;
+}
 
-        /* --- КНОПКА ФОРУМА --- */
-        .btn-glass {
-            width: 100%;
-            padding: 16px;
-            border: 1px solid var(--primary);
-            border-radius: 15px;
-            background: rgba(0, 229, 255, 0.1);
-            color: var(--text);
-            font-weight: 900;
-            font-size: 14px;
-            letter-spacing: 1px;
-            cursor: pointer;
-            box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
-            transition: all 0.3s;
-        }
-        .btn-glass:active { transform: scale(0.97); background: rgba(0, 229, 255, 0.2); }
-        [data-theme="light"] .btn-glass {
-            background: rgba(0, 123, 181, 0.1);
-            box-shadow: 0 0 15px rgba(0, 123, 181, 0.15);
-        }
+#skinViewer {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+}
 
-        /* --- ГИРЛЯНДА --- */
-        .garland { position: fixed; top: 0; left: 0; width: 100%; height: 100px; pointer-events: none; z-index: 5; }
-        .wire { width: 100%; height: 100%; position: absolute; }
-        .bulb {
-            position: absolute; width: 10px; height: 10px; border-radius: 50%;
-            transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate;
-        }
-        .bulb:nth-of-type(1) { left: 10%; top: 30px; background: #ff0055; box-shadow: 0 0 10px #ff0055; }
-        .bulb:nth-of-type(2) { left: 20%; top: 45px; background: #00ff55; box-shadow: 0 0 10px #00ff55; }
-        .bulb:nth-of-type(3) { left: 30%; top: 56px; background: #0055ff; box-shadow: 0 0 10px #0055ff; }
-        .bulb:nth-of-type(4) { left: 40%; top: 63px; background: #ffdd00; box-shadow: 0 0 10px #ffdd00; }
-        .bulb:nth-of-type(5) { left: 50%; top: 65px; background: #ff00ff; box-shadow: 0 0 10px #ff00ff; }
-        .bulb:nth-of-type(6) { left: 60%; top: 63px; background: #00ffff; box-shadow: 0 0 10px #00ffff; }
-        .bulb:nth-of-type(7) { left: 70%; top: 56px; background: #ff8800; box-shadow: 0 0 10px #ff8800; }
-        .bulb:nth-of-type(8) { left: 80%; top: 45px; background: #ff0055; box-shadow: 0 0 10px #ff0055; }
-        .bulb:nth-of-type(9) { left: 90%; top: 30px; background: #00ff55; box-shadow: 0 0 10px #00ff55; }
-        @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; filter: brightness(1.5); } }
+.viewer-label {
+    position: absolute;
+    bottom: 12px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    opacity: 0.6;
+    pointer-events: none;
+}
 
-        /* --- СНЕЖИНКИ --- */
-        .snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
-        .snowflake {
-            position: absolute; top: -30px; color: #fff; user-select: none;
-            text-shadow: 0 0 8px rgba(255,255,255,0.8);
-            animation-name: snowfall; animation-timing-function: linear; animation-iteration-count: infinite;
-            will-change: transform;
-        }
-        [data-theme="light"] .snowflake {
-            color: #555;
-            text-shadow: none;
-        }
-        @keyframes snowfall {
-            0% { transform: translateY(-30px) rotate(0deg); }
-            100% { transform: translateY(115vh) rotate(360deg); }
-        }
+.profile-info { text-align: center; }
+.profile-info h3 { color: var(--primary); font-size: 18px; margin: 5px 0; text-shadow: 0 0 10px var(--primary); }
+[data-theme="light"] .profile-info h3 { text-shadow: none; }
+.profile-status { font-size: 11px; color: #42e68a; font-weight: 600; }
+.profile-model {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    opacity: 0.65;
+    min-height: 12px;
+    margin-top: 2px;
+}
 
-        .toast {
-            position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
-            width: calc(100% - 40px); max-width: 340px; padding: 16px;
-            background: var(--glass); backdrop-filter: blur(15px);
-            border: 1px solid var(--border); border-radius: 15px;
-            color: var(--text); font-size: 13px; font-weight: 700; text-align: center;
-            z-index: 3000; transition: bottom 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-        }
-        .toast.show { bottom: 30px; }
+.animation-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #673ab7, #2196f3);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-weight: 900;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(103, 58, 183, 0.4);
+}
+.animation-btn:active { transform: scale(0.98); }
 
-        .version-marker {
-            position: fixed; bottom: 10px; right: 15px;
-            color: var(--primary); font-size: 11px; font-weight: 900; z-index: 20;
-            text-shadow: 0 0 5px var(--primary);
-        }
-        [data-theme="light"] .version-marker { text-shadow: none; }
+.profile-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-top: 5px;
+}
+.small-btn {
+    padding: 12px 5px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--glass);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    backdrop-filter: blur(5px);
+}
+.small-btn:active { background: var(--border); }
 
-        @media(max-height: 700px) { body { align-items: flex-start; padding-top: 60px; } }
-        @media(prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation: none !important; transition: none !important; }
-            .snow { display: none; }
-        }
+/* --- КНОПКА ФОРУМА --- */
+.btn-glass {
+    width: 100%;
+    padding: 16px;
+    border: 1px solid var(--primary);
+    border-radius: 15px;
+    background: rgba(0, 229, 255, 0.1);
+    color: var(--text);
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 1px;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.2);
+    transition: all 0.3s;
+}
+.btn-glass:active { transform: scale(0.97); background: rgba(0, 229, 255, 0.2); }
+[data-theme="light"] .btn-glass {
+    background: rgba(0, 123, 181, 0.1);
+    box-shadow: 0 0 15px rgba(0, 123, 181, 0.15);
+}
+
+/* --- ГИРЛЯНДА --- */
+.garland { position: fixed; top: 0; left: 0; width: 100%; height: 100px; pointer-events: none; z-index: 5; }
+.wire { width: 100%; height: 100%; position: absolute; }
+.bulb {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate;
+}
+.bulb:nth-of-type(1) { left: 10%; top: 30px; background: #ff0055; box-shadow: 0 0 10px #ff0055; }
+.bulb:nth-of-type(2) { left: 20%; top: 45px; background: #00ff55; box-shadow: 0 0 10px #00ff55; }
+.bulb:nth-of-type(3) { left: 30%; top: 56px; background: #0055ff; box-shadow: 0 0 10px #0055ff; }
+.bulb:nth-of-type(4) { left: 40%; top: 63px; background: #ffdd00; box-shadow: 0 0 10px #ffdd00; }
+.bulb:nth-of-type(5) { left: 50%; top: 65px; background: #ff00ff; box-shadow: 0 0 10px #ff00ff; }
+.bulb:nth-of-type(6) { left: 60%; top: 63px; background: #00ffff; box-shadow: 0 0 10px #00ffff; }
+.bulb:nth-of-type(7) { left: 70%; top: 56px; background: #ff8800; box-shadow: 0 0 10px #ff8800; }
+.bulb:nth-of-type(8) { left: 80%; top: 45px; background: #ff0055; box-shadow: 0 0 10px #ff0055; }
+.bulb:nth-of-type(9) { left: 90%; top: 30px; background: #00ff55; box-shadow: 0 0 10px #00ff55; }
+@keyframes pulse { from { opacity: 0.4; } to { opacity: 1; filter: brightness(1.5); } }
+
+/* --- СНЕЖИНКИ --- */
+.snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.snowflake {
+    position: absolute; top: -30px; color: #fff; user-select: none;
+    text-shadow: 0 0 8px rgba(255,255,255,0.8);
+    animation-name: snowfall; animation-timing-function: linear; animation-iteration-count: infinite;
+    will-change: transform;
+}
+[data-theme="light"] .snowflake {
+    color: #555;
+    text-shadow: none;
+}
+@keyframes snowfall {
+    0% { transform: translateY(-30px) rotate(0deg); }
+    100% { transform: translateY(115vh) rotate(360deg); }
+}
+
+.toast {
+    position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
+    width: calc(100% - 40px); max-width: 340px; padding: 16px;
+    background: var(--glass); backdrop-filter: blur(15px);
+    border: 1px solid var(--border); border-radius: 15px;
+    color: var(--text); font-size: 13px; font-weight: 700; text-align: center;
+    z-index: 3000; transition: bottom 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+.toast.show { bottom: 30px; }
+
+.version-marker {
+    position: fixed; bottom: 10px; right: 15px;
+    color: var(--primary); font-size: 11px; font-weight: 900; z-index: 20;
+    text-shadow: 0 0 5px var(--primary);
+}
+[data-theme="light"] .version-marker { text-shadow: none; }
+
+@media(max-height: 700px) { body { align-items: flex-start; padding-top: 60px; } }
+@media(prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .snow { display: none; }
+}
+
     </style>
-</head>
+    </head>
 <body>
 
     <!-- Светящийся фон -->
-    <div class="bg-blobs">
+    <div class="bg-blobs" aria-hidden="true">
         <div class="blob blob-1"></div>
         <div class="blob blob-2"></div>
     </div>
 
     <!-- Гирлянда -->
-    <div class="garland">
+    <div class="garland" aria-hidden="true">
         <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
             <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5"/>
         </svg>
@@ -397,287 +491,765 @@
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
     </div>
 
-    <div class="snow" id="snow"></div>
+    <div class="snow" id="snow" aria-hidden="true"></div>
 
     <main class="app-container" id="appContainer">
-        <button class="theme-btn" id="themeBtn">🌓</button>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="Сменить тему">🌓</button>
         <h1>MINECRAFT HUB</h1>
         <div class="subtitle">YOUR MINECRAFT WORLD</div>
 
-        <section class="profile-section">
+        <section class="profile-section" aria-label="Профиль игрока">
             <div class="input-group" id="loginForm">
-                <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16" autocomplete="off" spellcheck="false">
-                <button class="main-btn" id="saveBtn">🎮 Загрузить мой скин</button>
+                <label class="sr-only" for="mcNickInput">Ник Minecraft</label>
+                <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16"
+                       autocomplete="off" spellcheck="false" aria-describedby="nickHint">
+                <div id="nickHint" class="sr-only">От 3 до 16 символов: латиница, цифры и подчёркивание</div>
+                <button class="main-btn" id="saveBtn" type="button">🎮 Загрузить мой скин</button>
+                <div class="history" id="historyBox" hidden>
+                    <div class="history-title">Недавние игроки</div>
+                    <div class="history-list" id="historyList"></div>
+                </div>
             </div>
 
             <div class="profile-card" id="profileCard">
                 <div class="viewer-container">
-                    <canvas id="skinViewer"></canvas>
+                    <canvas id="skinViewer" role="img" aria-label="3D-модель скина игрока"></canvas>
                     <div class="viewer-label">✨ Крути пальцем</div>
                 </div>
                 <div class="profile-info">
                     <h3 id="mcNickname">Player</h3>
-                    <div class="profile-status" id="skinStatus">⏳ Ожидание...</div>
+                    <div class="profile-model" id="modelInfo"></div>
+                    <div class="profile-status" id="skinStatus" role="status" aria-live="polite">⏳ Ожидание...</div>
                 </div>
-                <button class="animation-btn" id="animationBtn">🚶 Включить ходьбу</button>
+                <button class="animation-btn" id="animationBtn" type="button">🚶 Включить ходьбу</button>
                 <div class="profile-actions">
-                    <button class="small-btn" id="copyBtn">📋 Ник</button>
-                    <button class="small-btn" id="changeBtn">✏️ Сменить</button>
+                    <button class="small-btn" id="copyBtn" type="button" aria-label="Скопировать ник">📋 Ник</button>
+                    <button class="small-btn" id="shareBtn" type="button" aria-label="Поделиться скином">📤 Поделиться</button>
+                    <button class="small-btn" id="capeBtn" type="button" aria-label="Надеть плащ или элитры">🧣 Надеть плащ</button>
+                    <button class="small-btn" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
                 </div>
             </div>
         </section>
 
-        <button class="btn-glass" id="forumBtn">🌐 НА ФОРУМ</button>
+        <button class="btn-glass" id="forumBtn" type="button">🌐 НА ФОРУМ</button>
     </main>
 
-    <div class="toast" id="toast">Уведомление</div>
-    <div class="version-marker">v5.0 (glass update)</div>
-
+    <div class="toast" id="toast" role="status" aria-live="polite">Уведомление</div>
+    <div class="version-marker">v6.0</div>
     <script>
-        window.addEventListener('error', function (e) {
+(() => {
+    'use strict';
+
+    const SKIN_CDNS = [
+        'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
+        'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
+    ];
+    const DEFAULT_SKIN = 'https://mc-heads.net/skin/Steve';
+    const FORUM_URL = 'https://minecraft-inside.ru/forum/';
+    const skinUrl = (nick) => 'https://mc-heads.net/skin/' + encodeURIComponent(nick);
+
+    const THEMES = ['standard', 'light', 'dark'];
+    const THEME_NAMES = { standard: 'стандартная', light: 'светлая', dark: 'тёмная' };
+    const THEME_KEY = 'mc_theme';
+    const NICK_KEY = 'mc_nickname';
+    const HISTORY_KEY = 'mc_history';
+    const HISTORY_MAX = 6;
+    const GEAR_ORDER = ['none', 'cape', 'elytra'];
+    const GEAR_LABELS = {
+        none: '🧣 Надеть плащ',
+        cape: '🦋 Сменить на элитры',
+        elytra: '🚫 Снять плащ'
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    let tg = null;
+    let inTelegram = false;
+    let viewer = null;
+    let viewerLoading = null;
+    let walking = false;
+    let gear = 'none';
+    let requestId = 0;
+    let themeIndex = 0;
+    let toastTimer = 0;
+    let capeCache = '';
+    let loginVisible = true;
+
+    const ui = {};
+
+    /* ---------- УТИЛИТЫ ---------- */
+
+    const validNick = (nick) => /^[a-zA-Z0-9_]{3,16}$/.test(nick);
+
+    function readStorage(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function writeStorage(key, value) {
+        try { localStorage.setItem(key, value); } catch (e) { /* режим приватного окна */ }
+    }
+
+    function removeStorage(key) {
+        try { localStorage.removeItem(key); } catch (e) { /* игнорируем */ }
+    }
+
+    function haptic(style = 'light') {
+        try {
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style);
+        } catch (e) { /* нет поддержки */ }
+    }
+
+    function notify(message) {
+        if (!ui.toast) return;
+        ui.toast.textContent = message;
+        ui.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2500);
+    }
+
+    function toRgba(color, alpha) {
+        if (!color) return '';
+        let hex = String(color).trim();
+        if (!hex.startsWith('#')) return hex;
+        hex = hex.slice(1);
+        if (hex.length === 3) hex = hex.split('').map((ch) => ch + ch).join('');
+        if (hex.length === 8) hex = hex.slice(0, 6);
+        if (hex.length !== 6) return color;
+        const num = parseInt(hex, 16);
+        if (Number.isNaN(num)) return color;
+        return 'rgba(' + ((num >> 16) & 255) + ', ' + ((num >> 8) & 255) + ', ' + (num & 255) + ', ' + alpha + ')';
+    }
+
+    /* ---------- ТЕМА ---------- */
+
+    function applyTelegramTheme() {
+        if (!tg || !tg.themeParams) return;
+        if (document.body.dataset.theme) return;
+        const p = tg.themeParams;
+        const root = document.documentElement.style;
+        if (p.bg_color) root.setProperty('--bg', p.bg_color);
+        if (p.text_color) root.setProperty('--text', p.text_color);
+        if (p.button_color) root.setProperty('--primary', p.button_color);
+        if (p.secondary_bg_color) {
+            root.setProperty('--glass', toRgba(p.secondary_bg_color, 0.72));
+            root.setProperty('--input', toRgba(p.secondary_bg_color, 0.9));
+        }
+        if (p.hint_color) root.setProperty('--border', toRgba(p.hint_color, 0.3));
+        document.body.dataset.tgScheme = tg.colorScheme === 'light' ? 'light' : 'dark';
+    }
+
+    function clearTelegramTheme() {
+        const root = document.documentElement.style;
+        ['--bg', '--text', '--primary', '--glass', '--input', '--border'].forEach((name) => {
+            root.removeProperty(name);
+        });
+        delete document.body.dataset.tgScheme;
+    }
+
+    function applyTheme(theme) {
+        themeIndex = Math.max(0, THEMES.indexOf(theme));
+        if (theme === 'standard') {
+            document.body.removeAttribute('data-theme');
+            applyTelegramTheme();
+        } else {
+            clearTelegramTheme();
+            document.body.dataset.theme = theme;
+        }
+        writeStorage(THEME_KEY, theme);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = theme === 'light' ? '#e0eafc' : '#0f0c29';
+    }
+
+    function initTheme() {
+        const saved = readStorage(THEME_KEY);
+        applyTheme(THEMES.includes(saved) ? saved : 'standard');
+        ui.themeBtn.addEventListener('click', () => {
+            themeIndex = (themeIndex + 1) % THEMES.length;
+            const next = THEMES[themeIndex];
+            applyTheme(next);
+            notify('🎨 Тема: ' + THEME_NAMES[next]);
+            haptic();
+        });
+    }
+
+    /* ---------- TELEGRAM ---------- */
+
+    // Скрипт Telegram грузится и в обычном браузере, поэтому мало проверить
+    // наличие window.Telegram.WebApp. Вне Telegram platform = 'unknown', а initData пустой.
+    function detectTelegram() {
+        try {
+            if (!window.Telegram || !window.Telegram.WebApp) return null;
+            const app = window.Telegram.WebApp;
+            const platform = app.platform || '';
+            const hasInitData = typeof app.initData === 'string' && app.initData.length > 0;
+            if (!hasInitData && (!platform || platform === 'unknown')) return null;
+            return app;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function initTelegram() {
+        tg = detectTelegram();
+        inTelegram = Boolean(tg);
+
+        if (!inTelegram) return;
+
+        try {
+            tg.ready();
+            tg.expand();
+        } catch (e) { /* старый клиент */ }
+
+        applyTelegramTheme();
+        if (tg.onEvent) tg.onEvent('themeChanged', applyTelegramTheme);
+
+        try {
+            const mb = tg.MainButton;
+            if (mb) {
+                mb.setText('🎮 ЗАГРУЗИТЬ МОЙ СКИН');
+                mb.onClick(() => { saveNick(); });
+            }
+        } catch (e) { /* старая версия Telegram */ }
+    }
+
+    function updateMainButton() {
+        if (!inTelegram || !tg || !tg.MainButton) return;
+        const mb = tg.MainButton;
+        ui.saveBtn.classList.toggle('is-hidden', loginVisible);
+        if (loginVisible) {
+            mb.enable();
+            mb.show();
+        } else {
+            mb.hide();
+        }
+    }
+
+    /* ---------- СНЕГ ---------- */
+
+    function snowCount() {
+        let count = 30;
+        if (window.innerWidth < 480) count = 16;
+        const cores = navigator.hardwareConcurrency || 8;
+        if (cores <= 4) count = Math.min(count, 12);
+        if (navigator.deviceMemory && navigator.deviceMemory <= 4) count = Math.min(count, 12);
+        return count;
+    }
+
+    function createSnow() {
+        const container = ui.snow;
+        if (!container) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const glyphs = ['❄', '❅', '❆', '✻', '✼'];
+        const count = snowCount();
+
+        for (let i = 0; i < count; i++) {
+            const flake = document.createElement('span');
+            flake.className = 'snowflake';
+            flake.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+            flake.style.left = (Math.random() * 100).toFixed(2) + '%';
+            flake.style.fontSize = (8 + Math.random() * 16).toFixed(2) + 'px';
+            flake.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
+            const duration = 6 + Math.random() * 10;
+            flake.style.animationDuration = duration.toFixed(2) + 's';
+            flake.style.animationDelay = (-Math.random() * duration).toFixed(2) + 's';
+            container.appendChild(flake);
+        }
+    }
+
+    /* ---------- ЗАГРУЗКА БИБЛИОТЕКИ ---------- */
+
+    function loadScript(url) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = url;
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => {
+                script.remove();
+                reject(new Error('Не загрузилось: ' + url));
+            };
+            document.head.appendChild(script);
+        });
+    }
+
+    async function loadViewerLib() {
+        if (window.skinview3d) return true;
+        for (const url of SKIN_CDNS) {
+            try {
+                await loadScript(url);
+                if (window.skinview3d) return true;
+            } catch (e) {
+                console.warn('[Minecraft Hub]', e.message);
+            }
+        }
+        return false;
+    }
+
+    /* ---------- 3D ---------- */
+
+    function createViewer() {
+        viewer = new window.skinview3d.SkinViewer({
+            canvas: ui.canvas,
+            width: 320,
+            height: 320,
+            skin: DEFAULT_SKIN
+        });
+        viewer.controls.enableRotate = true;
+        viewer.controls.enableZoom = false;
+        viewer.controls.enablePan = false;
+        viewer.autoRotate = true;
+        viewer.autoRotateSpeed = 0.8;
+        viewer.renderer.setClearColor(0x000000, 0);
+        syncRenderState();
+        resizeViewer();
+    }
+
+    function ensureViewer() {
+        if (viewer) return Promise.resolve(true);
+        if (viewerLoading) return viewerLoading;
+
+        viewerLoading = (async () => {
+            const loaded = await loadViewerLib();
+            if (!loaded) {
+                ui.skinStatus.textContent = '⚠️ 3D-библиотека не загрузилась';
+                viewerLoading = null;
+                return false;
+            }
+            try {
+                createViewer();
+                return true;
+            } catch (e) {
+                console.error('[Minecraft Hub] Ошибка 3D:', e);
+                ui.skinStatus.textContent = '⚠️ 3D недоступно';
+                viewerLoading = null;
+                return false;
+            }
+        })();
+
+        return viewerLoading;
+    }
+
+    function resizeViewer() {
+        if (!viewer) return;
+        const rect = ui.viewerContainer.getBoundingClientRect();
+        const width = Math.round(rect.width);
+        const height = Math.round(rect.height);
+        if (width <= 0 || height <= 0) return;
+        if (typeof viewer.setSize === 'function') viewer.setSize(width, height);
+        else {
+            viewer.width = width;
+            viewer.height = height;
+        }
+    }
+
+    function syncRenderState() {
+        if (!viewer) return;
+        if ('renderPaused' in viewer) viewer.renderPaused = document.hidden;
+    }
+
+    function readModel() {
+        try {
+            return viewer.playerObject.skin.modelType === 'slim' ? 'slim' : 'default';
+        } catch (e) {
+            return 'default';
+        }
+    }
+
+    async function loadSkin(nick) {
+        if (!viewer) return;
+        const id = ++requestId;
+        ui.skinStatus.textContent = '⏳ Загружаем скин...';
+        ui.modelInfo.textContent = '';
+
+        try {
+            await viewer.loadSkin(skinUrl(nick));
+            if (id !== requestId) return;
+            ui.skinStatus.textContent = '● Скин загружен';
+            ui.modelInfo.textContent = readModel() === 'slim' ? 'Тонкая модель (slim)' : 'Классическая модель';
+            notify('🎮 Скин загружен!');
+        } catch (e) {
+            if (id !== requestId) return;
+            try {
+                await viewer.loadSkin(DEFAULT_SKIN);
+                if (id !== requestId) return;
+                ui.skinStatus.textContent = '⚠️ Стандартный скин';
+                ui.modelInfo.textContent = '';
+            } catch (err) {
+                ui.skinStatus.textContent = '❌ Ошибка модели';
+                ui.modelInfo.textContent = '';
+            }
+        }
+    }
+
+    /* ---------- ПЛАЩ / ЭЛИТРЫ ---------- */
+
+    // Простой узор плаща в формате 64x32 (как у скина).
+    function capeDataUrl() {
+        if (capeCache) return capeCache;
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 32;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, 32);
+        gradient.addColorStop(0, '#00e5ff');
+        gradient.addColorStop(0.55, '#2196f3');
+        gradient.addColorStop(1, '#673ab7');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 64, 32);
+
+        const pixel = (x, y, w = 1, h = 1) => ctx.fillRect(x, y, w, h);
+
+        // Затемнённая кромка.
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        pixel(0, 0, 64, 1);
+        pixel(0, 31, 64, 1);
+
+        // Лицо крипера на внешней стороне (область 1..11, 1..17).
+        ctx.fillStyle = '#0d1117';
+        pixel(3, 5, 2, 2);
+        pixel(8, 5, 2, 2);
+        pixel(5, 9, 3, 2);
+        pixel(4, 11, 1, 2);
+        pixel(8, 11, 1, 2);
+        pixel(5, 11, 3, 3);
+
+        capeCache = canvas.toDataURL('image/png');
+        return capeCache;
+    }
+
+    function updateGearLabel() {
+        ui.capeBtn.textContent = GEAR_LABELS[gear];
+        ui.capeBtn.setAttribute(
+            'aria-label',
+            gear === 'none' ? 'Надеть плащ' : gear === 'cape' ? 'Сменить плащ на элитры' : 'Снять плащ'
+        );
+    }
+
+    async function renderGear() {
+        if (!viewer) return;
+        try {
+            if (gear === 'none') {
+                viewer.loadCape(null);
+            } else {
+                await viewer.loadCape(capeDataUrl(), { backEquipment: gear });
+            }
+        } catch (e) {
+            gear = 'none';
+            notify('⚠️ Не удалось показать плащ');
+        }
+        updateGearLabel();
+    }
+
+    async function cycleGear() {
+        if (!viewer) {
+            notify('⚠️ 3D недоступно');
+            return;
+        }
+        gear = GEAR_ORDER[(GEAR_ORDER.indexOf(gear) + 1) % GEAR_ORDER.length];
+        await renderGear();
+        notify(gear === 'none' ? '🚫 Плащ убран' : gear === 'cape' ? '🧣 Плащ надет' : '🦋 Элитры надеты');
+        haptic();
+    }
+
+    /* ---------- ИСТОРИЯ НИКОВ ---------- */
+
+    function getHistory() {
+        let list = [];
+        try {
+            const raw = readStorage(HISTORY_KEY);
+            const parsed = raw ? JSON.parse(raw) : [];
+            if (Array.isArray(parsed)) list = parsed;
+        } catch (e) {
+            list = [];
+        }
+        return list
+            .filter((nick) => typeof nick === 'string' && validNick(nick))
+            .slice(0, HISTORY_MAX);
+    }
+
+    function saveHistory(list) {
+        writeStorage(HISTORY_KEY, JSON.stringify(list.slice(0, HISTORY_MAX)));
+    }
+
+    function addToHistory(nick) {
+        const list = getHistory().filter((item) => item.toLowerCase() !== nick.toLowerCase());
+        list.unshift(nick);
+        saveHistory(list);
+        renderHistory();
+    }
+
+    function removeFromHistory(nick) {
+        saveHistory(getHistory().filter((item) => item.toLowerCase() !== nick.toLowerCase()));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        if (!ui.historyList || !ui.historyBox) return;
+        const list = getHistory();
+        ui.historyList.textContent = '';
+        ui.historyBox.hidden = list.length === 0;
+
+        list.forEach((nick) => {
+            const chip = document.createElement('span');
+            chip.className = 'history-chip';
+
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'history-open';
+            open.textContent = nick;
+            open.setAttribute('aria-label', 'Загрузить скин ' + nick);
+            open.addEventListener('click', () => {
+                ui.nickInput.value = nick;
+                saveNick();
+            });
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'history-remove';
+            remove.textContent = '✕';
+            remove.setAttribute('aria-label', 'Удалить ' + nick + ' из истории');
+            remove.addEventListener('click', () => removeFromHistory(nick));
+
+            chip.appendChild(open);
+            chip.appendChild(remove);
+            ui.historyList.appendChild(chip);
+        });
+    }
+
+    /* ---------- ПРОФИЛЬ ---------- */
+
+    function setLoginVisible(visible) {
+        loginVisible = visible;
+        ui.loginForm.style.display = visible ? 'flex' : 'none';
+        ui.profileCard.style.display = visible ? 'none' : 'flex';
+        if (visible) renderHistory();
+        updateMainButton();
+    }
+
+    async function showProfile(nick) {
+        ui.nickname.textContent = nick;
+        ui.modelInfo.textContent = '';
+        ui.skinStatus.textContent = '⏳ Загружаем...';
+        setLoginVisible(false);
+
+        requestAnimationFrame(resizeViewer);
+        setTimeout(resizeViewer, 100);
+        setTimeout(resizeViewer, 400);
+
+        if (await ensureViewer()) {
+            await loadSkin(nick);
+            if (gear !== 'none') await renderGear();
+        } else {
+            ui.skinStatus.textContent = '⚠️ 3D недоступно';
+        }
+    }
+
+    function checkProfile() {
+        const saved = readStorage(NICK_KEY);
+        if (saved && validNick(saved)) {
+            showProfile(saved);
+        } else {
+            setLoginVisible(true);
+        }
+    }
+
+    async function saveNick() {
+        const nick = ui.nickInput.value.trim();
+        if (!validNick(nick)) {
+            notify('❌ Введи корректный ник!');
+            haptic('heavy');
+            return;
+        }
+
+        ui.saveBtn.disabled = true;
+        if (inTelegram && tg.MainButton && tg.MainButton.showProgress) tg.MainButton.showProgress(false);
+
+        writeStorage(NICK_KEY, nick);
+        addToHistory(nick);
+        await showProfile(nick);
+
+        ui.saveBtn.disabled = false;
+        if (inTelegram && tg.MainButton && tg.MainButton.hideProgress) tg.MainButton.hideProgress();
+        haptic('medium');
+    }
+
+    function changeNick() {
+        removeStorage(NICK_KEY);
+        requestId++;
+        ui.nickInput.value = '';
+        walking = false;
+        gear = 'none';
+        if (viewer) {
+            viewer.animation = null;
+            viewer.autoRotate = true;
+            viewer.loadCape(null);
+        }
+        ui.animationBtn.textContent = '🚶 Включить ходьбу';
+        updateGearLabel();
+        setLoginVisible(true);
+        ui.nickInput.focus();
+    }
+
+    async function copyNick() {
+        const nick = ui.nickname.textContent;
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(nick);
+            } else {
+                const area = document.createElement('textarea');
+                area.value = nick;
+                area.style.position = 'fixed';
+                area.style.opacity = '0';
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand('copy');
+                area.remove();
+            }
+            notify('📋 Ник скопирован!');
+            haptic();
+        } catch (e) {
+            notify('⚠️ Не удалось скопировать');
+        }
+    }
+
+    async function shareProfile() {
+        const nick = ui.nickname.textContent;
+        const text = 'Мой скин Minecraft: ' + nick;
+        const url = window.location.href.split('#')[0];
+
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: 'Minecraft Hub', text: text, url: url });
+                haptic('medium');
+                return;
+            }
+        } catch (e) {
+            if (e && e.name === 'AbortError') return;
+        }
+
+        const shareUrl = 'https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+        if (tg && tg.openTelegramLink) tg.openTelegramLink(shareUrl);
+        else window.open(shareUrl, '_blank', 'noopener');
+        haptic('medium');
+    }
+
+    function toggleWalking() {
+        if (!viewer) {
+            notify('⚠️ 3D недоступно');
+            return;
+        }
+        try {
+            walking = !walking;
+            if (walking) {
+                viewer.animation = new window.skinview3d.WalkingAnimation();
+                viewer.autoRotate = false;
+                ui.animationBtn.textContent = '⏹ Остановить ходьбу';
+            } else {
+                viewer.animation = null;
+                viewer.autoRotate = true;
+                ui.animationBtn.textContent = '🚶 Включить ходьбу';
+            }
+            haptic();
+        } catch (e) {
+            notify('⚠️ Ошибка анимации');
+        }
+    }
+
+    function openForum() {
+        haptic('medium');
+        if (tg && tg.openLink) tg.openLink(FORUM_URL);
+        else window.open(FORUM_URL, '_blank', 'noopener');
+    }
+
+    function startEasterEgg() {
+        setInterval(() => {
+            if (Math.random() < 0.001) {
+                const rare = document.createElement('img');
+                rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png';
+                rare.alt = '';
+                rare.style.position = 'fixed';
+                rare.style.top = '-50px';
+                rare.style.left = Math.random() * 100 + 'vw';
+                rare.style.width = '40px';
+                rare.style.zIndex = '99';
+                rare.style.animation = 'snowfall 5s linear forwards';
+                document.body.appendChild(rare);
+                setTimeout(() => rare.remove(), 5000);
+            }
+        }, 500);
+    }
+
+    /* ---------- СТАРТ ---------- */
+
+    function cacheElements() {
+        ui.toast = $('toast');
+        ui.snow = $('snow');
+        ui.themeBtn = $('themeBtn');
+        ui.loginForm = $('loginForm');
+        ui.profileCard = $('profileCard');
+        ui.nickInput = $('mcNickInput');
+        ui.nickname = $('mcNickname');
+        ui.modelInfo = $('modelInfo');
+        ui.skinStatus = $('skinStatus');
+        ui.canvas = $('skinViewer');
+        ui.viewerContainer = ui.canvas.parentElement;
+        ui.saveBtn = $('saveBtn');
+        ui.animationBtn = $('animationBtn');
+        ui.copyBtn = $('copyBtn');
+        ui.shareBtn = $('shareBtn');
+        ui.capeBtn = $('capeBtn');
+        ui.changeBtn = $('changeBtn');
+        ui.forumBtn = $('forumBtn');
+        ui.historyBox = $('historyBox');
+        ui.historyList = $('historyList');
+    }
+
+    function bindEvents() {
+        ui.saveBtn.addEventListener('click', saveNick);
+        ui.nickInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveNick();
+        });
+        ui.changeBtn.addEventListener('click', changeNick);
+        ui.copyBtn.addEventListener('click', copyNick);
+        ui.shareBtn.addEventListener('click', shareProfile);
+        ui.capeBtn.addEventListener('click', cycleGear);
+        ui.animationBtn.addEventListener('click', toggleWalking);
+        ui.forumBtn.addEventListener('click', openForum);
+
+        window.addEventListener('resize', resizeViewer);
+        document.addEventListener('visibilitychange', syncRenderState);
+
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(() => resizeViewer()).observe(ui.viewerContainer);
+        }
+
+        window.addEventListener('error', (e) => {
             console.error('[Minecraft Hub] JS Error:', e.error || e.message);
         });
+    }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            
-            // 1. СНЕГ
-            function createSnow() {
-                const container = document.getElementById('snow');
-                if (!container) return;
-                if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    function init() {
+        cacheElements();
+        initTheme();
+        initTelegram();
+        updateGearLabel();
+        bindEvents();
+        renderHistory();
+        checkProfile();
+        createSnow();
+        startEasterEgg();
+    }
 
-                const count = 35;
-                const glyphs = ['❄', '❅', '❆', '✻', '✼'];
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
 
-                for (let i = 0; i < count; i++) {
-                    const flake = document.createElement('span');
-                    flake.className = 'snowflake';
-                    flake.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
-                    flake.style.left = (Math.random() * 100).toFixed(2) + '%';
-                    flake.style.fontSize = (8 + Math.random() * 16).toFixed(2) + 'px';
-                    flake.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
-                    const duration = 6 + Math.random() * 10;
-                    flake.style.animationDuration = duration.toFixed(2) + 's';
-                    flake.style.animationDelay = (-Math.random() * duration).toFixed(2) + 's';
-                    container.appendChild(flake);
-                }
-            }
-            createSnow();
-
-            // 2. TELEGRAM
-            let tg = null;
-            try {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    tg = window.Telegram.WebApp;
-                    tg.ready();
-                    tg.expand();
-                }
-            } catch(e) {}
-
-            const $ = id => document.getElementById(id);
-            const loginForm = $('loginForm');
-            const profileCard = $('profileCard');
-            const nickInput = $('mcNickInput');
-            const nickname = $('mcNickname');
-            const skinStatus = $('skinStatus');
-            const canvas = $('skinViewer');
-            const viewerContainer = canvas.parentElement;
-            const saveBtn = $('saveBtn');
-            const animationBtn = $('animationBtn');
-
-            // 3. УВЕДОМЛЕНИЯ
-            let toastTimer;
-            function notify(msg) {
-                const toast = $('toast');
-                toast.textContent = msg;
-                toast.classList.add('show');
-                clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
-            }
-            function haptic(style = 'light') {
-                try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style); } catch(e) {}
-            }
-
-            // 4. ТЕМЫ
-            const themes = ['standard', 'light', 'dark'];
-            let currentTheme = 0;
-
-            function applyTheme(theme) {
-                if (theme === 'standard') document.body.removeAttribute('data-theme');
-                else document.body.dataset.theme = theme;
-                currentTheme = themes.indexOf(theme);
-                try { localStorage.setItem('mc_theme', theme); } catch(e) {}
-            }
-            try {
-                const savedTheme = localStorage.getItem('mc_theme');
-                if (themes.includes(savedTheme)) applyTheme(savedTheme);
-            } catch(e) {}
-
-            $('themeBtn').addEventListener('click', () => {
-                currentTheme = (currentTheme + 1) % themes.length;
-                applyTheme(themes[currentTheme]);
-                notify('🎨 Тема изменена!');
-                haptic();
-            });
-
-            // 5. 3D VIEWER
-            let viewer = null;
-            let walking = false;
-            let skinRequestId = 0;
-
-            function resizeViewer() {
-                if (!viewer) return;
-                const w = viewerContainer.clientWidth;
-                const h = viewerContainer.cl
-                if (w > 0 && h > 0) { viewer.width = w; viewer.height = h; }
-            }
-
-            try {
-                if (typeof skinview3d === 'undefined') throw new Error('Нет библиотеки skinview3d');
-                viewer = new skinview3d.SkinViewer({
-                    canvas: canvas, width: 320, height: 320,
-                    skin: 'https://mc-heads.net/skin/Steve'
-                });
-                viewer.controls.enableRotate = true;
-                viewer.controls.enableZoom = false;
-                viewer.controls.enablePan = false;
-                viewer.autoRotate = true;
-                viewer.autoRotateSpeed = 0.8;
-                viewer.renderer.setClearColor(0x000000, 0); 
-            } catch(e) {
-                console.error('Ошибка 3D:', e);
-                skinStatus.textContent = '⚠️ 3D недоступно';
-            }
-
-            window.addEventListener('resize', resizeViewer);
-            if (typeof ResizeObserver !== 'undefined') {
-                new ResizeObserver(() => resizeViewer()).observe(viewerContainer);
-            }
-
-            // 6. ЗАГРУЗКА СКИНА
-            async function loadSkin(nick) {
-                const requestId = ++skinRequestId;
-                if (!viewer) { skinStatus.textContent = '⚠️ 3D недоступно'; return; }
-                skinStatus.textContent = '⏳ Загружаем...';
-                try {
-                    const url = 'https://mc-heads.net/skin/' + encodeURIComponent(nick);
-                    await viewer.loadSkin(url);
-                    if (requestId !== skinRequestId) return;
-                    skinStatus.textContent = '● Скин загружен!';
-                    notify('🎮 3D-скин загружен!');
-                } catch(e) {
-                    if (requestId !== skinRequestId) return;
-                    try {
-                        await viewer.loadSkin('https://mc-heads.net/skin/Steve');
-                        skinStatus.textContent = '⚠️ Стандартный скин';
-                    } catch(err) {
-                        skinStatus.textContent = '❌ Ошибка модели';
-                    }
-                }
-            }
-
-            function validNick(nick) { return /^[a-zA-Z0-9_]{3,16}$/.test(nick); }
-
-            async function showProfile(nick) {
-                loginForm.style.display = 'none';
-                profileCard.style.display = 'flex';
-                nickname.textContent = nick;
-                requestAnimationFrame(() => {
-                    resizeViewer();
-                    setTimeout(resizeViewer, 100);
-                    setTimeout(resizeViewer, 400);
-                });
-                await loadSkin(nick);
-            }
-
-            function checkProfile() {
-                try {
-                    const savedNick = localStorage.getItem('mc_nickname');
-                    if (savedNick && validNick(savedNick)) showProfile(savedNick);
-                    else { loginForm.style.display = 'flex'; profileCard.style.display = 'none'; }
-                } catch(e) { loginForm.style.display = 'flex'; profileCard.style.display = 'none'; }
-            }
-
-            async function saveNick() {
-                const nick = nickInput.value.trim();
-                if (!validNick(nick)) { notify('❌ Введи корректный ник!'); haptic(); return; }
-                saveBtn.disabled = true;
-                try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
-                await showProfile(nick);
-                saveBtn.disabled = false;
-                haptic('medium');
-            }
-
-            saveBtn.addEventListener('click', saveNick);
-            nickInput.addEventListener('keydown', e => { if (e.key === 'Enter') saveNick(); });
-
-            // 7. ДЕЙСТВИЯ
-            $('changeBtn').addEventListener('click', () => {
-                try { localStorage.removeItem('mc_nickname'); } catch(e) {}
-                skinRequestId++;
-                nickInput.value = '';
-                profileCard.style.display = 'none';
-                loginForm.style.display = 'flex';
-                if (viewer) { viewer.animation = null; viewer.autoRotate = true; }
-                walking = false;
-                animationBtn.textContent = '🚶 Включить ходьбу';
-            });
-
-            $('copyBtn').addEventListener('click', async () => {
-                const nick = nickname.textContent;
-                try {
-                    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(nick);
-                    else {
-                        const t = document.createElement('textarea');
-                        t.value = nick; t.style.position = 'fixed'; t.style.opacity = '0';
-                        document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
-                    }
-                    notify('📋 Ник скопирован!'); haptic();
-                } catch(e) { notify('⚠️ Не удалось скопировать'); }
-            });
-
-            animationBtn.addEventListener('click', () => {
-                if (!viewer) { notify('⚠️ 3D недоступно'); return; }
-                try {
-                    walking = !walking;
-                    if (walking) {
-                        viewer.animation = new skinview3d.WalkingAnimation();
-                        viewer.autoRotate = false;
-                        animationBtn.textContent = '⏹ Остановить ходьбу';
-                    } else {
-                        viewer.animation = null;
-                        viewer.autoRotate = true;
-                        animationBtn.textContent = '🚶 Включить ходьбу';
-                    }
-                    haptic();
-                } catch(e) { notify('⚠️ Ошибка анимации'); }
-            });
-
-            // 8. ФОРУМ
-            $('forumBtn').addEventListener('click', () => {
-                haptic('medium');
-                if (tg) tg.openLink("https://minecraft-inside.ru/forum/");
-                else window.open("https://minecraft-inside.ru/forum/", "_blank");
-            });
-
-            // 9. ПАСХАЛКА
-            setInterval(() => {
-                if (Math.random() < 0.001) { // 1 к 1000
-                    const rare = document.createElement('img');
-                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png';
-                    rare.style.position = 'fixed'; rare.style.top = '-50px';
-                    rare.style.left = Math.random() * 100 + 'vw';
-                    rare.style.width = '40px'; rare.style.zIndex = '99';
-                    rare.style.animation = 'snowfall 5s linear forwards';
-                    document.body.appendChild(rare);
-                    setTimeout(() => rare.remove(), 5000);
-                }
-            }, 500);
-
-            // СТАРТ
-            checkProfile();
-            resizeViewer();
-        });
     </script>
 </body>
 </html>
