@@ -6,7 +6,7 @@
 <meta name="viewport"
 content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-<title>Minecraft Hub v13.0</title>
+<title>Minecraft Hub v13.1</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -172,6 +172,11 @@ h1 {
     cursor:pointer;
 }
 
+.main-btn:disabled {
+    opacity:.5;
+    cursor:wait;
+}
+
 .profile-card {
     display:none;
     flex-direction:column;
@@ -188,13 +193,14 @@ h1 {
     overflow:hidden;
     background:rgba(0,0,0,.12);
     border:1px solid var(--border);
-    touch-action:pan-y;
+    touch-action:none;
 }
 
 #skinViewer {
     width:100%;
     height:100%;
     display:block;
+    touch-action:none;
 }
 
 .viewer-label {
@@ -359,22 +365,6 @@ h1 {
     bottom:25px;
 }
 
-.snowflake {
-    position:fixed;
-    top:-20px;
-    color:white;
-    pointer-events:none;
-    z-index:1;
-    animation:fall linear forwards;
-}
-
-@keyframes fall {
-    to {
-        transform:translateY(110vh) rotate(360deg);
-        opacity:0;
-    }
-}
-
 .version-marker {
     position:fixed;
     bottom:8px;
@@ -400,6 +390,7 @@ h1 {
 
 </style>
 </head>
+
 <body>
 
 <!-- НОВОГОДНЯЯ ГИРЛЯНДА -->
@@ -427,8 +418,6 @@ h1 {
 
 <main class="app-container" id="appContainer">
 
-    <!-- СМЕНА ТЕМЫ -->
-
     <button class="theme-btn" id="themeBtn">
         🌓
     </button>
@@ -439,11 +428,7 @@ h1 {
         YOUR MINECRAFT WORLD
     </div>
 
-    <!-- ПРОФИЛЬ -->
-
     <section class="profile-section">
-
-        <!-- ФОРМА ВХОДА -->
 
         <div class="input-group" id="loginForm">
 
@@ -462,8 +447,6 @@ h1 {
 
         </div>
 
-        <!-- 3D ПРОФИЛЬ -->
-
         <div class="profile-card" id="profileCard">
 
             <div class="viewer-container">
@@ -478,17 +461,13 @@ h1 {
 
             <div class="profile-info">
 
-                <h3 id="mcNickname">
-                    Player
-                </h3>
+                <h3 id="mcNickname">Player</h3>
 
                 <div class="profile-status" id="skinStatus">
                     ⏳ Ожидание скина...
                 </div>
 
             </div>
-
-            <!-- УПРАВЛЕНИЕ ПЕРСОНАЖЕМ -->
 
             <button class="animation-btn" id="animationBtn">
                 🚶 Включить ходьбу
@@ -501,7 +480,7 @@ h1 {
                 </button>
 
                 <button class="small-btn" id="changeBtn">
-                    ✏️ Сменить скин
+                    ✏️ Сменить ник
                 </button>
 
             </div>
@@ -509,8 +488,6 @@ h1 {
         </div>
 
     </section>
-
-    <!-- СОВЕТЫ -->
 
     <section class="tip-card">
 
@@ -528,28 +505,25 @@ h1 {
 
     </section>
 
-    <!-- КНОПКА ФОРУМА -->
-
     <button class="btn-glass" id="forumBtn">
         🌐 НА ФОРУМ
     </button>
 
 </main>
 
-<!-- УВЕДОМЛЕНИЯ -->
-
 <div class="toast" id="toast" role="status" aria-live="polite">
     Уведомление
 </div>
 
-<!-- ВЕРСИЯ -->
-
 <div class="version-marker">
-    v13.0
+    v13.1
 </div>
 
 <script>
+
 document.addEventListener('DOMContentLoaded', () => {
+
+    console.log('[Minecraft Hub] Запуск v13.1');
 
     // ==================================
     // TELEGRAM WEB APP
@@ -558,12 +532,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let tg = null;
 
     try {
-        if (window.Telegram?.WebApp) {
+        if (window.Telegram && window.Telegram.WebApp) {
             tg = window.Telegram.WebApp;
             tg.ready();
             tg.expand();
         }
-    } catch(e) {}
+    } catch(e) {
+        console.warn('Telegram SDK:', e);
+    }
 
     // ==================================
     // ЭЛЕМЕНТЫ
@@ -571,12 +547,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const $ = id => document.getElementById(id);
 
-    const app = $('appContainer');
     const loginForm = $('loginForm');
     const profileCard = $('profileCard');
     const nickInput = $('mcNickInput');
     const nickname = $('mcNickname');
     const skinStatus = $('skinStatus');
+    const canvas = $('skinViewer');
+    const viewerContainer = canvas.parentElement;
+
+    const saveBtn = $('saveBtn');
+    const animationBtn = $('animationBtn');
 
     // ==================================
     // УВЕДОМЛЕНИЯ
@@ -596,15 +576,12 @@ document.addEventListener('DOMContentLoaded', () => {
         toastTimer = setTimeout(() => {
             toast.classList.remove('show');
         }, 2500);
-
     }
 
     function haptic(style = 'light') {
-
         try {
             tg?.HapticFeedback?.impactOccurred(style);
         } catch(e) {}
-
     }
 
     // ==================================
@@ -628,7 +605,6 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             localStorage.setItem('mc_theme', theme);
         } catch(e) {}
-
     }
 
     try {
@@ -650,7 +626,6 @@ document.addEventListener('DOMContentLoaded', () => {
         notify('🎨 Тема изменена!');
 
         haptic();
-
     });
 
     // ==================================
@@ -660,12 +635,25 @@ document.addEventListener('DOMContentLoaded', () => {
     let viewer = null;
     let walking = false;
 
-    const canvas = $('skinViewer');
+    let skinRequestId = 0;
+
+    function resizeViewer() {
+
+        if (!viewer) return;
+
+        const w = viewerContainer.clientWidth;
+        const h = viewerContainer.clientHeight;
+
+        if (w > 0 && h > 0) {
+            viewer.width = w;
+            viewer.height = h;
+        }
+    }
 
     try {
 
         if (typeof skinview3d === 'undefined') {
-            throw new Error('Библиотека не загружена');
+            throw new Error('Библиотека skinview3d не загружена');
         }
 
         viewer = new skinview3d.SkinViewer({
@@ -682,16 +670,24 @@ document.addEventListener('DOMContentLoaded', () => {
         viewer.autoRotate = true;
         viewer.autoRotateSpeed = 0.5;
 
-        viewer.camera.position.set(25, 20, 45);
-
-        viewer.animation = null;
+        console.log('[Minecraft Hub] 3D Viewer создан');
 
     } catch(e) {
 
         console.error('Ошибка 3D Viewer:', e);
 
-        skinStatus.textContent = '⚠️ Ошибка 3D-модели';
+        skinStatus.textContent = '⚠️ 3D недоступно';
+    }
 
+    window.addEventListener('resize', resizeViewer);
+
+    if (typeof ResizeObserver !== 'undefined') {
+
+        const resizeObserver = new ResizeObserver(() => {
+            resizeViewer();
+        });
+
+        resizeObserver.observe(viewerContainer);
     }
 
     // ==================================
@@ -700,8 +696,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadSkin(nick) {
 
+        const requestId = ++skinRequestId;
+
         if (!viewer) {
-            skinStatus.textContent = '⚠️ 3D недоступен';
+            skinStatus.textContent = '⚠️ 3D-модель недоступна';
             return;
         }
 
@@ -714,11 +712,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             await viewer.loadSkin(url);
 
+            if (requestId !== skinRequestId) return;
+
             skinStatus.textContent = '● Скин загружен!';
 
             notify('🎮 3D-скин успешно загружен!');
 
         } catch(e) {
+
+            if (requestId !== skinRequestId) return;
+
+            console.warn('Не удалось загрузить скин:', e);
 
             try {
 
@@ -726,29 +730,32 @@ document.addEventListener('DOMContentLoaded', () => {
                     'https://mc-heads.net/skin/Steve'
                 );
 
+                if (requestId !== skinRequestId) return;
+
                 skinStatus.textContent =
                     '⚠️ Показан стандартный скин';
 
-            } catch(error) {
+            } catch(err) {
+
+                if (requestId !== skinRequestId) return;
 
                 skinStatus.textContent =
                     '❌ Не удалось загрузить модель';
-
             }
-
         }
-
     }
 
     // ==================================
-    // ПРОФИЛЬ
+    // ПРОВЕРКА НИКА
     // ==================================
 
     function validNick(nick) {
-
         return /^[a-zA-Z0-9_]{3,16}$/.test(nick);
-
     }
+
+    // ==================================
+    // ПОКАЗ ПРОФИЛЯ
+    // ==================================
 
     async function showProfile(nick) {
 
@@ -757,16 +764,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
         nickname.textContent = nick;
 
-        await loadSkin(nick);
+        requestAnimationFrame(() => {
 
+            resizeViewer();
+
+            setTimeout(resizeViewer, 100);
+            setTimeout(resizeViewer, 400);
+
+        });
+
+        await loadSkin(nick);
     }
+
+    // ==================================
+    // ПРОВЕРКА СОХРАНЕННОГО ПРОФИЛЯ
+    // ==================================
 
     function checkProfile() {
 
         try {
 
-            const savedNick =
-                localStorage.getItem('mc_nickname');
+            const savedNick = localStorage.getItem('mc_nickname');
 
             if (savedNick && validNick(savedNick)) {
 
@@ -776,12 +794,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 loginForm.style.display = 'flex';
                 profileCard.style.display = 'none';
-
             }
 
-        } catch(e) {}
+        } catch(e) {
 
+            loginForm.style.display = 'flex';
+            profileCard.style.display = 'none';
+        }
     }
+
+    // ==================================
+    // СОХРАНЕНИЕ НИКА
+    // ==================================
 
     async function saveNick() {
 
@@ -791,27 +815,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
             notify('❌ Введи корректный Minecraft-ник!');
 
-            return;
+            haptic('light');
 
+            return;
         }
 
+        saveBtn.disabled = true;
+
         try {
-
             localStorage.setItem('mc_nickname', nick);
-
         } catch(e) {
-
-            notify('⚠️ Не удалось сохранить ник');
-
+            console.warn('Не удалось сохранить ник:', e);
         }
 
         await showProfile(nick);
 
-        haptic('medium');
+        saveBtn.disabled = false;
 
+        haptic('medium');
     }
 
-    $('saveBtn').addEventListener('click', saveNick);
+    saveBtn.addEventListener('click', saveNick);
 
     nickInput.addEventListener('keydown', event => {
 
@@ -831,6 +855,8 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.removeItem('mc_nickname');
         } catch(e) {}
 
+        skinRequestId++;
+
         nickInput.value = '';
 
         profileCard.style.display = 'none';
@@ -843,7 +869,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         walking = false;
 
-        $('animationBtn').textContent =
+        animationBtn.textContent =
             '🚶 Включить ходьбу';
 
         notify('✏️ Введи новый ник!');
@@ -856,144 +882,75 @@ document.addEventListener('DOMContentLoaded', () => {
 
     $('copyBtn').addEventListener('click', async () => {
 
+        const nick = nickname.textContent;
+
         try {
 
-            await navigator.clipboard.writeText(
-                nickname.textContent
-            );
+            if (navigator.clipboard && window.isSecureContext) {
+
+                await navigator.clipboard.writeText(nick);
+
+            } else {
+
+                const temp = document.createElement('textarea');
+
+                temp.value = nick;
+                temp.style.position = 'fixed';
+                temp.style.opacity = '0';
+
+                document.body.appendChild(temp);
+
+                temp.select();
+
+                const copied = document.execCommand('copy');
+
+                temp.remove();
+
+                if (!copied) {
+                    throw new Error('Копирование недоступно');
+                }
+            }
 
             notify('📋 Ник скопирован!');
+            haptic();
 
         } catch(e) {
 
             notify('⚠️ Не удалось скопировать ник');
 
         }
-
     });
 
     // ==================================
     // АНИМАЦИЯ ХОДЬБЫ
     // ==================================
 
-    $('animationBtn').addEventListener('click', () => {
+    animationBtn.addEventListener('click', () => {
 
         if (!viewer) {
 
             notify('⚠️ 3D-модель недоступна');
 
             return;
-
         }
 
-        walking = !walking;
+        if (typeof skinview3d.WalkingAnimation !== 'function') {
 
-        if (walking) {
+            notify('⚠️ Анимация недоступна');
 
-            viewer.animation =
-                new skinview3d.WalkingAnimation();
-
-            viewer.autoRotate = false;
-
-            $('animationBtn').textContent =
-                '⏸ Остановить ходьбу';
-
-            notify('🚶 Персонаж начал ходить!');
-
-        } else {
-
-            viewer.animation = null;
-
-            viewer.autoRotate = true;
-
-            $('animationBtn').textContent =
-                '🚶 Включить ходьбу';
-
-            notify('⏸ Анимация остановлена');
-
+            return;
         }
 
-    });
+        try {
 
-    // ==================================
-    // СОВЕТЫ MINECRAFT
-    // ==================================
+            walking = !walking;
 
-    const tips = [
+            if (walking) {
 
-        'Не забывай брать ведро воды при исследовании пещер!',
+                viewer.animation =
+                    new skinview3d.WalkingAnimation();
 
-        'Кровать позволяет установить точку возрождения.',
+                viewer.autoRotate = false;
 
-        'Зачарование «Удача» помогает добывать больше ресурсов.',
-
-        'Щит поможет защититься от атак мобов.',
-
-        'Не копай прямо под собой — можно упасть в лаву!',
-
-        'Торговля с жителями поможет получить редкие предметы.',
-
-        'Зелье огнестойкости пригодится в Незере.',
-
-        'Факелы помогают освещать пещеры.',
-
-        'Шёлковое касание позволяет добывать некоторые блоки.',
-
-        'Компас указывает на точку первоначального появления.'
-
-    ];
-
-    let tipIndex = 0;
-
-    $('nextTip').addEventListener('click', () => {
-
-        tipIndex = (tipIndex + 1) % tips.length;
-
-        $('tipText').textContent = tips[tipIndex];
-
-        haptic();
-
-    });
-
-    // ==================================
-    // ФОРУМ
-    // ==================================
-
-    $('forumBtn').addEventListener('click', () => {
-
-        const url =
-            'https://minecraft-inside.ru/forum/';
-
-        notify('🏆 Достижение получено!');
-
-        haptic('medium');
-
-        setTimeout(() => {
-
-            try {
-
-                if (tg) {
-                    tg.openLink(url);
-                } else {
-                    window.open(
-                        url,
-                        '_blank',
-                        'noopener,noreferrer'
-                    );
-                }
-
-            } catch(e) {
-
-                notify('Не удалось открыть форум');
-
-            }
-
-        }, 900);
-
-    });
-
-    // ==================================
-    // СНЕГ
-    // ==================================
-
-    cons
+                animationBtn.textContent =
+    
