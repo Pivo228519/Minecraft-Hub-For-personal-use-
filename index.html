@@ -453,7 +453,7 @@ h1 {
     background: var(--glass); backdrop-filter: blur(15px);
     border: 1px solid var(--border); border-radius: 15px;
     color: var(--text); font-size: 13px; font-weight: 700; text-align: center;
-    z-index: 3000; transition: bottom 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 4500; transition: bottom 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
     box-shadow: 0 10px 30px rgba(0,0,0,0.3);
 }
 .toast.show { bottom: 30px; }
@@ -464,6 +464,132 @@ h1 {
     text-shadow: 0 0 5px var(--primary);
 }
 [data-theme="light"] .version-marker { text-shadow: none; }
+
+/* --- ПАСПОРТ ИГРОКА --- */
+body.sheet-open { overflow: hidden; }
+
+.profile-actions .wide { grid-column: 1 / -1; }
+
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    animation: fadeIn 0.25s ease;
+}
+.sheet-backdrop[hidden] { display: none; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.passport-sheet {
+    width: 100%;
+    max-width: 400px;
+    max-height: 86vh;
+    overflow-y: auto;
+    position: relative;
+    padding: 22px 18px calc(22px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.45);
+    animation: sheetUp 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+[data-theme="dark"] .passport-sheet { background: #101014; }
+[data-tg-scheme="dark"] .passport-sheet { background: #15181c; }
+
+.sheet-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.passport-head { display: flex; align-items: center; gap: 14px; padding-right: 40px; }
+.passport-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    image-rendering: pixelated;
+}
+.passport-title { margin: 0; font-size: 18px; font-weight: 900; }
+.passport-sub {
+    margin: 4px 0 0;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+    opacity: 0.6;
+}
+
+.passport-rows { margin-top: 18px; }
+.passport-row {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 9px 0;
+    border-bottom: 1px dashed var(--border);
+}
+.passport-label {
+    flex: 0 0 auto;
+    padding-top: 3px;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: 0.55;
+}
+.passport-value { font-size: 12px; font-weight: 700; text-align: right; word-break: break-all; }
+.passport-value.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; }
+.passport-cape { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.passport-cape img {
+    width: 48px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    image-rendering: pixelated;
+}
+
+.passport-history { margin-top: 14px; }
+.passport-history-title {
+    margin-bottom: 6px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 700;
+    opacity: 0.55;
+}
+.passport-history-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.passport-history-name {
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 700;
+}
+.passport-note { margin: 12px 0 0; font-size: 10px; line-height: 1.5; opacity: 0.55; }
+.passport-loading { padding: 24px 0; text-align: center; font-size: 12px; font-weight: 700; opacity: 0.7; }
+
+.passport-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.passport-actions .small-btn[hidden] { display: none; }
 
 @media(max-height: 700px) { body { align-items: flex-start; padding-top: 60px; } }
 @media(prefers-reduced-motion: reduce) {
@@ -526,7 +652,8 @@ h1 {
                     <button class="small-btn" id="copyBtn" type="button" aria-label="Скопировать ник">📋 Ник</button>
                     <button class="small-btn" id="shareBtn" type="button" aria-label="Поделиться скином">📤 Поделиться</button>
                     <button class="small-btn" id="capeBtn" type="button" aria-label="Надеть плащ или элитры">🧣 Надеть плащ</button>
-                    <button class="small-btn" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
+                    <button class="small-btn" id="passportBtn" type="button" aria-label="Паспорт игрока">📇 Паспорт</button>
+                    <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
                 </div>
             </div>
         </section>
@@ -534,8 +661,27 @@ h1 {
         <button class="btn-glass" id="forumBtn" type="button">🌐 НА ФОРУМ</button>
     </main>
 
+    <div class="sheet-backdrop" id="passportOverlay" hidden>
+        <div class="passport-sheet" id="passportSheet" role="dialog" aria-modal="true" aria-labelledby="passportTitle">
+            <button class="sheet-close" id="passportClose" type="button" aria-label="Закрыть паспорт">✕</button>
+            <div class="passport-head">
+                <img class="passport-avatar" id="passportAvatar" alt="" width="64" height="64">
+                <div>
+                    <h2 class="passport-title" id="passportTitle">Паспорт</h2>
+                    <div class="passport-sub" id="passportSub">Данные Mojang</div>
+                </div>
+            </div>
+            <div id="passportBody"></div>
+            <div class="passport-actions">
+                <button class="small-btn" id="passportCopyUuid" type="button">📋 UUID</button>
+                <button class="small-btn" id="passportCapeBtn" type="button" hidden>🧣 Плащ в 3D</button>
+            </div>
+            <p class="passport-note" id="passportNote"></p>
+        </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite">Уведомление</div>
-    <div class="version-marker">v6.0</div>
+    <div class="version-marker">v7.0</div>
     <script>
 (() => {
     'use strict';
@@ -573,7 +719,12 @@ h1 {
     let themeIndex = 0;
     let toastTimer = 0;
     let capeCache = '';
+    let capeTexture = '';
     let loginVisible = true;
+    let currentPassport = null;
+    let passportNick = '';
+    let passportTrigger = null;
+    const passportCache = new Map();
 
     const ui = {};
 
@@ -934,7 +1085,7 @@ h1 {
             if (gear === 'none') {
                 viewer.loadCape(null);
             } else {
-                await viewer.loadCape(capeDataUrl(), { backEquipment: gear });
+                await viewer.loadCape(capeTexture || capeDataUrl(), { backEquipment: gear });
             }
         } catch (e) {
             gear = 'none';
@@ -1033,6 +1184,9 @@ h1 {
         ui.nickname.textContent = nick;
         ui.modelInfo.textContent = '';
         ui.skinStatus.textContent = '⏳ Загружаем...';
+        gear = 'none';
+        capeTexture = '';
+        updateGearLabel();
         setLoginVisible(false);
 
         requestAnimationFrame(resizeViewer);
@@ -1040,8 +1194,8 @@ h1 {
         setTimeout(resizeViewer, 400);
 
         if (await ensureViewer()) {
+            try { viewer.loadCape(null); } catch (e) { /* нет плаща */ }
             await loadSkin(nick);
-            if (gear !== 'none') await renderGear();
         } else {
             ui.skinStatus.textContent = '⚠️ 3D недоступно';
         }
@@ -1082,6 +1236,8 @@ h1 {
         ui.nickInput.value = '';
         walking = false;
         gear = 'none';
+        capeTexture = '';
+        currentPassport = null;
         if (viewer) {
             viewer.animation = null;
             viewer.autoRotate = true;
@@ -1182,6 +1338,305 @@ h1 {
         }, 500);
     }
 
+    /* ---------- ПАСПОРТ ИГРОКА ---------- */
+
+    function formatUuid(raw) {
+        const hex = String(raw || '').replace(/-/g, '').toLowerCase();
+        if (!/^[0-9a-f]{32}$/.test(hex)) return String(raw || '');
+        return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' +
+            hex.slice(16, 20) + '-' + hex.slice(20);
+    }
+
+    async function fetchJson(url, timeout = 9000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        try {
+            const response = await fetch(url, {
+                signal: controller.signal,
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return await response.json();
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    function decodeTextures(properties) {
+        const textures = { skin: '', cape: '', slim: false };
+        if (!Array.isArray(properties)) return textures;
+        const prop = properties.find((item) => item && item.name === 'textures' && typeof item.value === 'string');
+        if (!prop) return textures;
+        try {
+            const normalized = prop.value.replace(/-/g, '+').replace(/_/g, '/');
+            const data = JSON.parse(atob(normalized));
+            const map = data.textures || {};
+            if (map.SKIN && map.SKIN.url) textures.skin = map.SKIN.url.replace(/^http:/, 'https:');
+            if (map.CAPE && map.CAPE.url) textures.cape = map.CAPE.url.replace(/^http:/, 'https:');
+            if (map.SKIN && map.SKIN.metadata && map.SKIN.metadata.model === 'slim') textures.slim = true;
+        } catch (e) { /* битая текстура */ }
+        return textures;
+    }
+
+    // Mojang не отдаёт данные браузеру (нет CORS), поэтому берём публичные зеркала.
+    async function fetchPassport(nick) {
+        let base = null;
+
+        try {
+            const data = await fetchJson('https://playerdb.co/api/player/minecraft/' + encodeURIComponent(nick));
+            const player = data && data.data && data.data.player;
+            if (player && (player.raw_id || player.id)) {
+                base = {
+                    name: player.username || nick,
+                    uuidRaw: String(player.raw_id || player.id).replace(/-/g, ''),
+                    textures: decodeTextures(player.properties),
+                    history: Array.isArray(player.name_history) ? player.name_history : [],
+                    defaultSkin: false
+                };
+            }
+        } catch (e) { /* пробуем следующее зеркало */ }
+
+        if (!base) {
+            const data = await fetchJson('https://crafthead.net/profile/' + encodeURIComponent(nick));
+            if (data && data.id) {
+                base = {
+                    name: data.name || nick,
+                    uuidRaw: String(data.id).replace(/-/g, ''),
+                    textures: decodeTextures(data.properties),
+                    history: [],
+                    defaultSkin: false
+                };
+            }
+        }
+
+        if (!base) {
+            const data = await fetchJson('https://vrc.lol/minecraft-api?username=' + encodeURIComponent(nick) + '&type=all');
+            const java = data && data.java;
+            if (java && java.uuid) {
+                let skin = '';
+                let cape = '';
+                try {
+                    if (java.skin_url) skin = new URL(java.skin_url, 'https://vrc.lol').href;
+                    if (java.cape_url) cape = new URL(java.cape_url, 'https://vrc.lol').href;
+                } catch (e) { /* относительные ссылки */ }
+                base = {
+                    name: java.username || nick,
+                    uuidRaw: String(java.uuid).replace(/-/g, ''),
+                    textures: { skin: skin, cape: cape, slim: Boolean(java.is_slim) },
+                    history: Array.isArray(java.name_history) ? java.name_history : [],
+                    defaultSkin: Boolean(java.skin_is_default)
+                };
+            }
+        }
+
+        if (!base) throw new Error('Профиль не найден');
+
+        return {
+            name: base.name,
+            uuidRaw: base.uuidRaw,
+            uuid: formatUuid(base.uuidRaw),
+            skinUrl: base.textures.skin,
+            capeUrl: base.textures.cape,
+            slim: base.textures.slim,
+            defaultSkin: base.defaultSkin,
+            history: base.history
+        };
+    }
+
+    function passportRow(label, value, mono) {
+        const row = document.createElement('div');
+        row.className = 'passport-row';
+        const name = document.createElement('div');
+        name.className = 'passport-label';
+        name.textContent = label;
+        const content = document.createElement('div');
+        content.className = mono ? 'passport-value mono' : 'passport-value';
+        content.appendChild(value);
+        row.append(name, content);
+        return row;
+    }
+
+    function renderPassportLoading(nick) {
+        currentPassport = null;
+        ui.passportTitle.textContent = nick;
+        ui.passportSub.textContent = 'Запрашиваем Mojang...';
+        ui.passportAvatar.removeAttribute('src');
+        ui.passportAvatar.alt = '';
+        ui.passportBody.textContent = '';
+        const loading = document.createElement('div');
+        loading.className = 'passport-loading';
+        loading.textContent = '⏳ Загружаем данные игрока...';
+        ui.passportBody.appendChild(loading);
+        ui.passportNote.textContent = 'Данные приходят с публичного зеркала Mojang.';
+        ui.passportCapeBtn.hidden = true;
+        ui.passportCopyUuid.disabled = true;
+    }
+
+    function renderPassportError() {
+        currentPassport = null;
+        ui.passportSub.textContent = 'Нет данных';
+        ui.passportBody.textContent = '';
+        const box = document.createElement('div');
+        box.className = 'passport-loading';
+        box.textContent = '❌ Не удалось получить профиль. Проверь ник и попробуй ещё раз.';
+        ui.passportBody.appendChild(box);
+        ui.passportCapeBtn.hidden = true;
+        ui.passportCopyUuid.disabled = true;
+    }
+
+    function renderPassport(data) {
+        currentPassport = data;
+        ui.passportTitle.textContent = data.name || passportNick;
+        ui.passportSub.textContent = 'Профиль Mojang';
+        ui.passportAvatar.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(data.uuidRaw || data.name) + '/128';
+        ui.passportAvatar.alt = 'Голова игрока ' + (data.name || '');
+        ui.passportBody.textContent = '';
+
+        const rows = document.createElement('div');
+        rows.className = 'passport-rows';
+
+        const uuid = document.createElement('span');
+        uuid.textContent = data.uuid || '—';
+        rows.appendChild(passportRow('UUID', uuid, true));
+
+        const model = document.createElement('span');
+        model.textContent = data.slim ? 'Тонкая (slim)' : 'Классическая';
+        rows.appendChild(passportRow('Модель', model));
+
+        const skin = document.createElement('span');
+        skin.textContent = data.defaultSkin ? 'Стандартный скин' : 'Свой скин';
+        rows.appendChild(passportRow('Скин', skin));
+
+        const cape = document.createElement('span');
+        cape.className = 'passport-cape';
+        if (data.capeUrl) {
+            const preview = document.createElement('img');
+            preview.src = data.capeUrl;
+            preview.alt = 'Плащ игрока ' + (data.name || '');
+            cape.appendChild(preview);
+            const text = document.createElement('span');
+            text.textContent = 'Есть';
+            cape.appendChild(text);
+        } else {
+            cape.textContent = 'Нет';
+        }
+        rows.appendChild(passportRow('Плащ', cape));
+
+        ui.passportBody.appendChild(rows);
+
+        const history = document.createElement('div');
+        history.className = 'passport-history';
+        const historyTitle = document.createElement('div');
+        historyTitle.className = 'passport-history-title';
+        historyTitle.textContent = 'История ников';
+        history.appendChild(historyTitle);
+
+        const names = (data.history || [])
+            .map((item) => (typeof item === 'string' ? item : item && (item.name || item.username)))
+            .filter(Boolean);
+
+        if (names.length > 1) {
+            const list = document.createElement('div');
+            list.className = 'passport-history-list';
+            names.forEach((name) => {
+                const chip = document.createElement('span');
+                chip.className = 'passport-history-name';
+                chip.textContent = name;
+                list.appendChild(chip);
+            });
+            history.appendChild(list);
+            ui.passportNote.textContent = 'Это наблюдаемая история ников. Полную историю Mojang закрыл в 2022 году.';
+        } else {
+            const none = document.createElement('div');
+            none.className = 'passport-history-name';
+            none.textContent = 'Старые ники недоступны';
+            history.appendChild(none);
+            ui.passportNote.textContent = 'Mojang закрыл историю ников в 2022 году, поэтому старые имена больше не отдают.';
+        }
+
+        ui.passportBody.appendChild(history);
+
+        ui.passportCapeBtn.hidden = !data.capeUrl;
+        ui.passportCopyUuid.disabled = !data.uuid;
+    }
+
+    function openPassport() {
+        const nick = ui.nickname.textContent.trim();
+        if (!nick) return;
+        passportNick = nick;
+        passportTrigger = document.activeElement;
+        renderPassportLoading(nick);
+        ui.passportOverlay.hidden = false;
+        document.body.classList.add('sheet-open');
+        ui.passportClose.focus();
+        loadPassport(nick);
+    }
+
+    function closePassport() {
+        if (ui.passportOverlay.hidden) return;
+        ui.passportOverlay.hidden = true;
+        document.body.classList.remove('sheet-open');
+        if (passportTrigger && passportTrigger.focus) passportTrigger.focus();
+    }
+
+    async function loadPassport(nick) {
+        const cached = passportCache.get(nick.toLowerCase());
+        if (cached) {
+            renderPassport(cached);
+            return;
+        }
+        try {
+            const data = await fetchPassport(nick);
+            passportCache.set(nick.toLowerCase(), data);
+            if (passportNick === nick) renderPassport(data);
+        } catch (e) {
+            if (passportNick === nick) renderPassportError();
+        }
+    }
+
+    async function copyText(text) {
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const area = document.createElement('textarea');
+                area.value = text;
+                area.style.position = 'fixed';
+                area.style.opacity = '0';
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand('copy');
+                area.remove();
+            }
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function copyPassportUuid() {
+        if (!currentPassport || !currentPassport.uuid) return;
+        const ok = await copyText(currentPassport.uuid);
+        notify(ok ? '📋 UUID скопирован!' : '⚠️ Не удалось скопировать');
+        haptic();
+    }
+
+    async function usePassportCape() {
+        if (!currentPassport || !currentPassport.capeUrl) return;
+        const url = currentPassport.capeUrl;
+        closePassport();
+        if (!(await ensureViewer())) {
+            notify('⚠️ 3D недоступно');
+            return;
+        }
+        capeTexture = url;
+        gear = 'cape';
+        await renderGear();
+        updateGearLabel();
+        notify('🧣 Настоящий плащ в 3D');
+    }
+
     /* ---------- СТАРТ ---------- */
 
     function cacheElements() {
@@ -1205,6 +1660,16 @@ h1 {
         ui.forumBtn = $('forumBtn');
         ui.historyBox = $('historyBox');
         ui.historyList = $('historyList');
+        ui.passportBtn = $('passportBtn');
+        ui.passportOverlay = $('passportOverlay');
+        ui.passportClose = $('passportClose');
+        ui.passportAvatar = $('passportAvatar');
+        ui.passportTitle = $('passportTitle');
+        ui.passportSub = $('passportSub');
+        ui.passportBody = $('passportBody');
+        ui.passportNote = $('passportNote');
+        ui.passportCopyUuid = $('passportCopyUuid');
+        ui.passportCapeBtn = $('passportCapeBtn');
     }
 
     function bindEvents() {
@@ -1218,6 +1683,16 @@ h1 {
         ui.capeBtn.addEventListener('click', cycleGear);
         ui.animationBtn.addEventListener('click', toggleWalking);
         ui.forumBtn.addEventListener('click', openForum);
+        ui.passportBtn.addEventListener('click', openPassport);
+        ui.passportClose.addEventListener('click', closePassport);
+        ui.passportCopyUuid.addEventListener('click', copyPassportUuid);
+        ui.passportCapeBtn.addEventListener('click', usePassportCape);
+        ui.passportOverlay.addEventListener('click', (e) => {
+            if (e.target === ui.passportOverlay) closePassport();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closePassport();
+        });
 
         window.addEventListener('resize', resizeViewer);
         document.addEventListener('visibilitychange', syncRenderState);
