@@ -2,20 +2,25 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-<title>Minecraft Hub v12.0</title>
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Minecraft Hub v13.0</title>
 
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
 
 <style>
+
 :root {
     --primary:#00e5ff;
-    --glass:rgba(20,25,30,.72);
-    --glass-border:rgba(255,255,255,.15);
-    --text:#fff;
+    --glass:rgba(20,25,30,.78);
+    --border:rgba(255,255,255,.15);
+    --text:#ffffff;
     --input:rgba(255,255,255,.1);
     --gold:#ffd700;
     --bg:linear-gradient(-45deg,#0f0c29,#302b63,#24243e,#141e30);
@@ -23,9 +28,9 @@
 
 [data-theme="light"] {
     --primary:#007bb5;
-    --glass:rgba(255,255,255,.85);
-    --glass-border:rgba(0,0,0,.12);
-    --text:#222;
+    --glass:rgba(255,255,255,.88);
+    --border:rgba(0,0,0,.12);
+    --text:#222222;
     --input:rgba(0,0,0,.05);
     --gold:#b8860b;
     --bg:linear-gradient(-45deg,#e0eafc,#cfdef3);
@@ -33,12 +38,12 @@
 
 [data-theme="dark"] {
     --primary:#00e5ff;
-    --glass:rgba(0,0,0,.88);
-    --glass-border:rgba(255,255,255,.2);
-    --text:#fff;
+    --glass:rgba(0,0,0,.9);
+    --border:rgba(255,255,255,.2);
+    --text:#ffffff;
     --input:rgba(255,255,255,.1);
     --gold:#ffd700;
-    --bg:linear-gradient(-45deg,#000,#111,#080808);
+    --bg:linear-gradient(-45deg,#000000,#111111,#080808);
 }
 
 * {
@@ -51,15 +56,15 @@ body {
     min-height:100vh;
     min-height:100dvh;
     overflow-x:hidden;
+    padding:90px 15px 40px;
     font-family:Montserrat,sans-serif;
     color:var(--text);
     background:var(--bg);
     background-size:400% 400%;
     animation:gradient 15s ease infinite;
     display:flex;
-    align-items:center;
     justify-content:center;
-    padding:100px 15px 40px;
+    align-items:center;
     transition:color .4s;
 }
 
@@ -71,19 +76,20 @@ body {
 
 .app-container {
     width:100%;
-    max-width:360px;
-    padding:28px 22px;
+    max-width:380px;
+    padding:25px 20px;
     background:var(--glass);
-    border:1px solid var(--glass-border);
-    backdrop-filter:blur(22px);
+    border:1px solid var(--border);
     border-radius:25px;
-    box-shadow:0 20px 60px rgba(0,0,0,.35);
+    backdrop-filter:blur(22px);
+    -webkit-backdrop-filter:blur(22px);
+    box-shadow:0 20px 60px rgba(0,0,0,.4);
     position:relative;
     z-index:10;
     display:flex;
     flex-direction:column;
     align-items:center;
-    animation:appear .7s ease both;
+    animation:appear .7s ease;
 }
 
 @keyframes appear {
@@ -104,33 +110,36 @@ body {
     width:38px;
     height:38px;
     border-radius:50%;
-    border:1px solid var(--glass-border);
+    border:1px solid var(--border);
     background:var(--input);
     color:var(--text);
-    font-size:18px;
+    font-size:19px;
     cursor:pointer;
-}
-
-.theme-btn:active {
-    transform:scale(.85) rotate(25deg);
 }
 
 h1 {
     font-family:'Press Start 2P',monospace;
-    font-size:clamp(13px,4vw,18px);
+    font-size:16px;
     line-height:1.8;
     text-align:center;
-    margin:20px 0 25px;
+    margin:22px 0;
     text-shadow:0 0 12px var(--primary);
+}
+
+.subtitle {
+    font-size:11px;
+    opacity:.65;
+    margin-top:-12px;
+    margin-bottom:20px;
 }
 
 .profile-section {
     width:100%;
-    padding:15px;
+    padding:14px;
     background:var(--input);
-    border:1px solid var(--glass-border);
+    border:1px solid var(--border);
     border-radius:17px;
-    margin-bottom:17px;
+    margin-bottom:16px;
 }
 
 .input-group {
@@ -152,17 +161,9 @@ h1 {
     font-size:14px;
 }
 
-.input-group input:focus {
-    box-shadow:0 0 12px rgba(0,229,255,.3);
-}
-
-button {
-    font-family:inherit;
-}
-
 .main-btn {
-    border:none;
     padding:13px;
+    border:none;
     border-radius:10px;
     background:var(--primary);
     color:#000;
@@ -171,30 +172,40 @@ button {
     cursor:pointer;
 }
 
-.main-btn:active {
-    transform:scale(.96);
-}
-
 .profile-card {
     display:none;
     flex-direction:column;
     align-items:center;
+    width:100%;
     gap:8px;
+}
+
+.viewer-container {
+    width:100%;
+    height:320px;
     position:relative;
+    border-radius:15px;
+    overflow:hidden;
+    background:rgba(0,0,0,.12);
+    border:1px solid var(--border);
+    touch-action:pan-y;
 }
 
-.skin-body {
-    width:135px;
-    height:180px;
-    object-fit:contain;
-    image-rendering:pixelated;
-    filter:drop-shadow(0 0 15px var(--primary));
-    margin:12px 0;
-    transition:.3s;
+#skinViewer {
+    width:100%;
+    height:100%;
+    display:block;
 }
 
-.skin-body:hover {
-    transform:scale(1.06);
+.viewer-label {
+    position:absolute;
+    bottom:10px;
+    left:0;
+    right:0;
+    text-align:center;
+    font-size:10px;
+    opacity:.6;
+    pointer-events:none;
 }
 
 .profile-info {
@@ -203,32 +214,42 @@ button {
 
 .profile-info h3 {
     color:var(--primary);
-    margin:0;
     font-size:17px;
+    margin:5px 0;
 }
 
 .profile-status {
-    color:#42e68a;
     font-size:11px;
-    margin-top:6px;
+    color:#42e68a;
 }
 
 .profile-actions {
     display:flex;
-    width:100%;
     gap:8px;
+    width:100%;
     margin-top:10px;
 }
 
 .small-btn {
     flex:1;
-    padding:10px 5px;
-    border:1px solid var(--glass-border);
+    padding:11px 5px;
+    border:1px solid var(--border);
+    border-radius:10px;
     background:var(--input);
     color:var(--text);
-    border-radius:9px;
-    font-weight:700;
     font-size:11px;
+    font-weight:800;
+    cursor:pointer;
+}
+
+.animation-btn {
+    width:100%;
+    padding:12px;
+    background:linear-gradient(135deg,#673ab7,#2196f3);
+    color:white;
+    border:none;
+    border-radius:10px;
+    font-weight:900;
     cursor:pointer;
 }
 
@@ -236,16 +257,16 @@ button {
     width:100%;
     padding:13px;
     background:var(--input);
-    border:1px solid var(--glass-border);
+    border:1px solid var(--border);
     border-radius:13px;
-    margin-bottom:17px;
+    margin-bottom:15px;
 }
 
 .tip-title {
     color:var(--gold);
     font-size:12px;
     font-weight:900;
-    margin-bottom:7px;
+    margin-bottom:8px;
 }
 
 .tip-text {
@@ -255,11 +276,11 @@ button {
 
 .tip-next {
     margin-top:10px;
+    background:none;
     border:none;
-    background:transparent;
     color:var(--primary);
-    font-size:11px;
     font-weight:900;
+    font-size:11px;
     cursor:pointer;
 }
 
@@ -267,16 +288,12 @@ button {
     width:100%;
     padding:15px;
     border:1px solid var(--primary);
-    border-radius:13px;
+    border-radius:12px;
     background:linear-gradient(135deg,rgba(33,150,243,.35),rgba(0,229,255,.08));
     color:var(--text);
     font-weight:900;
     font-size:14px;
     cursor:pointer;
-}
-
-.btn-glass:active {
-    transform:scale(.96);
 }
 
 .garland {
@@ -316,13 +333,13 @@ button {
 
 @keyframes pulse {
     from {opacity:.3}
-    to {opacity:1;box-shadow:0 0 15px currentColor}
+    to {opacity:1;filter:brightness(1.5)}
 }
 
 .toast {
     position:fixed;
-    left:50%;
     bottom:-100px;
+    left:50%;
     transform:translateX(-50%);
     width:calc(100% - 35px);
     max-width:340px;
@@ -360,16 +377,14 @@ button {
 
 .version-marker {
     position:fixed;
-    right:12px;
     bottom:8px;
+    right:12px;
     color:var(--primary);
     font-size:10px;
     font-weight:900;
-    opacity:.7;
-    z-index:20;
 }
 
-@media(max-height:650px) {
+@media(max-height:700px) {
     body {
         align-items:flex-start;
         padding-top:65px;
@@ -378,18 +393,19 @@ button {
 
 @media(prefers-reduced-motion:reduce) {
     *,*::before,*::after {
-        animation-duration:.01ms!important;
-        animation-iteration-count:1!important;
-        transition-duration:.01ms!important;
+        animation:none!important;
+        transition:none!important;
     }
 }
+
 </style>
 </head>
 <body>
 
-<!-- ГИРЛЯНДА -->
+<!-- НОВОГОДНЯЯ ГИРЛЯНДА -->
 
 <div class="garland">
+
     <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
         <path d="M 0,0 Q 50,80 100,0"
         fill="none" stroke="#222" stroke-width="1.5"/>
@@ -404,68 +420,88 @@ button {
     <div class="bulb"></div>
     <div class="bulb"></div>
     <div class="bulb"></div>
+
 </div>
 
 <!-- ГЛАВНОЕ ПРИЛОЖЕНИЕ -->
 
 <main class="app-container" id="appContainer">
 
-    <button class="theme-btn" id="themeBtn"
-    aria-label="Сменить тему">🌓</button>
+    <!-- СМЕНА ТЕМЫ -->
+
+    <button class="theme-btn" id="themeBtn">
+        🌓
+    </button>
 
     <h1>MINECRAFT HUB</h1>
+
+    <div class="subtitle">
+        YOUR MINECRAFT WORLD
+    </div>
 
     <!-- ПРОФИЛЬ -->
 
     <section class="profile-section">
+
+        <!-- ФОРМА ВХОДА -->
 
         <div class="input-group" id="loginForm">
 
             <input
                 type="text"
                 id="mcNickInput"
-                placeholder="Введи свой ник"
+                placeholder="Введи свой Minecraft ник"
                 maxlength="16"
                 autocomplete="off"
                 spellcheck="false"
-                aria-label="Ник Minecraft"
             >
 
             <button class="main-btn" id="saveBtn">
-                Загрузить скин
+                🎮 Загрузить мой скин
             </button>
 
         </div>
 
-        <!-- КАРТОЧКА ИГРОКА -->
+        <!-- 3D ПРОФИЛЬ -->
 
         <div class="profile-card" id="profileCard">
 
-            <img
-                id="mcSkinBody"
-                class="skin-body"
-                src=""
-                alt="Minecraft Skin"
-            >
+            <div class="viewer-container">
 
-            <div class="profile-info">
+                <canvas id="skinViewer"></canvas>
 
-                <h3 id="mcNickname">Никнейм</h3>
-
-                <div class="profile-status" id="skinStatus">
-                    ● Профиль загружен
+                <div class="viewer-label">
+                    ✨ ПЕРЕТАСКИВАЙ ПАЛЬЦЕМ, ЧТОБЫ ВРАЩАТЬ
                 </div>
 
             </div>
 
+            <div class="profile-info">
+
+                <h3 id="mcNickname">
+                    Player
+                </h3>
+
+                <div class="profile-status" id="skinStatus">
+                    ⏳ Ожидание скина...
+                </div>
+
+            </div>
+
+            <!-- УПРАВЛЕНИЕ ПЕРСОНАЖЕМ -->
+
+            <button class="animation-btn" id="animationBtn">
+                🚶 Включить ходьбу
+            </button>
+
             <div class="profile-actions">
 
                 <button class="small-btn" id="copyBtn">
-                    📋 Копировать
+                    📋 Копировать ник
                 </button>
 
                 <button class="small-btn" id="changeBtn">
-                    ✏️ Сменить
+                    ✏️ Сменить скин
                 </button>
 
             </div>
@@ -474,7 +510,7 @@ button {
 
     </section>
 
-    <!-- СОВЕТ ДНЯ -->
+    <!-- СОВЕТЫ -->
 
     <section class="tip-card">
 
@@ -483,7 +519,7 @@ button {
         </div>
 
         <div class="tip-text" id="tipText">
-            Не забывай брать с собой ведро воды при исследовании пещер!
+            Не забывай брать ведро воды при исследовании пещер!
         </div>
 
         <button class="tip-next" id="nextTip">
@@ -492,10 +528,10 @@ button {
 
     </section>
 
-    <!-- ФОРУМ -->
+    <!-- КНОПКА ФОРУМА -->
 
     <button class="btn-glass" id="forumBtn">
-        🌐 На форум
+        🌐 НА ФОРУМ
     </button>
 
 </main>
@@ -508,12 +544,16 @@ button {
 
 <!-- ВЕРСИЯ -->
 
-<div class="version-marker">v12.0</div>
+<div class="version-marker">
+    v13.0
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
 
-    // TELEGRAM
+    // ==================================
+    // TELEGRAM WEB APP
+    // ==================================
 
     let tg = null;
 
@@ -525,7 +565,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     } catch(e) {}
 
+    // ==================================
     // ЭЛЕМЕНТЫ
+    // ==================================
 
     const $ = id => document.getElementById(id);
 
@@ -534,14 +576,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const profileCard = $('profileCard');
     const nickInput = $('mcNickInput');
     const nickname = $('mcNickname');
-    const skin = $('mcSkinBody');
     const skinStatus = $('skinStatus');
 
+    // ==================================
     // УВЕДОМЛЕНИЯ
+    // ==================================
 
     let toastTimer;
 
     function notify(message) {
+
         const toast = $('toast');
 
         toast.textContent = message;
@@ -551,18 +595,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         toastTimer = setTimeout(() => {
             toast.classList.remove('show');
-        }, 2400);
+        }, 2500);
 
-        haptic('light');
     }
 
     function haptic(style = 'light') {
+
         try {
             tg?.HapticFeedback?.impactOccurred(style);
         } catch(e) {}
+
     }
 
+    // ==================================
     // ТЕМЫ
+    // ==================================
 
     const themes = ['standard', 'light', 'dark'];
 
@@ -581,124 +628,202 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             localStorage.setItem('mc_theme', theme);
         } catch(e) {}
+
     }
 
     try {
+
         const savedTheme = localStorage.getItem('mc_theme');
 
         if (themes.includes(savedTheme)) {
             applyTheme(savedTheme);
         }
+
     } catch(e) {}
 
     $('themeBtn').addEventListener('click', () => {
 
-        app.style.opacity = '.4';
-        app.style.transform = 'scale(.97)';
+        currentTheme = (currentTheme + 1) % themes.length;
 
-        setTimeout(() => {
+        applyTheme(themes[currentTheme]);
 
-            currentTheme = (currentTheme + 1) % themes.length;
+        notify('🎨 Тема изменена!');
 
-            applyTheme(themes[currentTheme]);
-
-            app.style.opacity = '1';
-            app.style.transform = 'scale(1)';
-
-            notify('🎨 Тема изменена!');
-
-        }, 130);
+        haptic();
 
     });
 
-    // ПРОФИЛЬ
+    // ==================================
+    // 3D MINECRAFT VIEWER
+    // ==================================
 
-    function validNick(nick) {
-        return /^[a-zA-Z0-9_]{3,16}$/.test(nick);
+    let viewer = null;
+    let walking = false;
+
+    const canvas = $('skinViewer');
+
+    try {
+
+        if (typeof skinview3d === 'undefined') {
+            throw new Error('Библиотека не загружена');
+        }
+
+        viewer = new skinview3d.SkinViewer({
+            canvas: canvas,
+            width: 320,
+            height: 320,
+            skin: 'https://mc-heads.net/skin/Steve'
+        });
+
+        viewer.controls.enableRotate = true;
+        viewer.controls.enableZoom = true;
+        viewer.controls.enablePan = false;
+
+        viewer.autoRotate = true;
+        viewer.autoRotateSpeed = 0.5;
+
+        viewer.camera.position.set(25, 20, 45);
+
+        viewer.animation = null;
+
+    } catch(e) {
+
+        console.error('Ошибка 3D Viewer:', e);
+
+        skinStatus.textContent = '⚠️ Ошибка 3D-модели';
+
     }
 
-    function loadSkin(nick) {
+    // ==================================
+    // ЗАГРУЗКА СКИНА
+    // ==================================
+
+    async function loadSkin(nick) {
+
+        if (!viewer) {
+            skinStatus.textContent = '⚠️ 3D недоступен';
+            return;
+        }
 
         skinStatus.textContent = '⏳ Загружаем скин...';
 
-        skin.onerror = function() {
+        try {
 
-            this.onerror = null;
+            const url = 'https://mc-heads.net/skin/' +
+                encodeURIComponent(nick);
 
-            if (nick.toLowerCase() !== 'steve') {
-                this.src = 'https://mc-heads.net/body/Steve/150';
-                skinStatus.textContent = '⚠️ Показан стандартный скин';
-            } else {
-                skinStatus.textContent = '⚠️ Не удалось загрузить скин';
+            await viewer.loadSkin(url);
+
+            skinStatus.textContent = '● Скин загружен!';
+
+            notify('🎮 3D-скин успешно загружен!');
+
+        } catch(e) {
+
+            try {
+
+                await viewer.loadSkin(
+                    'https://mc-heads.net/skin/Steve'
+                );
+
+                skinStatus.textContent =
+                    '⚠️ Показан стандартный скин';
+
+            } catch(error) {
+
+                skinStatus.textContent =
+                    '❌ Не удалось загрузить модель';
+
             }
-        };
 
-        skin.onload = function() {
-            skinStatus.textContent = '● Скин загружен';
-        };
+        }
 
-        skin.src = 'https://mc-heads.net/body/' +
-            encodeURIComponent(nick) + '/150';
     }
 
-    function showProfile(nick) {
+    // ==================================
+    // ПРОФИЛЬ
+    // ==================================
+
+    function validNick(nick) {
+
+        return /^[a-zA-Z0-9_]{3,16}$/.test(nick);
+
+    }
+
+    async function showProfile(nick) {
 
         loginForm.style.display = 'none';
         profileCard.style.display = 'flex';
 
         nickname.textContent = nick;
 
-        loadSkin(nick);
+        await loadSkin(nick);
+
     }
 
     function checkProfile() {
 
         try {
-            const savedNick = localStorage.getItem('mc_nickname');
+
+            const savedNick =
+                localStorage.getItem('mc_nickname');
 
             if (savedNick && validNick(savedNick)) {
+
                 showProfile(savedNick);
+
             } else {
+
                 loginForm.style.display = 'flex';
                 profileCard.style.display = 'none';
+
             }
 
-        } catch(e) {
-            loginForm.style.display = 'flex';
-            profileCard.style.display = 'none';
-        }
+        } catch(e) {}
+
     }
 
-    function saveNick() {
+    async function saveNick() {
 
         const nick = nickInput.value.trim();
 
         if (!validNick(nick)) {
-            notify('❌ Ник должен содержать 3–16 символов: латинские буквы, цифры и _');
+
+            notify('❌ Введи корректный Minecraft-ник!');
+
             return;
+
         }
 
         try {
+
             localStorage.setItem('mc_nickname', nick);
+
         } catch(e) {
+
             notify('⚠️ Не удалось сохранить ник');
+
         }
 
-        showProfile(nick);
-        notify('✅ Профиль успешно загружен!');
+        await showProfile(nick);
 
         haptic('medium');
+
     }
 
     $('saveBtn').addEventListener('click', saveNick);
 
     nickInput.addEventListener('keydown', event => {
+
         if (event.key === 'Enter') {
             saveNick();
         }
+
     });
 
+    // ==================================
     // СМЕНА НИКА
+    // ==================================
 
     $('changeBtn').addEventListener('click', () => {
 
@@ -711,38 +836,111 @@ document.addEventListener('DOMContentLoaded', () => {
         profileCard.style.display = 'none';
         loginForm.style.display = 'flex';
 
-        notify('✏️ Введи новый никнейм');
+        if (viewer) {
+            viewer.animation = null;
+            viewer.autoRotate = true;
+        }
+
+        walking = false;
+
+        $('animationBtn').textContent =
+            '🚶 Включить ходьбу';
+
+        notify('✏️ Введи новый ник!');
 
     });
 
+    // ==================================
     // КОПИРОВАНИЕ НИКА
+    // ==================================
 
     $('copyBtn').addEventListener('click', async () => {
 
         try {
-            await navigator.clipboard.writeText(nickname.textContent);
+
+            await navigator.clipboard.writeText(
+                nickname.textContent
+            );
+
             notify('📋 Ник скопирован!');
+
         } catch(e) {
+
             notify('⚠️ Не удалось скопировать ник');
+
         }
 
     });
 
-    checkProfile();
+    // ==================================
+    // АНИМАЦИЯ ХОДЬБЫ
+    // ==================================
 
-    // СОВЕТЫ
+    $('animationBtn').addEventListener('click', () => {
+
+        if (!viewer) {
+
+            notify('⚠️ 3D-модель недоступна');
+
+            return;
+
+        }
+
+        walking = !walking;
+
+        if (walking) {
+
+            viewer.animation =
+                new skinview3d.WalkingAnimation();
+
+            viewer.autoRotate = false;
+
+            $('animationBtn').textContent =
+                '⏸ Остановить ходьбу';
+
+            notify('🚶 Персонаж начал ходить!');
+
+        } else {
+
+            viewer.animation = null;
+
+            viewer.autoRotate = true;
+
+            $('animationBtn').textContent =
+                '🚶 Включить ходьбу';
+
+            notify('⏸ Анимация остановлена');
+
+        }
+
+    });
+
+    // ==================================
+    // СОВЕТЫ MINECRAFT
+    // ==================================
 
     const tips = [
-        'Не забывай брать с собой ведро воды при исследовании пещер!',
+
+        'Не забывай брать ведро воды при исследовании пещер!',
+
         'Кровать позволяет установить точку возрождения.',
-        'Зачарование «Удача» увеличивает количество некоторых ресурсов.',
-        'Щит поможет защититься от многих атак.',
+
+        'Зачарование «Удача» помогает добывать больше ресурсов.',
+
+        'Щит поможет защититься от атак мобов.',
+
         'Не копай прямо под собой — можно упасть в лаву!',
+
         'Торговля с жителями поможет получить редкие предметы.',
-        'Зелье огнестойкости пригодится при путешествии в Незер.',
+
+        'Зелье огнестойкости пригодится в Незере.',
+
         'Факелы помогают освещать пещеры.',
-        'Шёлковое касание позволяет добывать некоторые блоки в исходном виде.',
-        'Компас в обычном мире указывает на точку первоначального появления.'
+
+        'Шёлковое касание позволяет добывать некоторые блоки.',
+
+        'Компас указывает на точку первоначального появления.'
+
     ];
 
     let tipIndex = 0;
@@ -753,104 +951,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
         $('tipText').textContent = tips[tipIndex];
 
-        haptic('light');
+        haptic();
 
     });
 
+    // ==================================
     // ФОРУМ
+    // ==================================
 
     $('forumBtn').addEventListener('click', () => {
 
-        const url = 'https://minecraft-inside.ru/forum/';
+        const url =
+            'https://minecraft-inside.ru/forum/';
 
-        notify('🏆 Достижение получено: переход на форум!');
+        notify('🏆 Достижение получено!');
+
+        haptic('medium');
 
         setTimeout(() => {
 
             try {
+
                 if (tg) {
                     tg.openLink(url);
                 } else {
-                    window.open(url, '_blank', 'noopener,noreferrer');
+                    window.open(
+                        url,
+                        '_blank',
+                        'noopener,noreferrer'
+                    );
                 }
+
             } catch(e) {
+
                 notify('Не удалось открыть форум');
+
             }
 
         }, 900);
 
     });
 
+    // ==================================
     // СНЕГ
+    // ==================================
 
-    const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    let snowTimer = null;
-
-    function createSnow() {
-
-        if (document.hidden || reducedMotion) return;
-
-        if (document.querySelectorAll('.snowflake').length > 35) {
-            return;
-        }
-
-        const snow = document.createElement('div');
-
-        snow.className = 'snowflake';
-
-        snow.textContent = ['❅','❆','❄','✻'][
-            Math.floor(Math.random() * 4)
-        ];
-
-        snow.style.left = Math.random() * 100 + 'vw';
-
-        snow.style.fontSize =
-            (Math.random() * 12 + 10) + 'px';
-
-        const duration = Math.random() * 3 + 4;
-
-        snow.style.animationDuration = duration + 's';
-
-        snow.style.opacity = Math.random() * .5 + .4;
-
-        document.body.appendChild(snow);
-
-        setTimeout(() => snow.remove(), duration * 1000 + 500);
-
-    }
-
-    function startSnow() {
-
-        if (reducedMotion || document.hidden || snowTimer) return;
-
-        snowTimer = setInterval(createSnow, 250);
-
-    }
-
-    function stopSnow() {
-
-        clearInterval(snowTimer);
-        snowTimer = null;
-
-    }
-
-    document.addEventListener('visibilitychange', () => {
-
-        if (document.hidden) {
-            stopSnow();
-        } else {
-            startSnow();
-        }
-
-    });
-
-    startSnow();
-
-});
-</script>
-
-</body>
-</html>
+    cons
