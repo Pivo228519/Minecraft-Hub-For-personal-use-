@@ -7,33 +7,63 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <style>
+        /* --- СТАНДАРТНАЯ ТЕМА --- */
         :root {
-            --primary: #00e5ff; --glass: rgba(20, 25, 30, 0.65); --glass-border: rgba(255, 255, 255, 0.15);
-            --gold: #ffd700; --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
-            --input-bg: rgba(255, 255, 255, 0.1); --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
-            --btn-glass-border: rgba(0, 229, 255, 0.5); --snow-color: #ffffff;
+            --primary: #00e5ff;
+            --glass: rgba(20, 25, 30, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --gold: #ffd700;
+            --text-color: #ffffff;
+            --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
+            --input-bg: rgba(255, 255, 255, 0.1);
+            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
+            --btn-glass-border: rgba(0, 229, 255, 0.5);
+            --snow-color: #ffffff;
         }
+
+        /* --- СВЕТЛАЯ ТЕМА --- */
         [data-theme="light"] {
-            --primary: #007bb5; --glass: rgba(255, 255, 255, 0.75); --glass-border: rgba(0, 0, 0, 0.1);
-            --gold: #d4af37; --text-color: #222222; --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
-            --input-bg: rgba(0, 0, 0, 0.05); --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
-            --btn-glass-border: rgba(33, 150, 243, 0.5); --snow-color: #888888;
+            --primary: #007bb5;
+            --glass: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --gold: #d4af37;
+            --text-color: #222222;
+            --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
+            --input-bg: rgba(0, 0, 0, 0.05);
+            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
+            --btn-glass-border: rgba(33, 150, 243, 0.5);
+            --snow-color: #888888;
         }
+
+        /* --- ТЕМНАЯ ТЕМА --- */
         [data-theme="dark"] {
-            --primary: #00e5ff; --glass: rgba(0, 0, 0, 0.85); --glass-border: rgba(255, 255, 255, 0.2);
-            --gold: #ffd700; --text-color: #ffffff; --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
-            --input-bg: rgba(255, 255, 255, 0.1); --btn-glass-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-border: rgba(255, 255, 255, 0.3); --snow-color: #ffffff;
+            --primary: #00e5ff;
+            --glass: rgba(0, 0, 0, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --gold: #ffd700;
+            --text-color: #ffffff;
+            --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
+            --input-bg: rgba(255, 255, 255, 0.1);
+            --btn-glass-bg: rgba(255, 255, 255, 0.1);
+            --btn-glass-border: rgba(255, 255, 255, 0.3);
+            --snow-color: #ffffff;
         }
 
         body {
             margin: 0; padding: 0; height: 100vh; overflow: hidden;
             font-family: 'Montserrat', sans-serif; color: var(--text-color);
             display: flex; align-items: center; justify-content: center;
-            background: var(--bg-gradient); background-size: 400% 400%; animation: gradientBG 15s ease infinite;
-            user-select: none; transition: color 0.5s ease;
+            background: var(--bg-gradient);
+            background-size: 400% 400%; animation: gradientBG 15s ease infinite;
+            user-select: none; 
+            transition: color 0.5s ease;
         }
-        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
 
         .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn {
             transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
@@ -46,76 +76,84 @@
             position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
         }
 
+        /* --- КНОПКА СМЕНЫ ТЕМЫ --- */
         .theme-btn {
-            position: absolute; top: 15px; left: 15px; background: var(--input-bg); border: 1px solid var(--glass-border);
-            color: var(--text-color); font-size: 16px; cursor: pointer; border-radius: 50%; width: 35px; height: 35px;
-            display: flex; align-items: center; justify-content: center; z-index: 20;
+            position: absolute; top: 15px; left: 15px;
+            background: var(--input-bg); border: 1px solid var(--glass-border);
+            color: var(--text-color); font-size: 16px; cursor: pointer;
+            border-radius: 50%; width: 35px; height: 35px;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 20;
         }
         .theme-btn:active { transform: scale(0.9); }
 
-        h1 { font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color); text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary); margin: 0 0 20px 0; text-align: center; }
+        h1 {
+            font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color);
+            text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
+            margin: 0 0 20px 0; text-align: center;
+        }
 
-        .profile-section { width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px; margin-bottom: 15px; box-sizing: border-box; }
+        .profile-section {
+            width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border);
+            border-radius: 12px; padding: 10px; margin-bottom: 20px; box-sizing: border-box;
+        }
+
         .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group input { background: var(--glass); border: 1px solid var(--primary); color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none; }
-        .input-group button { background: var(--primary); color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase; }
+        .input-group input {
+            background: var(--glass); border: 1px solid var(--primary);
+            color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none;
+        }
+        .input-group button {
+            background: var(--primary); color: #000; border: none; padding: 10px;
+            border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase;
+        }
 
         .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
-        .skin-body { width: 100px; height: 150px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 15px var(--primary)); margin: 10px 0; }
+        
+        .skin-body {
+            width: 120px; height: 180px; object-fit: contain;
+            image-rendering: pixelated;
+            filter: drop-shadow(0 0 15px var(--primary));
+            margin: 10px 0;
+        }
+
         .profile-info { text-align: center; width: 100%; }
         .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
-        .change-btn { position: absolute; top: 0; right: 0; background: transparent; border: none; color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20; }
+        
+        .change-btn {
+            position: absolute; top: 0; right: 0; background: transparent; border: none;
+            color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20;
+        }
 
         .btn-glass {
-            background: var(--btn-glass-bg); color: var(--text-color); border: 1px solid var(--btn-glass-border);
+            background: var(--btn-glass-bg);
+            color: var(--text-color); border: 1px solid var(--btn-glass-border);
             padding: 14px; font-size: 14px; font-weight: 900; width: 100%;
-            cursor: pointer; text-transform: uppercase; border-radius: 12px; box-sizing: border-box; margin-bottom: 10px;
+            cursor: pointer; text-transform: uppercase; border-radius: 12px;
+            box-sizing: border-box;
         }
         .btn-glass:active { transform: scale(0.96); }
 
-        /* Гирлянда */
         .garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; z-index: 5; pointer-events: none; }
         .wire { width: 100%; height: 100%; position: absolute; }
         .bulb { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate; }
-        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; } .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
-        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; } .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
-        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; } .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
-        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; } .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
+        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; }
+        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
+        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; }
+        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
+        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; }
+        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
+        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; }
+        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
         .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
         @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
 
-        /* Достижения */
-        .achievement-toast {
-            position: fixed; top: -100px; right: 15px; background: #212121; border: 2px solid #555;
-            box-shadow: inset 0 0 0 2px #000, 0 4px 10px rgba(0,0,0,0.7);
-            padding: 10px; display: flex; align-items: center; gap: 12px;
-            z-index: 3000; transition: top 0.5s ease; width: 260px; border-radius: 2px;
-        }
-        .achievement-toast.show { top: 20px; }
-        .ach-icon { width: 32px; height: 32px; background: #333; border: 1px solid #555; display: flex; justify-content: center; align-items: center; font-size: 18px; }
-        .ach-text h4 { margin: 0; color: #ffff55; font-size: 12px; text-shadow: 1px 1px 0 #3f3f00; font-weight: 900;}
-        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 11px; text-shadow: 1px 1px 0 #3f3f3f; }
+        .achievement { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s; width: 80%; max-width: 300px; }
+        .achievement.show { top: 20px; }
+        .ach-text h4 { margin: 0; color: #ffff55; font-size: 14px; }
+        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 12px; }
 
-        .ach-modal {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.85); z-index: 2000;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            opacity: 0; pointer-events: none; transition: opacity 0.3s;
-        }
-        .ach-modal.active { opacity: 1; pointer-events: auto; }
-        .ach-board {
-            background: #212121; border: 2px solid #555; box-shadow: inset 0 0 0 2px #000;
-            width: 85%; max-width: 300px; padding: 20px; box-sizing: border-box; max-height: 70vh; overflow-y: auto;
-        }
-        .ach-board h2 { color: #ffff55; text-align: center; font-size: 18px; margin-top: 0; margin-bottom: 15px; }
-        .ach-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; background: #333; border: 1px solid #555; padding: 8px; }
-        .ach-item-icon { font-size: 20px; width: 30px; text-align: center; }
-        .ach-item-text h3 { margin: 0; color: #fff; font-size: 13px; }
-        .ach-item-text p { margin: 2px 0 0; color: #aaa; font-size: 10px; }
-        .btn-close-modal { background: #555; color: #fff; border: 2px solid #222; padding: 10px; width: 100%; margin-top: 15px; font-weight: bold; cursor: pointer; }
-        .btn-close-modal:active { background: #444; }
-
-        .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; }
+        .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; transition: color 0.5s ease; }
         @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
         
         .version-marker { position: absolute; bottom: 5px; right: 15px; font-size: 10px; color: var(--primary); z-index: 9999; font-weight: bold; }
@@ -124,186 +162,181 @@
 <body>
 
     <div class="garland">
-        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        </svg>
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
         <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
     </div>
 
     <div class="app-container" id="appContainer">
-        <button class="theme-btn" onclick="changeTheme()" title="Сменить тему">🌓</button>
+        <button class="theme-btn" id="themeBtn" title="Сменить тему">🌓</button>
+
         <h1>MINECRAFT HUB</h1>
         
         <div class="profile-section">
             <div class="input-group" id="loginForm">
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
-                <button onclick="saveSkin()">Загрузить скин</button>
+                <button id="saveBtn">Загрузить скин</button>
             </div>
+            
             <div class="profile-card" id="profileCard">
-                <button class="change-btn" onclick="resetSkin()">Сменить</button>
+                <button class="change-btn" id="changeBtn">Сменить</button>
                 <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
-                <div class="profile-info"><h3 id="mcNickname">Никнейм</h3></div>
+                <div class="profile-info">
+                    <h3 id="mcNickname">Никнейм</h3>
+                </div>
             </div>
         </div>
 
-        <button class="btn-glass" onclick="showAchievements()" style="background: rgba(255, 215, 0, 0.2); border-color: rgba(255, 215, 0, 0.5); color: #ffd700;">
-            🏆 Достижения
-        </button>
-
-        <button class="btn-glass" onclick="goToForum()">На форум</button>
+        <button class="btn-glass" id="forumBtn">На форум</button>
     </div>
 
-    <div class="achievement-toast" id="achievementToast">
-        <div class="ach-icon" id="toastIcon">🏆</div>
+    <div class="achievement" id="achievement">
+        <div class="ach-icon">🏆</div>
         <div class="ach-text">
             <h4>Достижение получено!</h4>
-            <p id="toastDesc">Переход на форум</p>
+            <p>Переход на форум</p>
         </div>
     </div>
 
-    <div class="ach-modal" id="achModal">
-        <div class="ach-board">
-            <h2>Достижения</h2>
-            <div id="achList">
-                <!-- Захардкоженный список, чтобы точно не сломалось -->
-                <div class="ach-item">
-                    <div class="ach-item-icon">👋</div>
-                    <div class="ach-item-text"><h3>Первые шаги</h3><p>Зашел в приложение</p></div>
-                </div>
-                <div class="ach-item">
-                    <div class="ach-item-icon">👕</div>
-                    <div class="ach-item-text"><h3>Модник</h3><p>Загрузил свой скин</p></div>
-                </div>
-                <div class="ach-item">
-                    <div class="ach-item-icon">🌓</div>
-                    <div class="ach-item-text"><h3>Стиляга</h3><p>Сменил тему оформления</p></div>
-                </div>
-                <div class="ach-item">
-                    <div class="ach-item-icon">💬</div>
-                    <div class="ach-item-text"><h3>Путешественник</h3><p>Перешел на форум</p></div>
-                </div>
-            </div>
-            <button class="btn-close-modal" onclick="closeAchievements()">Закрыть</button>
-        </div>
-    </div>
+    <div class="version-marker">v11.2</div>
 
-    <div class="version-marker">v4.0 (bug fix)</div>
-
-    <!-- СКРИПТ В САМОМ КОНЦЕ И БЕЗ ОБЕРТОК -->
     <script>
-        var tg = window.Telegram ? window.Telegram.WebApp : null;
-        try { if (tg) tg.expand(); } catch(e) {}
+        document.addEventListener('DOMContentLoaded', function() {
+            let tg = null;
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    tg = window.Telegram.WebApp;
+                    tg.expand();
+                }
+            } catch(e) {}
 
-        var themeIndex = 0;
-        
-        function changeTheme() {
-            themeIndex++;
-            if (themeIndex % 3 === 1) {
-                document.body.setAttribute('data-theme', 'light');
-            } else if (themeIndex % 3 === 2) {
-                document.body.setAttribute('data-theme', 'dark');
-            } else {
-                document.body.removeAttribute('data-theme');
+            // --- ПЛАВНАЯ СМЕНА ТЕМ ---
+            const themes = ['standard', 'light', 'dark'];
+            let currentThemeIndex = 0;
+            const appContainer = document.getElementById('appContainer');
+
+            function applyTheme(theme) {
+                if (theme === 'standard') {
+                    document.body.removeAttribute('data-theme');
+                } else {
+                    document.body.setAttribute('data-theme', theme);
+                }
             }
-            try { localStorage.setItem('mc_theme', themeIndex % 3); } catch(e) {}
-            showToast("Стиляга");
-        }
 
-        function saveSkin() {
-            var nick = document.getElementById('mcNickInput').value;
-            if (nick.length >= 3) {
-                document.getElementById('loginForm').style.display = 'none';
-                document.getElementById('profileCard').style.display = 'flex';
-                document.getElementById('mcNickname').innerText = nick;
-                
-                var img = document.getElementById('mcSkinBody');
-                img.src = 'https://mc-heads.net/body/' + nick + '/150';
-                img.onerror = function() { this.src = 'https://mc-heads.net/body/Steve/150'; };
-                
-                try { localStorage.setItem('mc_nick', nick); } catch(e) {}
-                showToast("Модник");
-            } else {
-                alert("Ник должен быть от 3 символов!");
+            try {
+                const savedTheme = localStorage.getItem('mc_theme');
+                if (savedTheme) {
+                    applyTheme(savedTheme);
+                    currentThemeIndex = themes.indexOf(savedTheme);
+                    if (currentThemeIndex === -1) currentThemeIndex = 0;
+                }
+            } catch(e) {}
+
+            document.getElementById('themeBtn').onclick = function() {
+                appContainer.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
+                appContainer.style.opacity = '0.3';
+                appContainer.style.transform = 'scale(0.98)';
+
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+
+                setTimeout(() => {
+                    currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+                    const newTheme = themes[currentThemeIndex];
+                    applyTheme(newTheme);
+                    try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
+
+                    appContainer.style.opacity = '1';
+                    appContainer.style.transform = 'scale(1)';
+                }, 150);
+            };
+
+            // --- ЛОГИКА ПРОФИЛЯ ---
+            const loginForm = document.getElementById('loginForm');
+            const profileCard = document.getElementById('profileCard');
+            const mcNickInput = document.getElementById('mcNickInput');
+            const mcNickname = document.getElementById('mcNickname');
+            const mcSkinBody = document.getElementById('mcSkinBody');
+
+            function loadSkin(nick) {
+                mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
+                mcSkinBody.onerror = function() {
+                    this.src = `https://mc-heads.net/body/Steve/150`;
+                };
             }
-        }
 
-        function resetSkin() {
-            document.getElementById('loginForm').style.display = 'block';
-            document.getElementById('profileCard').style.display = 'none';
-            document.getElementById('mcNickInput').value = '';
-            try { localStorage.removeItem('mc_nick'); } catch(e) {}
-        }
-
-        function goToForum() {
-            showToast("Путешественник");
-            setTimeout(function() {
-                if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
-                else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
-            }, 1000);
-        }
-
-        function showAchievements() {
-            document.getElementById('achModal').classList.add('active');
-        }
-
-        function closeAchievements() {
-            document.getElementById('achModal').classList.remove('active');
-        }
-
-        var toastTimeout;
-        function showToast(title) {
-            var t = document.getElementById('achievementToast');
-            document.getElementById('toastDesc').innerText = title;
-            t.classList.add('show');
-            if (tg && tg.HapticFeedback) {
-                try { tg.HapticFeedback.notificationOccurred('success'); } catch(e) {}
+            function checkProfile() {
+                try {
+                    const savedNick = localStorage.getItem('mc_nickname');
+                    if (savedNick) {
+                        loginForm.style.display = 'none';
+                        profileCard.style.display = 'flex';
+                        mcNickname.innerText = savedNick;
+                        loadSkin(savedNick);
+                    } else {
+                        loginForm.style.display = 'flex';
+                        profileCard.style.display = 'none';
+                    }
+                } catch(e) { }
             }
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(function() { t.classList.remove('show'); }, 3000);
-        }
 
-        // Восстановление при загрузке (безопасно)
-        try {
-            var savedTheme = localStorage.getItem('mc_theme');
-            if (savedTheme) {
-                themeIndex = parseInt(savedTheme);
-                if (themeIndex === 1) document.body.setAttribute('data-theme', 'light');
-                if (themeIndex === 2) document.body.setAttribute('data-theme', 'dark');
-            }
-            var savedNick = localStorage.getItem('mc_nick');
-            if (savedNick) {
-                document.getElementById('mcNickInput').value = savedNick;
-                // Вызываем функцию напрямую
-                document.getElementById('loginForm').style.display = 'none';
-                document.getElementById('profileCard').style.display = 'flex';
-                document.getElementById('mcNickname').innerText = savedNick;
-                document.getElementById('mcSkinBody').src = 'https://mc-heads.net/body/' + savedNick + '/150';
-            }
-        } catch(e) {}
+            document.getElementById('saveBtn').onclick = function() {
+                const nick = mcNickInput.value.trim();
+                if (nick.length >= 3) {
+                    try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
+                    checkProfile();
+                } else {
+                    alert("Ник должен быть от 3 символов!");
+                }
+            };
 
-        // СНЕГ
-        setInterval(function() {
-            var isRare = Math.random() < 0.001;
-            if (isRare) {
-                var rare = document.createElement('img');
-                rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                rare.style.position = 'fixed'; rare.style.top = '-50px'; rare.style.left = Math.random() * 100 + 'vw';
-                rare.style.width = '40px'; rare.style.zIndex = '3'; rare.style.animation = 'fall 5s linear forwards';
-                document.body.appendChild(rare);
-                setTimeout(function() { rare.remove(); }, 5000);
-                return;
+            document.getElementById('changeBtn').onclick = function() {
+                try { localStorage.removeItem('mc_nickname'); } catch(e) {}
+                mcNickInput.value = '';
+                checkProfile();
+            };
+
+            checkProfile();
+
+            // --- КНОПКА ФОРУМА ---
+            document.getElementById('forumBtn').onclick = function() {
+                const ach = document.getElementById('achievement');
+                ach.classList.add('show');
+                setTimeout(() => {
+                    ach.classList.remove('show');
+                    if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
+                    else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
+                }, 1500);
+            };
+
+            // --- СНЕГ ---
+            function createSnow() {
+                const isRare = Math.random() < 0.001;
+                if (isRare) {
+                    const rare = document.createElement('img');
+                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
+                    rare.style.position = 'fixed'; rare.style.top = '-50px';
+                    rare.style.left = Math.random() * 100 + 'vw';
+                    rare.style.width = '40px'; rare.style.zIndex = '3';
+                    rare.style.animation = 'fall 5s linear forwards';
+                    document.body.appendChild(rare);
+                    setTimeout(() => rare.remove(), 5000);
+                    return;
+                }
+                const snow = document.createElement('div');
+                snow.className = 'snowflake';
+                snow.innerText = ['❅', '❆', '❄', '✻'][Math.floor(Math.random() * 4)];
+                snow.style.left = Math.random() * 100 + 'vw';
+                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
+                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
+                snow.style.opacity = Math.random() * 0.5 + 0.4;
+                document.body.appendChild(snow);
+                setTimeout(() => snow.remove(), 7000);
             }
-            var snow = document.createElement('div');
-            snow.className = 'snowflake';
-            var flakes = ['❅', '❆', '❄', '✻'];
-            snow.innerText = flakes[Math.floor(Math.random() * flakes.length)];
-            snow.style.left = Math.random() * 100 + 'vw';
-            snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
-            snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
-            snow.style.opacity = Math.random() * 0.5 + 0.4;
-            document.body.appendChild(snow);
-            setTimeout(function() { snow.remove(); }, 7000);
-        }, 150);
+            setInterval(createSnow, 150);
+        });
     </script>
 </body>
 </html>
