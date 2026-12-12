@@ -265,8 +265,8 @@ h1 {
 .history-chip {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    padding: 5px 5px 5px 10px;
+    gap: 6px;
+    padding: 4px;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--glass);
@@ -277,6 +277,14 @@ h1 {
     cursor: pointer;
 }
 .history-chip:active { background: var(--border); }
+.history-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--input);
+    image-rendering: pixelated;
+    flex: 0 0 auto;
+}
 .history-open {
     border: 0;
     background: transparent;
@@ -460,7 +468,11 @@ h1 {
 
 .version-marker {
     position: fixed; bottom: 10px; right: 15px;
+    padding: 6px 8px;
+    border: 0;
+    background: transparent;
     color: var(--primary); font-size: 11px; font-weight: 900; z-index: 20;
+    font-family: inherit; cursor: pointer;
     text-shadow: 0 0 5px var(--primary);
 }
 [data-theme="light"] .version-marker { text-shadow: none; }
@@ -589,6 +601,18 @@ body.sheet-open { overflow: hidden; }
 .passport-loading { padding: 24px 0; text-align: center; font-size: 12px; font-weight: 700; opacity: 0.7; }
 
 .passport-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.passport-actions .wide { grid-column: 1 / -1; }
+
+.whats-new-list {
+    margin: 16px 0 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+.whats-new-list li::marker { color: var(--primary); }
+.whats-new .main-btn { width: 100%; margin-top: 18px; }
 .passport-actions .small-btn[hidden] { display: none; }
 
 @media(max-height: 700px) { body { align-items: flex-start; padding-top: 60px; } }
@@ -675,13 +699,24 @@ body.sheet-open { overflow: hidden; }
             <div class="passport-actions">
                 <button class="small-btn" id="passportCopyUuid" type="button">📋 UUID</button>
                 <button class="small-btn" id="passportCapeBtn" type="button" hidden>🧣 Плащ в 3D</button>
+                <button class="small-btn wide" id="passportShare" type="button">📤 Поделиться паспортом</button>
             </div>
             <p class="passport-note" id="passportNote"></p>
         </div>
     </div>
 
+    <div class="sheet-backdrop" id="whatsNewOverlay" hidden>
+        <div class="passport-sheet whats-new" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
+            <button class="sheet-close" id="whatsNewClose" type="button" aria-label="Закрыть">✕</button>
+            <h2 class="passport-title" id="whatsNewTitle">Что нового</h2>
+            <div class="passport-sub">Версия 7.1</div>
+            <ul class="whats-new-list" id="whatsNewList"></ul>
+            <button class="main-btn" id="whatsNewOk" type="button">Понятно</button>
+        </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite">Уведомление</div>
-    <div class="version-marker">v7.0</div>
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 7.1">v7.1</button>
     <script>
 (() => {
     'use strict';
@@ -706,6 +741,18 @@ body.sheet-open { overflow: hidden; }
         cape: '🦋 Сменить на элитры',
         elytra: '🚫 Снять плащ'
     };
+
+    const APP_VERSION = '7.1';
+    const SEEN_KEY = 'mc_seen_version';
+    const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
+    const CHANGELOG = [
+        'Поделись скином ссылкой: друг откроет сразу твоего игрока.',
+        'Паспорт игрока можно отправить картинкой.',
+        'Ник и история теперь сохраняются в облаке Telegram.',
+        'В истории игроков видна голова игрока.',
+        'Кнопка «Назад» в Telegram закрывает паспорт и это окно.',
+        'Номер версии внизу снова открывает этот список.'
+    ];
 
     const $ = (id) => document.getElementById(id);
 
@@ -738,10 +785,69 @@ body.sheet-open { overflow: hidden; }
 
     function writeStorage(key, value) {
         try { localStorage.setItem(key, value); } catch (e) { /* режим приватного окна */ }
+        if (CLOUD_KEYS.indexOf(key) !== -1) cloudSet(key, value);
     }
 
     function removeStorage(key) {
         try { localStorage.removeItem(key); } catch (e) { /* игнорируем */ }
+        if (CLOUD_KEYS.indexOf(key) !== -1) cloudRemove(key);
+    }
+
+    /* ---------- ОБЛАКО TELEGRAM ---------- */
+
+    // Облако Telegram работает только внутри Telegram. В браузере всё живёт в localStorage.
+    function cloudGet(key, done) {
+        try {
+            if (!inTelegram || !tg || !tg.CloudStorage) { done(null); return; }
+            tg.CloudStorage.getItem(key, (err, value) => {
+                done(!err && typeof value === 'string' && value ? value : null);
+            });
+        } catch (e) { done(null); }
+    }
+
+    function cloudSet(key, value) {
+        try {
+            if (!inTelegram || !tg || !tg.CloudStorage) return;
+            tg.CloudStorage.setItem(key, String(value), () => {});
+        } catch (e) { /* нет облака */ }
+    }
+
+    function cloudRemove(key) {
+        try {
+            if (!inTelegram || !tg || !tg.CloudStorage) return;
+            tg.CloudStorage.removeItem(key, () => {});
+        } catch (e) { /* нет облака */ }
+    }
+
+    function restoreCloud(linkNick) {
+        if (!inTelegram || !tg || !tg.CloudStorage) return;
+
+        cloudGet(NICK_KEY, (nick) => {
+            if (linkNick || readStorage(NICK_KEY)) return;
+            if (!nick || !validNick(nick)) return;
+            writeStorage(NICK_KEY, nick);
+            ui.nickInput.value = nick;
+            showProfile(nick);
+        });
+
+        cloudGet(HISTORY_KEY, (raw) => {
+            if (!raw) return;
+            let cloud = [];
+            try { cloud = JSON.parse(raw); } catch (e) { return; }
+            if (!Array.isArray(cloud)) return;
+
+            const merged = [];
+            const seen = new Set();
+            getHistory().concat(cloud).forEach((nick) => {
+                if (typeof nick !== 'string' || !validNick(nick)) return;
+                const key = nick.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                merged.push(nick);
+            });
+            saveHistory(merged);
+            renderHistory();
+        });
     }
 
     function haptic(style = 'light') {
@@ -860,7 +966,23 @@ body.sheet-open { overflow: hidden; }
                 mb.setText('🎮 ЗАГРУЗИТЬ МОЙ СКИН');
                 mb.onClick(() => { saveNick(); });
             }
+            if (tg.BackButton) tg.BackButton.onClick(handleBack);
         } catch (e) { /* старая версия Telegram */ }
+    }
+
+    function updateBackButton() {
+        if (!inTelegram || !tg || !tg.BackButton) return;
+        try {
+            const open = (ui.passportOverlay && !ui.passportOverlay.hidden) ||
+                (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden);
+            if (open) tg.BackButton.show();
+            else tg.BackButton.hide();
+        } catch (e) { /* старый клиент */ }
+    }
+
+    function handleBack() {
+        if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) closeWhatsNew();
+        else closePassport();
     }
 
     function updateMainButton() {
@@ -1147,6 +1269,15 @@ body.sheet-open { overflow: hidden; }
             const chip = document.createElement('span');
             chip.className = 'history-chip';
 
+            const avatar = document.createElement('img');
+            avatar.className = 'history-avatar';
+            avatar.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(nick) + '/48';
+            avatar.alt = '';
+            avatar.width = 24;
+            avatar.height = 24;
+            avatar.loading = 'lazy';
+            avatar.addEventListener('error', () => avatar.remove());
+
             const open = document.createElement('button');
             open.type = 'button';
             open.className = 'history-open';
@@ -1164,6 +1295,7 @@ body.sheet-open { overflow: hidden; }
             remove.setAttribute('aria-label', 'Удалить ' + nick + ' из истории');
             remove.addEventListener('click', () => removeFromHistory(nick));
 
+            chip.appendChild(avatar);
             chip.appendChild(open);
             chip.appendChild(remove);
             ui.historyList.appendChild(chip);
@@ -1271,10 +1403,35 @@ body.sheet-open { overflow: hidden; }
         }
     }
 
+    // Ссылка с ником: друг откроет сразу этого игрока.
+    function shareLink(nick) {
+        try {
+            const url = new URL(window.location.href.split('#')[0]);
+            url.search = '';
+            url.searchParams.set('nick', nick);
+            return url.toString();
+        } catch (e) {
+            return window.location.href;
+        }
+    }
+
+    function readLinkNick() {
+        let raw = '';
+        try {
+            const params = new URLSearchParams(window.location.search);
+            raw = params.get('nick') || params.get('startapp') || '';
+        } catch (e) { raw = ''; }
+        if (!raw && tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === 'string') {
+            raw = tg.initDataUnsafe.start_param;
+        }
+        const nick = String(raw).trim().replace(/^@/, '');
+        return validNick(nick) ? nick : '';
+    }
+
     async function shareProfile() {
         const nick = ui.nickname.textContent;
         const text = 'Мой скин Minecraft: ' + nick;
-        const url = window.location.href.split('#')[0];
+        const url = shareLink(nick);
 
         try {
             if (navigator.share) {
@@ -1570,6 +1727,7 @@ body.sheet-open { overflow: hidden; }
         ui.passportOverlay.hidden = false;
         document.body.classList.add('sheet-open');
         ui.passportClose.focus();
+        updateBackButton();
         loadPassport(nick);
     }
 
@@ -1577,6 +1735,7 @@ body.sheet-open { overflow: hidden; }
         if (ui.passportOverlay.hidden) return;
         ui.passportOverlay.hidden = true;
         document.body.classList.remove('sheet-open');
+        updateBackButton();
         if (passportTrigger && passportTrigger.focus) passportTrigger.focus();
     }
 
@@ -1637,6 +1796,261 @@ body.sheet-open { overflow: hidden; }
         notify('🧣 Настоящий плащ в 3D');
     }
 
+    /* ---------- ПАСПОРТ КАРТИНКОЙ ---------- */
+
+    function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x, y, w, h, r);
+            return;
+        }
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    // crossOrigin="anonymous" не даёт испортить canvas, если сервер не отдал CORS.
+    // Таймаут нужен, чтобы медленная сеть не вешала кнопку навсегда.
+    function loadImageSafe(src, timeout = 4000) {
+        return new Promise((resolve) => {
+            if (!src) { resolve(null); return; }
+            let done = false;
+            const finish = (value) => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                resolve(value);
+            };
+            const timer = setTimeout(() => finish(null), timeout);
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => finish(img);
+            img.onerror = () => finish(null);
+            img.src = src;
+        });
+    }
+
+    function drawPassportCard(data, avatar) {
+        const W = 360;
+        const H = 520;
+        const canvas = document.createElement('canvas');
+        canvas.width = W * 2;
+        canvas.height = H * 2;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.scale(2, 2);
+
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#0b1220');
+        bg.addColorStop(0.55, '#12233d');
+        bg.addColorStop(1, '#0a1a2a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const glow = ctx.createRadialGradient(300, 40, 10, 300, 40, 260);
+        glow.addColorStop(0, 'rgba(0, 229, 255, 0.35)');
+        glow.addColorStop(1, 'rgba(0, 229, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, 8, 8, W - 16, H - 16, 22);
+        ctx.stroke();
+
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = '700 10px Montserrat, sans-serif';
+        ctx.fillText('MINECRAFT HUB', 24, 42);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 20px Montserrat, sans-serif';
+        ctx.fillText('ПАСПОРТ ИГРОКА', 24, 70);
+
+        roundRect(ctx, 24, 94, 88, 88, 16);
+        ctx.save();
+        ctx.clip();
+        if (avatar) {
+            ctx.drawImage(avatar, 24, 94, 88, 88);
+        } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.fillRect(24, 94, 88, 88);
+        }
+        ctx.restore();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 22px Montserrat, sans-serif';
+        ctx.fillText(data.name || passportNick || 'Игрок', 128, 126);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.font = '700 10px Montserrat, sans-serif';
+        ctx.fillText('ПРОФИЛЬ MOJANG', 128, 146);
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = '700 11px Montserrat, sans-serif';
+        ctx.fillText(data.slim ? 'ТОНКАЯ МОДЕЛЬ (SLIM)' : 'КЛАССИЧЕСКАЯ МОДЕЛЬ', 128, 166);
+
+        const rows = [
+            ['UUID', data.uuid || '—', true],
+            ['Модель', data.slim ? 'Тонкая (slim)' : 'Классическая', false],
+            ['Скин', data.defaultSkin ? 'Стандартный' : 'Свой скин', false],
+            ['Плащ', data.capeUrl ? 'Есть' : 'Нет', false]
+        ];
+
+        let y = 218;
+        rows.forEach((row) => {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.font = '700 9px Montserrat, sans-serif';
+            ctx.fillText(row[0].toUpperCase(), 24, y);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = row[2] ? '700 10px ui-monospace, Menlo, monospace' : '700 12px Montserrat, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(String(row[1]), W - 24, y);
+            ctx.textAlign = 'left';
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(24, y + 13);
+            ctx.lineTo(W - 24, y + 13);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            y += 42;
+        });
+
+        const names = (data.history || [])
+            .map((item) => (typeof item === 'string' ? item : item && (item.name || item.username)))
+            .filter(Boolean)
+            .slice(0, 4);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.font = '700 9px Montserrat, sans-serif';
+        ctx.fillText('ИСТОРИЯ НИКОВ', 24, y + 4);
+
+        if (names.length > 1) {
+            ctx.font = '700 11px Montserrat, sans-serif';
+            let x = 24;
+            let lineY = y + 30;
+            names.forEach((name) => {
+                const width = ctx.measureText(name).width + 20;
+                if (x + width > W - 24) { x = 24; lineY += 30; }
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                roundRect(ctx, x, lineY - 14, width, 24, 8);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+                ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(name, x + 10, lineY + 2);
+                x += width + 8;
+            });
+        } else {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.font = '700 11px Montserrat, sans-serif';
+            ctx.fillText('Старые ники недоступны', 24, y + 30);
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.font = '700 9px Montserrat, sans-serif';
+        ctx.fillText('MINECRAFT HUB · v' + APP_VERSION, 24, H - 26);
+        ctx.textAlign = 'right';
+        ctx.fillText('3D-скин в Telegram', W - 24, H - 26);
+        ctx.textAlign = 'left';
+
+        return canvas;
+    }
+
+    async function sharePassportImage() {
+        if (!currentPassport) {
+            notify('⏳ Данные ещё загружаются');
+            return;
+        }
+        const data = currentPassport;
+        const avatar = await loadImageSafe(
+            'https://mc-heads.net/avatar/' + encodeURIComponent(data.uuidRaw || data.name) + '/128'
+        );
+        const canvas = drawPassportCard(data, avatar);
+        if (!canvas) {
+            notify('⚠️ Не удалось создать картинку');
+            return;
+        }
+
+        let blob = null;
+        try {
+            blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        } catch (e) {
+            blob = null;
+        }
+        if (!blob) {
+            notify('⚠️ Не удалось создать картинку');
+            return;
+        }
+
+        const safeName = String(data.name || 'player').replace(/[^a-zA-Z0-9_-]/g, '') || 'player';
+        const fileName = 'passport-' + safeName + '.png';
+        const text = 'Паспорт игрока ' + (data.name || '') + ' в Minecraft Hub';
+
+        // На компьютере системное окно «Поделиться» часто пустое, поэтому там сохраняем файл.
+        const touchDevice = navigator.maxTouchPoints > 0;
+        if (touchDevice && typeof File === 'function' && navigator.canShare) {
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+                // Некоторые клиенты не закрывают системное окно «Поделиться».
+                // Поэтому ждём не дольше 8 секунд и потом просто сохраняем файл.
+                const result = await Promise.race([
+                    navigator.share({ files: [file], title: 'Паспорт ' + safeName, text: text })
+                        .then(() => 'ok')
+                        .catch((e) => (e && e.name === 'AbortError' ? 'abort' : 'fail')),
+                    new Promise((resolve) => setTimeout(() => resolve('timeout'), 8000))
+                ]);
+                if (result === 'ok') {
+                    haptic('medium');
+                    return;
+                }
+                if (result === 'abort') return;
+            }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        notify('💾 Картинка сохранена');
+        haptic('medium');
+    }
+
+    /* ---------- ЧТО НОВОГО ---------- */
+
+    function openWhatsNew() {
+        if (!ui.whatsNewOverlay) return;
+        ui.whatsNewList.textContent = '';
+        CHANGELOG.forEach((text) => {
+            const item = document.createElement('li');
+            item.textContent = text;
+            ui.whatsNewList.appendChild(item);
+        });
+        ui.whatsNewOverlay.hidden = false;
+        document.body.classList.add('sheet-open');
+        updateBackButton();
+        ui.whatsNewClose.focus();
+    }
+
+    function closeWhatsNew() {
+        if (!ui.whatsNewOverlay || ui.whatsNewOverlay.hidden) return;
+        ui.whatsNewOverlay.hidden = true;
+        document.body.classList.remove('sheet-open');
+        writeStorage(SEEN_KEY, APP_VERSION);
+        updateBackButton();
+    }
+
+    function maybeShowWhatsNew() {
+        if (readStorage(SEEN_KEY) === APP_VERSION) return;
+        setTimeout(openWhatsNew, 700);
+    }
+
     /* ---------- СТАРТ ---------- */
 
     function cacheElements() {
@@ -1670,6 +2084,12 @@ body.sheet-open { overflow: hidden; }
         ui.passportNote = $('passportNote');
         ui.passportCopyUuid = $('passportCopyUuid');
         ui.passportCapeBtn = $('passportCapeBtn');
+        ui.passportShare = $('passportShare');
+        ui.whatsNewOverlay = $('whatsNewOverlay');
+        ui.whatsNewList = $('whatsNewList');
+        ui.whatsNewClose = $('whatsNewClose');
+        ui.whatsNewOk = $('whatsNewOk');
+        ui.versionBtn = $('versionBtn');
     }
 
     function bindEvents() {
@@ -1687,11 +2107,20 @@ body.sheet-open { overflow: hidden; }
         ui.passportClose.addEventListener('click', closePassport);
         ui.passportCopyUuid.addEventListener('click', copyPassportUuid);
         ui.passportCapeBtn.addEventListener('click', usePassportCape);
+        ui.passportShare.addEventListener('click', sharePassportImage);
         ui.passportOverlay.addEventListener('click', (e) => {
             if (e.target === ui.passportOverlay) closePassport();
         });
+        ui.whatsNewClose.addEventListener('click', closeWhatsNew);
+        ui.whatsNewOk.addEventListener('click', closeWhatsNew);
+        ui.whatsNewOverlay.addEventListener('click', (e) => {
+            if (e.target === ui.whatsNewOverlay) closeWhatsNew();
+        });
+        ui.versionBtn.addEventListener('click', openWhatsNew);
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closePassport();
+            if (e.key !== 'Escape') return;
+            if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) closeWhatsNew();
+            else closePassport();
         });
 
         window.addEventListener('resize', resizeViewer);
@@ -1713,9 +2142,20 @@ body.sheet-open { overflow: hidden; }
         updateGearLabel();
         bindEvents();
         renderHistory();
-        checkProfile();
+
+        const linkNick = readLinkNick();
+        if (linkNick) {
+            ui.nickInput.value = linkNick;
+            addToHistory(linkNick);
+            showProfile(linkNick);
+        } else {
+            checkProfile();
+        }
+
+        restoreCloud(linkNick);
         createSnow();
         startEasterEgg();
+        maybeShowWhatsNew();
     }
 
     if (document.readyState === 'loading') {
