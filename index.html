@@ -1,342 +1,856 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Minecraft Hub</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <style>
-        /* --- СТАНДАРТНАЯ ТЕМА --- */
-        :root {
-            --primary: #00e5ff;
-            --glass: rgba(20, 25, 30, 0.65);
-            --glass-border: rgba(255, 255, 255, 0.15);
-            --gold: #ffd700;
-            --text-color: #ffffff;
-            --bg-gradient: linear-gradient(-45deg, #0f0c29, #302b63, #24243e, #141E30);
-            --input-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.4), rgba(0, 229, 255, 0.1));
-            --btn-glass-border: rgba(0, 229, 255, 0.5);
-            --snow-color: #ffffff;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-        /* --- СВЕТЛАЯ ТЕМА --- */
-        [data-theme="light"] {
-            --primary: #007bb5;
-            --glass: rgba(255, 255, 255, 0.75);
-            --glass-border: rgba(0, 0, 0, 0.1);
-            --gold: #d4af37;
-            --text-color: #222222;
-            --bg-gradient: linear-gradient(-45deg, #e0eafc, #cfdef3);
-            --input-bg: rgba(0, 0, 0, 0.05);
-            --btn-glass-bg: linear-gradient(135deg, rgba(33, 150, 243, 0.2), rgba(0, 229, 255, 0.05));
-            --btn-glass-border: rgba(33, 150, 243, 0.5);
-            --snow-color: #888888;
-        }
+<title>Minecraft Hub v12.0</title>
 
-        /* --- ТЕМНАЯ ТЕМА --- */
-        [data-theme="dark"] {
-            --primary: #00e5ff;
-            --glass: rgba(0, 0, 0, 0.85);
-            --glass-border: rgba(255, 255, 255, 0.2);
-            --gold: #ffd700;
-            --text-color: #ffffff;
-            --bg-gradient: linear-gradient(-45deg, #000000, #111111, #0a0a0a);
-            --input-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-bg: rgba(255, 255, 255, 0.1);
-            --btn-glass-border: rgba(255, 255, 255, 0.3);
-            --snow-color: #ffffff;
-        }
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-        body {
-            margin: 0; padding: 0; height: 100vh; overflow: hidden;
-            font-family: 'Montserrat', sans-serif; color: var(--text-color);
-            display: flex; align-items: center; justify-content: center;
-            background: var(--bg-gradient);
-            background-size: 400% 400%; animation: gradientBG 15s ease infinite;
-            user-select: none; 
-            transition: color 0.5s ease;
-        }
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
 
-        @keyframes gradientBG {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
+<style>
+:root {
+    --primary:#00e5ff;
+    --glass:rgba(20,25,30,.72);
+    --glass-border:rgba(255,255,255,.15);
+    --text:#fff;
+    --input:rgba(255,255,255,.1);
+    --gold:#ffd700;
+    --bg:linear-gradient(-45deg,#0f0c29,#302b63,#24243e,#141e30);
+}
 
-        .app-container, .input-group input, .input-group button, .btn-glass, .profile-section, h1, .theme-btn {
-            transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-        }
+[data-theme="light"] {
+    --primary:#007bb5;
+    --glass:rgba(255,255,255,.85);
+    --glass-border:rgba(0,0,0,.12);
+    --text:#222;
+    --input:rgba(0,0,0,.05);
+    --gold:#b8860b;
+    --bg:linear-gradient(-45deg,#e0eafc,#cfdef3);
+}
 
-        .app-container {
-            background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border); padding: 25px 20px; width: 85%; max-width: 320px;
-            border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
-        }
+[data-theme="dark"] {
+    --primary:#00e5ff;
+    --glass:rgba(0,0,0,.88);
+    --glass-border:rgba(255,255,255,.2);
+    --text:#fff;
+    --input:rgba(255,255,255,.1);
+    --gold:#ffd700;
+    --bg:linear-gradient(-45deg,#000,#111,#080808);
+}
 
-        /* --- КНОПКА СМЕНЫ ТЕМЫ --- */
-        .theme-btn {
-            position: absolute; top: 15px; left: 15px;
-            background: var(--input-bg); border: 1px solid var(--glass-border);
-            color: var(--text-color); font-size: 16px; cursor: pointer;
-            border-radius: 50%; width: 35px; height: 35px;
-            display: flex; align-items: center; justify-content: center;
-            z-index: 20;
-        }
-        .theme-btn:active { transform: scale(0.9); }
+* {
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
 
-        h1 {
-            font-family: 'Press Start 2P', monospace; font-size: 18px; color: var(--text-color);
-            text-shadow: 0 0 10px var(--primary), 0 0 20px var(--primary);
-            margin: 0 0 20px 0; text-align: center;
-        }
+body {
+    margin:0;
+    min-height:100vh;
+    min-height:100dvh;
+    overflow-x:hidden;
+    font-family:Montserrat,sans-serif;
+    color:var(--text);
+    background:var(--bg);
+    background-size:400% 400%;
+    animation:gradient 15s ease infinite;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:100px 15px 40px;
+    transition:color .4s;
+}
 
-        .profile-section {
-            width: 100%; background: var(--input-bg); border: 1px solid var(--glass-border);
-            border-radius: 12px; padding: 10px; margin-bottom: 20px; box-sizing: border-box;
-        }
+@keyframes gradient {
+    0% {background-position:0 50%}
+    50% {background-position:100% 50%}
+    100% {background-position:0 50%}
+}
 
-        .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group input {
-            background: var(--glass); border: 1px solid var(--primary);
-            color: var(--text-color); padding: 10px; border-radius: 8px; text-align: center; outline: none;
-        }
-        .input-group button {
-            background: var(--primary); color: #000; border: none; padding: 10px;
-            border-radius: 8px; font-weight: 900; cursor: pointer; text-transform: uppercase;
-        }
+.app-container {
+    width:100%;
+    max-width:360px;
+    padding:28px 22px;
+    background:var(--glass);
+    border:1px solid var(--glass-border);
+    backdrop-filter:blur(22px);
+    border-radius:25px;
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+    position:relative;
+    z-index:10;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    animation:appear .7s ease both;
+}
 
-        .profile-card { display: none; align-items: center; justify-content: center; flex-direction: column; gap: 5px; position: relative; width: 100%; }
-        
-        .skin-body {
-            width: 120px; height: 180px; object-fit: contain;
-            image-rendering: pixelated;
-            filter: drop-shadow(0 0 15px var(--primary));
-            margin: 10px 0;
-        }
+@keyframes appear {
+    from {
+        opacity:0;
+        transform:translateY(25px) scale(.95);
+    }
+    to {
+        opacity:1;
+        transform:translateY(0) scale(1);
+    }
+}
 
-        .profile-info { text-align: center; width: 100%; }
-        .profile-info h3 { margin: 0; font-size: 16px; color: var(--primary); text-shadow: 0 0 5px var(--primary); }
-        
-        .change-btn {
-            position: absolute; top: 0; right: 0; background: transparent; border: none;
-            color: var(--text-color); opacity: 0.6; font-size: 10px; cursor: pointer; text-decoration: underline; z-index: 20;
-        }
+.theme-btn {
+    position:absolute;
+    top:15px;
+    left:15px;
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    border:1px solid var(--glass-border);
+    background:var(--input);
+    color:var(--text);
+    font-size:18px;
+    cursor:pointer;
+}
 
-        .btn-glass {
-            background: var(--btn-glass-bg);
-            color: var(--text-color); border: 1px solid var(--btn-glass-border);
-            padding: 14px; font-size: 14px; font-weight: 900; width: 100%;
-            cursor: pointer; text-transform: uppercase; border-radius: 12px;
-            box-sizing: border-box;
-        }
-        .btn-glass:active { transform: scale(0.96); }
+.theme-btn:active {
+    transform:scale(.85) rotate(25deg);
+}
 
-        .garland { position: absolute; top: 0; left: 0; width: 100%; height: 100px; z-index: 5; pointer-events: none; }
-        .wire { width: 100%; height: 100%; position: absolute; }
-        .bulb { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); animation: pulse 1.5s infinite alternate; }
-        .bulb:nth-child(1) { left: 10%; top: 30px; background: #ff0055; }
-        .bulb:nth-child(2) { left: 20%; top: 45px; background: #00ff55; }
-        .bulb:nth-child(3) { left: 30%; top: 56px; background: #0055ff; }
-        .bulb:nth-child(4) { left: 40%; top: 63px; background: #ffdd00; }
-        .bulb:nth-child(5) { left: 50%; top: 65px; background: #ff00ff; }
-        .bulb:nth-child(6) { left: 60%; top: 63px; background: #00ffff; }
-        .bulb:nth-child(7) { left: 70%; top: 56px; background: #ff8800; }
-        .bulb:nth-child(8) { left: 80%; top: 45px; background: #ff0055; }
-        .bulb:nth-child(9) { left: 90%; top: 30px; background: #00ff55; }
-        @keyframes pulse { 0% { opacity: 0.3; } 100% { opacity: 1; } }
+h1 {
+    font-family:'Press Start 2P',monospace;
+    font-size:clamp(13px,4vw,18px);
+    line-height:1.8;
+    text-align:center;
+    margin:20px 0 25px;
+    text-shadow:0 0 12px var(--primary);
+}
 
-        .achievement { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: #1a1a1a; border: 2px solid #555; padding: 15px; border-radius: 5px; display: flex; align-items: center; gap: 15px; z-index: 3000; transition: top 0.5s; width: 80%; max-width: 300px; }
-        .achievement.show { top: 20px; }
-        .ach-text h4 { margin: 0; color: #ffff55; font-size: 14px; }
-        .ach-text p { margin: 2px 0 0; color: #fff; font-size: 12px; }
+.profile-section {
+    width:100%;
+    padding:15px;
+    background:var(--input);
+    border:1px solid var(--glass-border);
+    border-radius:17px;
+    margin-bottom:17px;
+}
 
-        .snowflake { position: fixed; top: -20px; color: var(--snow-color); pointer-events: none; z-index: 1; animation: fall linear forwards; transition: color 0.5s ease; }
-        @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
-        
-        .version-marker { position: absolute; bottom: 5px; right: 15px; font-size: 10px; color: var(--primary); z-index: 9999; font-weight: bold; }
-    </style>
+.input-group {
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+}
+
+.input-group input {
+    width:100%;
+    padding:13px;
+    border-radius:10px;
+    border:1px solid var(--primary);
+    background:var(--glass);
+    color:var(--text);
+    text-align:center;
+    outline:none;
+    font-family:inherit;
+    font-size:14px;
+}
+
+.input-group input:focus {
+    box-shadow:0 0 12px rgba(0,229,255,.3);
+}
+
+button {
+    font-family:inherit;
+}
+
+.main-btn {
+    border:none;
+    padding:13px;
+    border-radius:10px;
+    background:var(--primary);
+    color:#000;
+    font-weight:900;
+    text-transform:uppercase;
+    cursor:pointer;
+}
+
+.main-btn:active {
+    transform:scale(.96);
+}
+
+.profile-card {
+    display:none;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    position:relative;
+}
+
+.skin-body {
+    width:135px;
+    height:180px;
+    object-fit:contain;
+    image-rendering:pixelated;
+    filter:drop-shadow(0 0 15px var(--primary));
+    margin:12px 0;
+    transition:.3s;
+}
+
+.skin-body:hover {
+    transform:scale(1.06);
+}
+
+.profile-info {
+    text-align:center;
+}
+
+.profile-info h3 {
+    color:var(--primary);
+    margin:0;
+    font-size:17px;
+}
+
+.profile-status {
+    color:#42e68a;
+    font-size:11px;
+    margin-top:6px;
+}
+
+.profile-actions {
+    display:flex;
+    width:100%;
+    gap:8px;
+    margin-top:10px;
+}
+
+.small-btn {
+    flex:1;
+    padding:10px 5px;
+    border:1px solid var(--glass-border);
+    background:var(--input);
+    color:var(--text);
+    border-radius:9px;
+    font-weight:700;
+    font-size:11px;
+    cursor:pointer;
+}
+
+.tip-card {
+    width:100%;
+    padding:13px;
+    background:var(--input);
+    border:1px solid var(--glass-border);
+    border-radius:13px;
+    margin-bottom:17px;
+}
+
+.tip-title {
+    color:var(--gold);
+    font-size:12px;
+    font-weight:900;
+    margin-bottom:7px;
+}
+
+.tip-text {
+    font-size:11px;
+    line-height:1.6;
+}
+
+.tip-next {
+    margin-top:10px;
+    border:none;
+    background:transparent;
+    color:var(--primary);
+    font-size:11px;
+    font-weight:900;
+    cursor:pointer;
+}
+
+.btn-glass {
+    width:100%;
+    padding:15px;
+    border:1px solid var(--primary);
+    border-radius:13px;
+    background:linear-gradient(135deg,rgba(33,150,243,.35),rgba(0,229,255,.08));
+    color:var(--text);
+    font-weight:900;
+    font-size:14px;
+    cursor:pointer;
+}
+
+.btn-glass:active {
+    transform:scale(.96);
+}
+
+.garland {
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100px;
+    pointer-events:none;
+    z-index:5;
+}
+
+.wire {
+    width:100%;
+    height:100%;
+    position:absolute;
+}
+
+.bulb {
+    position:absolute;
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    animation:pulse 1.5s infinite alternate;
+}
+
+.bulb:nth-of-type(1) {left:10%;top:30px;background:#ff0055}
+.bulb:nth-of-type(2) {left:20%;top:45px;background:#00ff55}
+.bulb:nth-of-type(3) {left:30%;top:56px;background:#0055ff}
+.bulb:nth-of-type(4) {left:40%;top:63px;background:#ffdd00}
+.bulb:nth-of-type(5) {left:50%;top:65px;background:#ff00ff}
+.bulb:nth-of-type(6) {left:60%;top:63px;background:#00ffff}
+.bulb:nth-of-type(7) {left:70%;top:56px;background:#ff8800}
+.bulb:nth-of-type(8) {left:80%;top:45px;background:#ff0055}
+.bulb:nth-of-type(9) {left:90%;top:30px;background:#00ff55}
+
+@keyframes pulse {
+    from {opacity:.3}
+    to {opacity:1;box-shadow:0 0 15px currentColor}
+}
+
+.toast {
+    position:fixed;
+    left:50%;
+    bottom:-100px;
+    transform:translateX(-50%);
+    width:calc(100% - 35px);
+    max-width:340px;
+    padding:15px;
+    background:#171717;
+    border:1px solid var(--primary);
+    border-radius:13px;
+    color:white;
+    font-size:12px;
+    font-weight:700;
+    text-align:center;
+    z-index:3000;
+    transition:bottom .4s;
+}
+
+.toast.show {
+    bottom:25px;
+}
+
+.snowflake {
+    position:fixed;
+    top:-20px;
+    color:white;
+    pointer-events:none;
+    z-index:1;
+    animation:fall linear forwards;
+}
+
+@keyframes fall {
+    to {
+        transform:translateY(110vh) rotate(360deg);
+        opacity:0;
+    }
+}
+
+.version-marker {
+    position:fixed;
+    right:12px;
+    bottom:8px;
+    color:var(--primary);
+    font-size:10px;
+    font-weight:900;
+    opacity:.7;
+    z-index:20;
+}
+
+@media(max-height:650px) {
+    body {
+        align-items:flex-start;
+        padding-top:65px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after {
+        animation-duration:.01ms!important;
+        animation-iteration-count:1!important;
+        transition-duration:.01ms!important;
+    }
+}
+</style>
 </head>
 <body>
 
-    <div class="garland">
-        <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path d="M 0,0 Q 50,80 100,0" fill="none" stroke="#222" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
-        </svg>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
-        <div class="bulb"></div><div class="bulb"></div><div class="bulb"></div>
-    </div>
+<!-- ГИРЛЯНДА -->
 
-    <div class="app-container" id="appContainer">
-        <button class="theme-btn" id="themeBtn" title="Сменить тему">🌓</button>
+<div class="garland">
+    <svg class="wire" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M 0,0 Q 50,80 100,0"
+        fill="none" stroke="#222" stroke-width="1.5"/>
+    </svg>
 
-        <h1>MINECRAFT HUB</h1>
-        
-        <div class="profile-section">
-            <div class="input-group" id="loginForm">
-                <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16">
-                <button id="saveBtn">Загрузить скин</button>
-            </div>
-            
-            <div class="profile-card" id="profileCard">
-                <button class="change-btn" id="changeBtn">Сменить</button>
-                <img id="mcSkinBody" class="skin-body" src="" alt="Skin">
-                <div class="profile-info">
-                    <h3 id="mcNickname">Никнейм</h3>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+    <div class="bulb"></div>
+</div>
+
+<!-- ГЛАВНОЕ ПРИЛОЖЕНИЕ -->
+
+<main class="app-container" id="appContainer">
+
+    <button class="theme-btn" id="themeBtn"
+    aria-label="Сменить тему">🌓</button>
+
+    <h1>MINECRAFT HUB</h1>
+
+    <!-- ПРОФИЛЬ -->
+
+    <section class="profile-section">
+
+        <div class="input-group" id="loginForm">
+
+            <input
+                type="text"
+                id="mcNickInput"
+                placeholder="Введи свой ник"
+                maxlength="16"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Ник Minecraft"
+            >
+
+            <button class="main-btn" id="saveBtn">
+                Загрузить скин
+            </button>
+
+        </div>
+
+        <!-- КАРТОЧКА ИГРОКА -->
+
+        <div class="profile-card" id="profileCard">
+
+            <img
+                id="mcSkinBody"
+                class="skin-body"
+                src=""
+                alt="Minecraft Skin"
+            >
+
+            <div class="profile-info">
+
+                <h3 id="mcNickname">Никнейм</h3>
+
+                <div class="profile-status" id="skinStatus">
+                    ● Профиль загружен
                 </div>
+
             </div>
+
+            <div class="profile-actions">
+
+                <button class="small-btn" id="copyBtn">
+                    📋 Копировать
+                </button>
+
+                <button class="small-btn" id="changeBtn">
+                    ✏️ Сменить
+                </button>
+
+            </div>
+
         </div>
 
-        <button class="btn-glass" id="forumBtn">На форум</button>
-    </div>
+    </section>
 
-    <div class="achievement" id="achievement">
-        <div class="ach-icon">🏆</div>
-        <div class="ach-text">
-            <h4>Достижение получено!</h4>
-            <p>Переход на форум</p>
+    <!-- СОВЕТ ДНЯ -->
+
+    <section class="tip-card">
+
+        <div class="tip-title">
+            💡 СОВЕТ MINECRAFT
         </div>
-    </div>
 
-    <div class="version-marker">v11.2</div>
+        <div class="tip-text" id="tipText">
+            Не забывай брать с собой ведро воды при исследовании пещер!
+        </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            let tg = null;
+        <button class="tip-next" id="nextTip">
+            Следующий совет →
+        </button>
+
+    </section>
+
+    <!-- ФОРУМ -->
+
+    <button class="btn-glass" id="forumBtn">
+        🌐 На форум
+    </button>
+
+</main>
+
+<!-- УВЕДОМЛЕНИЯ -->
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+    Уведомление
+</div>
+
+<!-- ВЕРСИЯ -->
+
+<div class="version-marker">v12.0</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // TELEGRAM
+
+    let tg = null;
+
+    try {
+        if (window.Telegram?.WebApp) {
+            tg = window.Telegram.WebApp;
+            tg.ready();
+            tg.expand();
+        }
+    } catch(e) {}
+
+    // ЭЛЕМЕНТЫ
+
+    const $ = id => document.getElementById(id);
+
+    const app = $('appContainer');
+    const loginForm = $('loginForm');
+    const profileCard = $('profileCard');
+    const nickInput = $('mcNickInput');
+    const nickname = $('mcNickname');
+    const skin = $('mcSkinBody');
+    const skinStatus = $('skinStatus');
+
+    // УВЕДОМЛЕНИЯ
+
+    let toastTimer;
+
+    function notify(message) {
+        const toast = $('toast');
+
+        toast.textContent = message;
+        toast.classList.add('show');
+
+        clearTimeout(toastTimer);
+
+        toastTimer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 2400);
+
+        haptic('light');
+    }
+
+    function haptic(style = 'light') {
+        try {
+            tg?.HapticFeedback?.impactOccurred(style);
+        } catch(e) {}
+    }
+
+    // ТЕМЫ
+
+    const themes = ['standard', 'light', 'dark'];
+
+    let currentTheme = 0;
+
+    function applyTheme(theme) {
+
+        if (theme === 'standard') {
+            document.body.removeAttribute('data-theme');
+        } else {
+            document.body.dataset.theme = theme;
+        }
+
+        currentTheme = themes.indexOf(theme);
+
+        try {
+            localStorage.setItem('mc_theme', theme);
+        } catch(e) {}
+    }
+
+    try {
+        const savedTheme = localStorage.getItem('mc_theme');
+
+        if (themes.includes(savedTheme)) {
+            applyTheme(savedTheme);
+        }
+    } catch(e) {}
+
+    $('themeBtn').addEventListener('click', () => {
+
+        app.style.opacity = '.4';
+        app.style.transform = 'scale(.97)';
+
+        setTimeout(() => {
+
+            currentTheme = (currentTheme + 1) % themes.length;
+
+            applyTheme(themes[currentTheme]);
+
+            app.style.opacity = '1';
+            app.style.transform = 'scale(1)';
+
+            notify('🎨 Тема изменена!');
+
+        }, 130);
+
+    });
+
+    // ПРОФИЛЬ
+
+    function validNick(nick) {
+        return /^[a-zA-Z0-9_]{3,16}$/.test(nick);
+    }
+
+    function loadSkin(nick) {
+
+        skinStatus.textContent = '⏳ Загружаем скин...';
+
+        skin.onerror = function() {
+
+            this.onerror = null;
+
+            if (nick.toLowerCase() !== 'steve') {
+                this.src = 'https://mc-heads.net/body/Steve/150';
+                skinStatus.textContent = '⚠️ Показан стандартный скин';
+            } else {
+                skinStatus.textContent = '⚠️ Не удалось загрузить скин';
+            }
+        };
+
+        skin.onload = function() {
+            skinStatus.textContent = '● Скин загружен';
+        };
+
+        skin.src = 'https://mc-heads.net/body/' +
+            encodeURIComponent(nick) + '/150';
+    }
+
+    function showProfile(nick) {
+
+        loginForm.style.display = 'none';
+        profileCard.style.display = 'flex';
+
+        nickname.textContent = nick;
+
+        loadSkin(nick);
+    }
+
+    function checkProfile() {
+
+        try {
+            const savedNick = localStorage.getItem('mc_nickname');
+
+            if (savedNick && validNick(savedNick)) {
+                showProfile(savedNick);
+            } else {
+                loginForm.style.display = 'flex';
+                profileCard.style.display = 'none';
+            }
+
+        } catch(e) {
+            loginForm.style.display = 'flex';
+            profileCard.style.display = 'none';
+        }
+    }
+
+    function saveNick() {
+
+        const nick = nickInput.value.trim();
+
+        if (!validNick(nick)) {
+            notify('❌ Ник должен содержать 3–16 символов: латинские буквы, цифры и _');
+            return;
+        }
+
+        try {
+            localStorage.setItem('mc_nickname', nick);
+        } catch(e) {
+            notify('⚠️ Не удалось сохранить ник');
+        }
+
+        showProfile(nick);
+        notify('✅ Профиль успешно загружен!');
+
+        haptic('medium');
+    }
+
+    $('saveBtn').addEventListener('click', saveNick);
+
+    nickInput.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            saveNick();
+        }
+    });
+
+    // СМЕНА НИКА
+
+    $('changeBtn').addEventListener('click', () => {
+
+        try {
+            localStorage.removeItem('mc_nickname');
+        } catch(e) {}
+
+        nickInput.value = '';
+
+        profileCard.style.display = 'none';
+        loginForm.style.display = 'flex';
+
+        notify('✏️ Введи новый никнейм');
+
+    });
+
+    // КОПИРОВАНИЕ НИКА
+
+    $('copyBtn').addEventListener('click', async () => {
+
+        try {
+            await navigator.clipboard.writeText(nickname.textContent);
+            notify('📋 Ник скопирован!');
+        } catch(e) {
+            notify('⚠️ Не удалось скопировать ник');
+        }
+
+    });
+
+    checkProfile();
+
+    // СОВЕТЫ
+
+    const tips = [
+        'Не забывай брать с собой ведро воды при исследовании пещер!',
+        'Кровать позволяет установить точку возрождения.',
+        'Зачарование «Удача» увеличивает количество некоторых ресурсов.',
+        'Щит поможет защититься от многих атак.',
+        'Не копай прямо под собой — можно упасть в лаву!',
+        'Торговля с жителями поможет получить редкие предметы.',
+        'Зелье огнестойкости пригодится при путешествии в Незер.',
+        'Факелы помогают освещать пещеры.',
+        'Шёлковое касание позволяет добывать некоторые блоки в исходном виде.',
+        'Компас в обычном мире указывает на точку первоначального появления.'
+    ];
+
+    let tipIndex = 0;
+
+    $('nextTip').addEventListener('click', () => {
+
+        tipIndex = (tipIndex + 1) % tips.length;
+
+        $('tipText').textContent = tips[tipIndex];
+
+        haptic('light');
+
+    });
+
+    // ФОРУМ
+
+    $('forumBtn').addEventListener('click', () => {
+
+        const url = 'https://minecraft-inside.ru/forum/';
+
+        notify('🏆 Достижение получено: переход на форум!');
+
+        setTimeout(() => {
+
             try {
-                if (window.Telegram && window.Telegram.WebApp) {
-                    tg = window.Telegram.WebApp;
-                    tg.expand();
-                }
-            } catch(e) {}
-
-            // --- ПЛАВНАЯ СМЕНА ТЕМ ---
-            const themes = ['standard', 'light', 'dark'];
-            let currentThemeIndex = 0;
-            const appContainer = document.getElementById('appContainer');
-
-            function applyTheme(theme) {
-                if (theme === 'standard') {
-                    document.body.removeAttribute('data-theme');
+                if (tg) {
+                    tg.openLink(url);
                 } else {
-                    document.body.setAttribute('data-theme', theme);
+                    window.open(url, '_blank', 'noopener,noreferrer');
                 }
+            } catch(e) {
+                notify('Не удалось открыть форум');
             }
 
-            try {
-                const savedTheme = localStorage.getItem('mc_theme');
-                if (savedTheme) {
-                    applyTheme(savedTheme);
-                    currentThemeIndex = themes.indexOf(savedTheme);
-                    if (currentThemeIndex === -1) currentThemeIndex = 0;
-                }
-            } catch(e) {}
+        }, 900);
 
-            document.getElementById('themeBtn').onclick = function() {
-                appContainer.style.transition = 'opacity 0.15s ease, transform 0.15s ease';
-                appContainer.style.opacity = '0.3';
-                appContainer.style.transform = 'scale(0.98)';
+    });
 
-                if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    // СНЕГ
 
-                setTimeout(() => {
-                    currentThemeIndex = (currentThemeIndex + 1) % themes.length;
-                    const newTheme = themes[currentThemeIndex];
-                    applyTheme(newTheme);
-                    try { localStorage.setItem('mc_theme', newTheme); } catch(e) {}
+    const reducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    ).matches;
 
-                    appContainer.style.opacity = '1';
-                    appContainer.style.transform = 'scale(1)';
-                }, 150);
-            };
+    let snowTimer = null;
 
-            // --- ЛОГИКА ПРОФИЛЯ ---
-            const loginForm = document.getElementById('loginForm');
-            const profileCard = document.getElementById('profileCard');
-            const mcNickInput = document.getElementById('mcNickInput');
-            const mcNickname = document.getElementById('mcNickname');
-            const mcSkinBody = document.getElementById('mcSkinBody');
+    function createSnow() {
 
-            function loadSkin(nick) {
-                mcSkinBody.src = `https://mc-heads.net/body/${nick}/150`;
-                mcSkinBody.onerror = function() {
-                    this.src = `https://mc-heads.net/body/Steve/150`;
-                };
-            }
+        if (document.hidden || reducedMotion) return;
 
-            function checkProfile() {
-                try {
-                    const savedNick = localStorage.getItem('mc_nickname');
-                    if (savedNick) {
-                        loginForm.style.display = 'none';
-                        profileCard.style.display = 'flex';
-                        mcNickname.innerText = savedNick;
-                        loadSkin(savedNick);
-                    } else {
-                        loginForm.style.display = 'flex';
-                        profileCard.style.display = 'none';
-                    }
-                } catch(e) { }
-            }
+        if (document.querySelectorAll('.snowflake').length > 35) {
+            return;
+        }
 
-            document.getElementById('saveBtn').onclick = function() {
-                const nick = mcNickInput.value.trim();
-                if (nick.length >= 3) {
-                    try { localStorage.setItem('mc_nickname', nick); } catch(e) {}
-                    checkProfile();
-                } else {
-                    alert("Ник должен быть от 3 символов!");
-                }
-            };
+        const snow = document.createElement('div');
 
-            document.getElementById('changeBtn').onclick = function() {
-                try { localStorage.removeItem('mc_nickname'); } catch(e) {}
-                mcNickInput.value = '';
-                checkProfile();
-            };
+        snow.className = 'snowflake';
 
-            checkProfile();
+        snow.textContent = ['❅','❆','❄','✻'][
+            Math.floor(Math.random() * 4)
+        ];
 
-            // --- КНОПКА ФОРУМА ---
-            document.getElementById('forumBtn').onclick = function() {
-                const ach = document.getElementById('achievement');
-                ach.classList.add('show');
-                setTimeout(() => {
-                    ach.classList.remove('show');
-                    if (tg) { tg.openLink("https://minecraft-inside.ru/forum/"); }
-                    else { window.open("https://minecraft-inside.ru/forum/", "_blank"); }
-                }, 1500);
-            };
+        snow.style.left = Math.random() * 100 + 'vw';
 
-            // --- СНЕГ ---
-            function createSnow() {
-                const isRare = Math.random() < 0.001;
-                if (isRare) {
-                    const rare = document.createElement('img');
-                    rare.src = 'https://s.fotora.ru/b03e43aac9dce9f8.png'; 
-                    rare.style.position = 'fixed'; rare.style.top = '-50px';
-                    rare.style.left = Math.random() * 100 + 'vw';
-                    rare.style.width = '40px'; rare.style.zIndex = '3';
-                    rare.style.animation = 'fall 5s linear forwards';
-                    document.body.appendChild(rare);
-                    setTimeout(() => rare.remove(), 5000);
-                    return;
-                }
-                const snow = document.createElement('div');
-                snow.className = 'snowflake';
-                snow.innerText = ['❅', '❆', '❄', '✻'][Math.floor(Math.random() * 4)];
-                snow.style.left = Math.random() * 100 + 'vw';
-                snow.style.fontSize = (Math.random() * 15 + 10) + 'px';
-                snow.style.animationDuration = (Math.random() * 3 + 4) + 's';
-                snow.style.opacity = Math.random() * 0.5 + 0.4;
-                document.body.appendChild(snow);
-                setTimeout(() => snow.remove(), 7000);
-            }
-            setInterval(createSnow, 150);
-        });
-    </script>
+        snow.style.fontSize =
+            (Math.random() * 12 + 10) + 'px';
+
+        const duration = Math.random() * 3 + 4;
+
+        snow.style.animationDuration = duration + 's';
+
+        snow.style.opacity = Math.random() * .5 + .4;
+
+        document.body.appendChild(snow);
+
+        setTimeout(() => snow.remove(), duration * 1000 + 500);
+
+    }
+
+    function startSnow() {
+
+        if (reducedMotion || document.hidden || snowTimer) return;
+
+        snowTimer = setInterval(createSnow, 250);
+
+    }
+
+    function stopSnow() {
+
+        clearInterval(snowTimer);
+        snowTimer = null;
+
+    }
+
+    document.addEventListener('visibilitychange', () => {
+
+        if (document.hidden) {
+            stopSnow();
+        } else {
+            startSnow();
+        }
+
+    });
+
+    startSnow();
+
+});
+</script>
+
 </body>
 </html>
