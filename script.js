@@ -2190,7 +2190,7 @@ function applyTheme(theme) {
     }
     writeStorage(THEME_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'light' ? '#e0eafc' : '#0f0c29';
+    if (meta) meta.content = theme === 'light' ? '#e0eafc' : theme === 'dark' ? '#020409' : '#0f0c29';
 }
 
 function initTheme() {
