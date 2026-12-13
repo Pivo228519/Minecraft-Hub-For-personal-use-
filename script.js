@@ -2026,10 +2026,10 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'Палитра разложена по тонам: каждая строка — один цвет.',
-    'В мастерской больше 100 цветов и цвета твоего скина.',
-    'Иконки мастерской нарисованы, а не эмодзи.',
-    'Рисовать можно прямо на 3D-модели.'
+    'Пока скин грузится, видна анимация загрузки.',
+    'Ошибки загрузки объясняются простыми словами.',
+    'У ошибки есть кнопка «Попробовать ещё раз».',
+    'Скины в галерее тоже показывают загрузку.'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -2463,19 +2463,33 @@ async function saveSkinCache(nick) {
     } catch (e) {  }
 }
 
-function showSkinRetry(show) {
-    if (ui.skinRetry) ui.skinRetry.hidden = !show;
+function showProfileError(title, text) {
+    if (!ui.profileError) return;
+    if (ui.profileErrorTitle) ui.profileErrorTitle.textContent = title;
+    if (ui.profileErrorText) ui.profileErrorText.textContent = text;
+    ui.profileError.hidden = false;
+}
+
+function hideProfileError() {
+    if (ui.profileError) ui.profileError.hidden = true;
+}
+
+function showViewerSkeleton(show) {
+    if (ui.viewerSkeleton) ui.viewerSkeleton.hidden = !show;
 }
 
 function retrySkin() {
     const nick = ui.nickname.textContent.trim();
-    if (nick) loadSkin(nick);
+    if (!nick) return;
+    hideProfileError();
+    loadSkin(nick);
 }
 
 async function loadSkin(nick) {
     if (!viewer) return;
     const id = ++requestId;
-    showSkinRetry(false);
+    hideProfileError();
+    showViewerSkeleton(true);
     ui.skinStatus.textContent = '⏳ Загружаем скин...';
     ui.modelInfo.textContent = '';
 
@@ -2494,6 +2508,8 @@ async function loadSkin(nick) {
     try {
         await viewer.loadSkin(skinUrl(nick));
         if (id !== requestId) return;
+        showViewerSkeleton(false);
+        hideProfileError();
         ui.skinStatus.textContent = '● Скин загружен';
         ui.modelInfo.textContent = readModel() === 'slim' ? 'Тонкая модель (slim)' : 'Классическая модель';
         saveSkinCache(nick);
@@ -2501,10 +2517,14 @@ async function loadSkin(nick) {
     } catch (e) {
         if (id !== requestId) return;
         if (cacheLoaded) {
+            showViewerSkeleton(false);
             ui.skinStatus.textContent = navigator.onLine === false
                 ? '📴 Нет сети. Скин из памяти.'
-                : '📦 Скин из памяти. Новый не загрузился.';
-            showSkinRetry(true);
+                : '📦 Скин из памяти';
+            showProfileError(
+                navigator.onLine === false ? 'Нет интернета' : 'Новый скин не загрузился',
+                'Показан скин из памяти. Можно попробовать ещё раз.'
+            );
             return;
         }
         try {
@@ -2512,15 +2532,20 @@ async function loadSkin(nick) {
             if (id !== requestId) return;
             ui.modelInfo.textContent = '';
         } catch (err) {
-            ui.skinStatus.textContent = '❌ Ошибка модели';
+            showViewerSkeleton(false);
+            ui.skinStatus.textContent = '❌ 3D не работает';
             ui.modelInfo.textContent = '';
-            showSkinRetry(true);
+            showProfileError('Модель не открылась', 'Проверь интернет и попробуй ещё раз.');
             return;
         }
+        showViewerSkeleton(false);
         ui.skinStatus.textContent = navigator.onLine === false
-            ? '📴 Нет сети. Показан стандартный скин.'
-            : '⚠️ Скин не загрузился. Показан стандартный.';
-        showSkinRetry(true);
+            ? '📴 Нет сети. Стандартный скин.'
+            : '⚠️ Показан стандартный скин';
+        showProfileError(
+            navigator.onLine === false ? 'Нет интернета' : 'Скин не загрузился',
+            'Показан стандартный скин. Проверь ник или сеть и попробуй ещё раз.'
+        );
     }
 }
 
@@ -2676,6 +2701,8 @@ async function showProfile(nick) {
     ui.nickname.textContent = nick;
     ui.modelInfo.textContent = '';
     ui.skinStatus.textContent = '⏳ Загружаем...';
+    hideProfileError();
+    showViewerSkeleton(true);
     gear = 'none';
     capeTexture = '';
     updateGearLabel();
@@ -2689,7 +2716,9 @@ async function showProfile(nick) {
         try { viewer.loadCape(null); } catch (e) {  }
         await loadSkin(nick);
     } else {
+        showViewerSkeleton(false);
         ui.skinStatus.textContent = '⚠️ 3D недоступно';
+        showProfileError('3D не запустилось', 'Браузер не дал показать модель. Обнови приложение или открой его в Telegram.');
     }
 }
 
@@ -3894,10 +3923,33 @@ function closeGallery() {
     if (galleryTrigger && galleryTrigger.focus) galleryTrigger.focus();
 }
 
+function showGalleryError(title, text) {
+    if (!ui.galleryError) return;
+    if (ui.galleryErrorTitle) ui.galleryErrorTitle.textContent = title;
+    if (ui.galleryErrorText) ui.galleryErrorText.textContent = text;
+    ui.galleryError.hidden = false;
+}
+
+function hideGalleryError() {
+    if (ui.galleryError) ui.galleryError.hidden = true;
+}
+
+function renderGallerySkeleton(count) {
+    if (!ui.galleryGrid) return;
+    ui.galleryGrid.textContent = '';
+    for (let i = 0; i < count; i += 1) {
+        const tile = document.createElement('div');
+        tile.className = 'gallery-card is-skeleton';
+        tile.setAttribute('aria-hidden', 'true');
+        ui.galleryGrid.appendChild(tile);
+    }
+}
+
 async function loadGallery(cat) {
     galleryCat = cat || 'popular';
     const tabs = ui.galleryTabs ? ui.galleryTabs.querySelectorAll('.gallery-tab') : [];
     tabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.cat === galleryCat));
+    hideGalleryError();
 
     if (galleryCache[galleryCat]) {
         renderGalleryCards(galleryCache[galleryCat]);
@@ -3905,17 +3957,26 @@ async function loadGallery(cat) {
         return;
     }
 
-    ui.galleryGrid.textContent = '';
-    ui.galleryStatus.textContent = '⏳ Загружаем скины...';
+    renderGallerySkeleton(9);
+    ui.galleryStatus.textContent = '';
     try {
         const data = await fetchJson(galleryUrl(galleryCat), 12000);
         const list = Array.isArray(data && data.skins) ? data.skins : [];
         if (!list.length) throw new Error('empty');
         galleryCache[galleryCat] = list;
         if (galleryCat === cat) renderGalleryCards(list);
+        hideGalleryError();
         ui.galleryStatus.textContent = '';
     } catch (e) {
-        ui.galleryStatus.textContent = '⚠️ Скины не загрузились. Проверь сеть и попробуй ещё раз.';
+        if (galleryCat !== cat) return;
+        ui.galleryGrid.textContent = '';
+        ui.galleryStatus.textContent = '';
+        showGalleryError(
+            navigator.onLine === false ? 'Нет интернета' : 'Скины не загрузились',
+            navigator.onLine === false
+                ? 'Подключи интернет и нажми «Ещё раз».'
+                : 'Каталог Mosaicary не ответил. Проверь сеть и попробуй ещё раз.'
+        );
     }
 }
 
@@ -4812,6 +4873,14 @@ function cacheElements() {
     ui.nickCheckBtn = $('nickCheckBtn');
     ui.nickCheckStatus = $('nickCheckStatus');
     ui.skinRetry = $('skinRetry');
+    ui.profileError = $('profileError');
+    ui.profileErrorTitle = $('profileErrorTitle');
+    ui.profileErrorText = $('profileErrorText');
+    ui.viewerSkeleton = $('viewerSkeleton');
+    ui.galleryError = $('galleryError');
+    ui.galleryErrorTitle = $('galleryErrorTitle');
+    ui.galleryErrorText = $('galleryErrorText');
+    ui.galleryRetry = $('galleryRetry');
     ui.avatarBtn = $('avatarBtn');
     ui.avatarOverlay = $('avatarOverlay');
     ui.avatarClose = $('avatarClose');
@@ -4897,6 +4966,13 @@ function bindEvents() {
     });
     ui.nickCheckBtn.addEventListener('click', checkNick);
     ui.skinRetry.addEventListener('click', retrySkin);
+    if (ui.galleryRetry) {
+        ui.galleryRetry.addEventListener('click', () => {
+            delete galleryCache[galleryCat];
+            hideGalleryError();
+            loadGallery(galleryCat);
+        });
+    }
     ui.avatarBtn.addEventListener('click', openAvatar);
     ui.avatarClose.addEventListener('click', closeAvatar);
     ui.avatarSave.addEventListener('click', saveAvatarImage);
