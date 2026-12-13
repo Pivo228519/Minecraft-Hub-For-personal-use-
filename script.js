@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Проверил все окна после «Модов»: паспорт, скины, фотостудия, мастерская и аватарка работают, кнопка «назад» закрывает верхнее окно.',
     'Починил раздел «Моды»: окно открывается, поиск, фильтры, сортировка и скачивание работают.',
     'Добавлен раздел «Моды»: поиск по Modrinth, прямые ссылки на CurseForge и Minecraft Inside.',
     'В слабом режиме вернул размытие цветным пятнам, а панелям — нет.',
@@ -2318,13 +2319,13 @@ function updateBackButton() {
 }
 
 function openSheetKind() {
+    if (modsUi.overlay && !modsUi.overlay.hidden) return 'mods';
     if (ui.workshopOverlay && !ui.workshopOverlay.hidden) return 'workshop';
     if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
     if (ui.galleryOverlay && !ui.galleryOverlay.hidden) return 'gallery';
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
-    if (modsUi.overlay && !modsUi.overlay.hidden) return 'mods';
     return '';
 }
 
@@ -2335,6 +2336,7 @@ function pushSheet(kind) {
 }
 
 function dropSheet() {
+    if (closingFromPop) return;
     try {
         if (history.state && history.state.mhSheet) {
             skipNextBack = true;
@@ -2343,20 +2345,26 @@ function dropSheet() {
     } catch (e) {  }
 }
 
-function closeTopSheet() {
+function closeTopSheet(fromPop) {
     if (skipNextBack) {
         skipNextBack = false;
         return true;
     }
     const kind = openSheetKind();
-    if (kind === 'workshop') closeWorkshop();
-    else if (kind === 'studio') closeStudio();
-    else if (kind === 'gallery') closeGallery();
-    else if (kind === 'whatsnew') closeWhatsNew();
-    else if (kind === 'avatar') closeAvatar();
-    else if (kind === 'passport') closePassport();
-    else if (kind === 'mods') closeMods();
-    return Boolean(kind);
+    if (!kind) return false;
+    if (fromPop) closingFromPop = true;
+    try {
+        if (kind === 'workshop') closeWorkshop();
+        else if (kind === 'studio') closeStudio();
+        else if (kind === 'gallery') closeGallery();
+        else if (kind === 'whatsnew') closeWhatsNew();
+        else if (kind === 'avatar') closeAvatar();
+        else if (kind === 'passport') closePassport();
+        else if (kind === 'mods') closeMods();
+    } finally {
+        closingFromPop = false;
+    }
+    return true;
 }
 
 function handleBack() {
@@ -3287,7 +3295,7 @@ function openMods() {
 function closeMods() {
     if (!modsUi.overlay || modsUi.overlay.hidden) return;
     modsUi.overlay.hidden = true;
-    document.body.classList.remove('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     dropSheet();
     if (modsTrigger && modsTrigger.focus) modsTrigger.focus();
@@ -3351,7 +3359,7 @@ function modsCard(h) {
 async function downloadModFile(versionId, title) {
     if (!versionId) { showToast('Файл не найден'); return; }
     try {
-        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.18' } });
+        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.19' } });
         if (!res.ok) throw new Error('bad');
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
@@ -3378,7 +3386,7 @@ async function loadMods(reset) {
         limit: '20', offset: String(MODS.offset), index: modsUi.sort.value
     });
     try {
-        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.18' } });
+        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.19' } });
         if (!res.ok) throw new Error('bad');
         const data = await res.json();
         MODS.total = data.total_hits || 0;
@@ -3412,7 +3420,7 @@ function openPassport() {
 function closePassport() {
     if (ui.passportOverlay.hidden) return;
     ui.passportOverlay.hidden = true;
-    document.body.classList.remove('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     dropSheet();
     if (passportTrigger && passportTrigger.focus) passportTrigger.focus();
@@ -3821,7 +3829,7 @@ function closeAvatar() {
     ui.avatarOverlay.hidden = true;
     pauseViewerIfHidden(avatarViewer);
     resumeViewerIfVisible(viewer);
-    document.body.classList.remove('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     dropSheet();
     if (avatarTrigger && avatarTrigger.focus) avatarTrigger.focus();
@@ -4098,6 +4106,7 @@ const WORKSHOP_COLORS = WORKSHOP_NEUTRALS.concat(WORKSHOP_EARTH, WORKSHOP_HUES);
 const WORKSHOP_SCALES = [3, 4, 5, 6, 8, 10, 12];
 
 let skipNextBack = false;
+let closingFromPop = false;
 let galleryCat = 'popular';
 let galleryCache = {};
 let galleryTrigger = null;
@@ -5319,7 +5328,7 @@ function openWhatsNew() {
 function closeWhatsNew() {
     if (!ui.whatsNewOverlay || ui.whatsNewOverlay.hidden) return;
     ui.whatsNewOverlay.hidden = true;
-    document.body.classList.remove('sheet-open');
+    syncSheetOpen();
     writeStorage(SEEN_KEY, APP_VERSION);
     updateBackButton();
     dropSheet();
@@ -5554,7 +5563,7 @@ if (modsUi.overlay) modsUi.overlay.addEventListener('click', (e) => { if (e.targ
         if (e.target === ui.whatsNewOverlay) closeWhatsNew();
     });
     ui.versionBtn.addEventListener('click', openWhatsNew);
-    window.addEventListener('popstate', closeTopSheet);
+    window.addEventListener('popstate', () => closeTopSheet(true));
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeTopSheet();
     });
