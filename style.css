@@ -1171,8 +1171,6 @@ body.no-blur *, body.no-blur *::before, body.no-blur *::after {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-body.no-blur .bg-blobs { display: none; }
-body.no-blur .snow { display: none; }
-body.no-blur .blob { animation: none; filter: none; }
-body.no-blur .snowflake { animation: none; }
+body.no-blur .blob { filter: none; }
+body.no-blur .blob { animation: floatBlob 24s infinite alternate ease-in-out; }
 body.no-blur .app-container { animation: none; }
