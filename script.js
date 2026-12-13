@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Починил раздел «Моды»: окно открывается, поиск, фильтры, сортировка и скачивание работают.',
     'Добавлен раздел «Моды»: поиск по Modrinth, прямые ссылки на CurseForge и Minecraft Inside.',
     'В слабом режиме вернул размытие цветным пятнам, а панелям — нет.',
     'Скин не встаёт на паузу при открытии окон.',
@@ -2090,6 +2091,7 @@ const modsUi = {
     error: $('modsError'), errorTitle: $('modsErrorTitle'), errorText: $('modsErrorText'), retry: $('modsRetry')
 };
 const MODS = { source: 'modrinth', query: '', offset: 0, total: 0, loading: false, fetched: false, seen: new Set() };
+let modsTrigger = null;
 
 const ui = {};
 
@@ -2308,7 +2310,8 @@ function updateBackButton() {
             (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) ||
             (ui.galleryOverlay && !ui.galleryOverlay.hidden) ||
             (ui.studioOverlay && !ui.studioOverlay.hidden) ||
-            (ui.workshopOverlay && !ui.workshopOverlay.hidden);
+            (ui.workshopOverlay && !ui.workshopOverlay.hidden) ||
+            (modsUi.overlay && !modsUi.overlay.hidden);
         if (open) tg.BackButton.show();
         else tg.BackButton.hide();
     } catch (e) {  }
@@ -2321,6 +2324,7 @@ function openSheetKind() {
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
+    if (modsUi.overlay && !modsUi.overlay.hidden) return 'mods';
     return '';
 }
 
@@ -2351,6 +2355,7 @@ function closeTopSheet() {
     else if (kind === 'whatsnew') closeWhatsNew();
     else if (kind === 'avatar') closeAvatar();
     else if (kind === 'passport') closePassport();
+    else if (kind === 'mods') closeMods();
     return Boolean(kind);
 }
 
@@ -3268,8 +3273,25 @@ function renderPassport(data, staleTs) {
     }
 }
 
-function openMods() { showSheet(modsUi.overlay); if (!MODS.fetched) { MODS.fetched = true; loadMods(true); } setTimeout(() => modsUi.query && modsUi.query.focus({ preventScroll: true }), 60); }
-function closeMods() { hideSheet(modsUi.overlay); }
+function openMods() {
+    if (!modsUi.overlay) return;
+    modsTrigger = document.activeElement;
+    pushSheet('mods');
+    modsUi.overlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (modsUi.close) modsUi.close.focus();
+    if (!MODS.fetched) { MODS.fetched = true; loadMods(true); }
+    setTimeout(() => modsUi.query && modsUi.query.focus({ preventScroll: true }), 60);
+}
+function closeMods() {
+    if (!modsUi.overlay || modsUi.overlay.hidden) return;
+    modsUi.overlay.hidden = true;
+    document.body.classList.remove('sheet-open');
+    updateBackButton();
+    dropSheet();
+    if (modsTrigger && modsTrigger.focus) modsTrigger.focus();
+}
 function modsExternalUrl() {
     const q = encodeURIComponent((modsUi.query.value || '').trim());
     if (MODS.source === 'curse') return 'https://www.curseforge.com/minecraft/search?search=' + q;
@@ -3329,7 +3351,7 @@ function modsCard(h) {
 async function downloadModFile(versionId, title) {
     if (!versionId) { showToast('Файл не найден'); return; }
     try {
-        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.17' } });
+        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.18' } });
         if (!res.ok) throw new Error('bad');
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
@@ -3356,7 +3378,7 @@ async function loadMods(reset) {
         limit: '20', offset: String(MODS.offset), index: modsUi.sort.value
     });
     try {
-        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.17' } });
+        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.18' } });
         if (!res.ok) throw new Error('bad');
         const data = await res.json();
         MODS.total = data.total_hits || 0;
@@ -4111,7 +4133,7 @@ let workshopRedoStack = [];
 let workshopDrawing = false;
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay]
         .some((el) => el && !el.hidden);
 }
 
