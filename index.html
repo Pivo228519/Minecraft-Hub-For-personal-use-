@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
+    <meta name="app-version" content="8.0">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -12,7 +13,15 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=7.7">
+    <script>
+        (() => {
+            const version = document.querySelector('meta[name="app-version"]').content;
+            const css = document.createElement('link');
+            css.rel = 'stylesheet';
+            css.href = 'style.css?v=' + version;
+            document.head.appendChild(css);
+        })();
+    </script>
 </head>
 <body>
 
@@ -70,6 +79,9 @@
                     <button class="small-btn" id="capeBtn" type="button" aria-label="Надеть плащ или элитры">🧣 Надеть плащ</button>
                     <button class="small-btn" id="passportBtn" type="button" aria-label="Паспорт игрока">📇 Паспорт</button>
                     <button class="small-btn" id="avatarBtn" type="button" aria-label="Сделать аватарку из скина">🖼 Аватарка</button>
+                    <button class="small-btn" id="galleryBtn" type="button" aria-label="Скины по категориям">🧩 Скины</button>
+                    <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия">📸 Фотостудия</button>
+                    <button class="small-btn wide" id="workshopBtn" type="button" aria-label="Мастерская скина">🎨 Мастерская</button>
                     <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
                 </div>
             </div>
@@ -127,7 +139,83 @@
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite">Уведомление</div>
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 7.7">v7.7</button>
-    <script src="script.js?v=7.7"></script>
+    <div class="sheet-backdrop" id="galleryOverlay" hidden>
+        <div class="passport-sheet gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
+            <button class="sheet-close" id="galleryClose" type="button" aria-label="Закрыть">✕</button>
+            <h2 class="passport-title" id="galleryTitle">Скины</h2>
+            <div class="passport-sub" id="gallerySub">Готовые скины по категориям</div>
+            <div class="gallery-tabs" id="galleryTabs" role="group" aria-label="Категория">
+                <button class="gallery-tab is-active" type="button" data-cat="popular">Популярные</button>
+                <button class="gallery-tab" type="button" data-cat="characters">Персонажи</button>
+                <button class="gallery-tab" type="button" data-cat="creatures">Существа</button>
+                <button class="gallery-tab" type="button" data-cat="girls">Девушки</button>
+                <button class="gallery-tab" type="button" data-cat="boys">Парни</button>
+            </div>
+            <div class="gallery-grid" id="galleryGrid"></div>
+            <div class="gallery-status" id="galleryStatus" role="status" aria-live="polite"></div>
+            <p class="passport-note">Скины из <a href="https://mosaicary.com/skins" target="_blank" rel="noopener">каталога Mosaicary</a>. Имя автора на карточке. Нажми на скин, чтобы открыть его в фотостудии.</p>
+        </div>
+    </div>
+
+    <div class="sheet-backdrop" id="studioOverlay" hidden>
+        <div class="passport-sheet studio-sheet" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
+            <button class="sheet-close" id="studioClose" type="button" aria-label="Закрыть">✕</button>
+            <h2 class="passport-title" id="studioTitle">Фотостудия</h2>
+            <div class="passport-sub" id="studioSub">Выбери фон и позу</div>
+            <div class="studio-stage bg-night" id="studioStage">
+                <canvas id="studioCanvas" role="img" aria-label="3D-модель скина в фотостудии"></canvas>
+            </div>
+            <div class="studio-label">Фон</div>
+            <div class="studio-row" id="studioBgs" role="group" aria-label="Фон">
+                <button class="studio-chip is-active" type="button" data-bg="night">🌙 Ночь</button>
+                <button class="studio-chip" type="button" data-bg="sunset">🌇 Закат</button>
+                <button class="studio-chip" type="button" data-bg="grass">🌿 Трава</button>
+                <button class="studio-chip" type="button" data-bg="snow">❄️ Снег</button>
+                <button class="studio-chip" type="button" data-bg="plain">⬜ Пусто</button>
+            </div>
+            <div class="studio-label">Поза</div>
+            <div class="studio-row" id="studioPoses" role="group" aria-label="Поза">
+                <button class="studio-chip is-active" type="button" data-pose="idle">🧍 Стоит</button>
+                <button class="studio-chip" type="button" data-pose="walk">🚶 Идёт</button>
+                <button class="studio-chip" type="button" data-pose="run">🏃 Бежит</button>
+            </div>
+            <button class="main-btn" id="studioSave" type="button">💾 Сохранить PNG</button>
+            <p class="passport-note" id="studioNote">Крути скин пальцем. Картинка сохранится как 1024×1024.</p>
+        </div>
+    </div>
+
+    <div class="sheet-backdrop" id="workshopOverlay" hidden>
+        <div class="passport-sheet workshop-sheet" role="dialog" aria-modal="true" aria-labelledby="workshopTitle">
+            <button class="sheet-close" id="workshopClose" type="button" aria-label="Закрыть">✕</button>
+            <h2 class="passport-title" id="workshopTitle">Мастерская</h2>
+            <div class="passport-sub" id="workshopSub">Раскрась скин по пикселям</div>
+            <div class="workshop-scroll" id="workshopScroll">
+                <canvas id="workshopCanvas" width="384" height="384" class="workshop-canvas" role="img" aria-label="Развёртка скина для рисования"></canvas>
+            </div>
+            <div class="workshop-colors" id="workshopColors" role="group" aria-label="Цвет"></div>
+            <label class="workshop-pick">Свой цвет
+                <input type="color" id="workshopColor" value="#00e5ff">
+            </label>
+            <div class="workshop-tools">
+                <button class="studio-chip is-active" id="workshopBrush" type="button">🖌 Кисть</button>
+                <button class="studio-chip" id="workshopEraser" type="button">🧽 Ластик</button>
+                <button class="studio-chip" id="workshopUndo" type="button">↩️ Отмена</button>
+                <button class="studio-chip" id="workshopZoomOut" type="button" aria-label="Мельче">−</button>
+                <button class="studio-chip" id="workshopZoomIn" type="button" aria-label="Крупнее">＋</button>
+            </div>
+            <button class="main-btn" id="workshopSave" type="button">💾 Скачать скин 64×64</button>
+            <p class="passport-note">Файл 64×64 подходит для игры. Это вся текстура скина, как в настройках игры.</p>
+        </div>
+    </div>
+
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.0">v8.0</button>
+    <script>
+        (() => {
+            const version = document.querySelector('meta[name="app-version"]').content;
+            const app = document.createElement('script');
+            app.src = 'script.js?v=' + version;
+            document.body.appendChild(app);
+        })();
+    </script>
 </body>
 </html>

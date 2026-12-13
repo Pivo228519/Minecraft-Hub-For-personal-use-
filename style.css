@@ -602,6 +602,108 @@ cursor: pointer;
 .avatar-sheet .main-btn { width: 100%; margin-top: 12px; }
 .avatar-texture { width: 100%; margin-top: 8px; padding: 11px 8px; font-size: 11px; }
 .avatar-note { margin: 8px 0 0; font-size: 10px; line-height: 1.4; opacity: 0.65; text-align: center; }
+.gallery-sheet, .studio-sheet, .workshop-sheet { width: min(94vw, 420px); }
+.gallery-tabs { display: flex; gap: 6px; overflow-x: auto; margin-top: 16px; padding-bottom: 4px; scrollbar-width: none; }
+.gallery-tabs::-webkit-scrollbar { display: none; }
+.gallery-tab {
+flex: 0 0 auto;
+padding: 8px 12px;
+border-radius: 999px;
+border: 1px solid var(--border);
+background: var(--input);
+color: var(--text);
+font-family: inherit;
+font-size: 11px;
+font-weight: 700;
+cursor: pointer;
+}
+.gallery-tab.is-active { border-color: var(--primary); color: var(--primary); }
+.gallery-grid {
+display: grid;
+grid-template-columns: repeat(3, 1fr);
+gap: 8px;
+margin-top: 12px;
+min-height: 60px;
+}
+.gallery-card {
+padding: 0;
+border: 1px solid var(--border);
+border-radius: 12px;
+background: var(--input);
+color: var(--text);
+font-family: inherit;
+cursor: pointer;
+overflow: hidden;
+}
+.gallery-card:active { transform: scale(0.97); }
+.gallery-card img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; image-rendering: pixelated; }
+.gallery-name {
+display: block;
+padding: 5px 6px 2px;
+font-size: 9px;
+font-weight: 700;
+line-height: 1.25;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.gallery-by { display: block; padding: 0 6px 6px; font-size: 8px; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gallery-status { margin-top: 10px; font-size: 11px; font-weight: 700; text-align: center; opacity: 0.75; }
+.gallery-status:empty { display: none; }
+.studio-stage {
+height: 280px;
+margin-top: 14px;
+border-radius: 16px;
+border: 1px solid var(--border);
+overflow: hidden;
+}
+.studio-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.studio-stage.bg-night { background: radial-gradient(circle at 50% 30%, #2b2a63, #0f0c29 75%); }
+.studio-stage.bg-sunset { background: linear-gradient(180deg, #302b63, #ff9a44 65%, #fc6076); }
+.studio-stage.bg-grass { background: linear-gradient(180deg, #8fd3f4, #a8e063 60%, #56ab2f); }
+.studio-stage.bg-snow { background: linear-gradient(180deg, #cfe8ff, #eef7ff 60%, #b3d4f5); }
+.studio-stage.bg-plain { background: var(--input); }
+.studio-label { margin-top: 14px; font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; font-weight: 700; opacity: 0.55; }
+.studio-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.studio-chip {
+flex: 0 0 auto;
+padding: 8px 11px;
+border-radius: 10px;
+border: 1px solid var(--border);
+background: var(--input);
+color: var(--text);
+font-family: inherit;
+font-size: 11px;
+font-weight: 700;
+cursor: pointer;
+}
+.studio-chip.is-active { border-color: var(--primary); color: var(--primary); }
+.studio-chip[disabled] { opacity: 0.4; }
+.studio-sheet .main-btn, .workshop-sheet .main-btn { width: 100%; margin-top: 14px; }
+.workshop-scroll {
+margin-top: 12px;
+max-height: 46vh;
+overflow: auto;
+border-radius: 12px;
+border: 1px solid var(--border);
+background: repeating-conic-gradient(var(--input) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+-webkit-overflow-scrolling: touch;
+}
+.workshop-canvas { display: block; margin: 0 auto; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+.workshop-colors { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.workshop-swatch {
+width: 26px;
+height: 26px;
+border-radius: 8px;
+border: 2px solid transparent;
+box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+cursor: pointer;
+padding: 0;
+}
+.workshop-swatch.is-active { border-color: var(--primary); }
+.workshop-pick { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 11px; font-weight: 700; opacity: 0.8; }
+.workshop-pick input { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; cursor: pointer; }
+.workshop-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 @media(max-height: 700px) { body { align-items: flex-start; padding-top: 60px; } }
 @media(prefers-reduced-motion: reduce) {
 *, *::before, *::after { animation: none !important; transition: none !important; }

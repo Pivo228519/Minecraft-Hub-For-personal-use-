@@ -2019,26 +2019,17 @@ const GEAR_LABELS = {
     elytra: '🚫 Снять плащ'
 };
 
-const APP_VERSION = '7.7';
+const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '8.0';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'Ник в паспорте показан заглавными буквами.',
-    'Ник в паспорте читается ровно, без слипшихся букв.',
-    'Старый скин 64×32 теперь сохраняется как 64×64: такой файл принимает игра.',
-    'Новая кнопка «Скачать развёртку скина»: файл сразу готов для игры.',
-    'Жест «назад» теперь закрывает окна, а не приложение.',
-    'Кнопка «Сохранить PNG» сохраняет скин в память телефона.',
-    'На экране аватарки видно твой скин, а не стандартный.',
-    'Скин и паспорт теперь остаются в памяти телефона.',
-    'Без сети ты увидишь последний скин и паспорт, а не пустой экран.',
-    '3D-библиотека встроена в файл: запуск быстрее и надёжнее.',
-    'Кнопка «Аватарка»: крути 3D-скин и сохраняй картинку.',
-    'Проверка ника: занят он или свободен.',
-    'Понятные ошибки и кнопка «Ещё раз».'
+    'Новая «Фотостудия»: фон, поза и готовая картинка 1024×1024.',
+    'Кнопка «Скины»: готовые скины по категориям.',
+    'Новая «Мастерская»: раскрась скин по пикселям и скачай файл 64×64.',
+    'Ник в паспорте показан заглавными буквами.'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -2255,13 +2246,19 @@ function updateBackButton() {
     try {
         const open = (ui.passportOverlay && !ui.passportOverlay.hidden) ||
             (ui.avatarOverlay && !ui.avatarOverlay.hidden) ||
-            (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden);
+            (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) ||
+            (ui.galleryOverlay && !ui.galleryOverlay.hidden) ||
+            (ui.studioOverlay && !ui.studioOverlay.hidden) ||
+            (ui.workshopOverlay && !ui.workshopOverlay.hidden);
         if (open) tg.BackButton.show();
         else tg.BackButton.hide();
     } catch (e) {  }
 }
 
 function openSheetKind() {
+    if (ui.workshopOverlay && !ui.workshopOverlay.hidden) return 'workshop';
+    if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
+    if (ui.galleryOverlay && !ui.galleryOverlay.hidden) return 'gallery';
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
@@ -2276,13 +2273,23 @@ function pushSheet(kind) {
 
 function dropSheet() {
     try {
-        if (history.state && history.state.mhSheet) history.back();
+        if (history.state && history.state.mhSheet) {
+            skipNextBack = true;
+            history.back();
+        }
     } catch (e) {  }
 }
 
 function closeTopSheet() {
+    if (skipNextBack) {
+        skipNextBack = false;
+        return true;
+    }
     const kind = openSheetKind();
-    if (kind === 'whatsnew') closeWhatsNew();
+    if (kind === 'workshop') closeWorkshop();
+    else if (kind === 'studio') closeStudio();
+    else if (kind === 'gallery') closeGallery();
+    else if (kind === 'whatsnew') closeWhatsNew();
     else if (kind === 'avatar') closeAvatar();
     else if (kind === 'passport') closePassport();
     return Boolean(kind);
@@ -3782,6 +3789,487 @@ async function saveAvatarImage() {
     }
 }
 
+const GALLERY_URL = 'https://mosaicary.com/api/skins';
+const GALLERY_LIMIT = 24;
+const STUDIO_BGS = {
+    night: ['#2b2a63', '#0f0c29', '#00e5ff'],
+    sunset: ['#302b63', '#fc6076', '#ffb36b'],
+    grass: ['#8fd3f4', '#56ab2f', '#d9f7a8'],
+    snow: ['#cfe8ff', '#b3d4f5', '#ffffff'],
+    plain: ['#2a2a2a', '#15181c', '#00e5ff']
+};
+const WORKSHOP_COLORS = ['#000000', '#ffffff', '#c0c0c0', '#868686', '#4a4a4a', '#8b5a2b', '#c68642', '#ff5555', '#ffaa00', '#ffff55', '#55ff55', '#00e5ff', '#5555ff', '#aa00ff', '#ff55ff', '#2e7d32'];
+const WORKSHOP_SCALES = [4, 6, 8, 10, 12];
+
+let skipNextBack = false;
+let galleryCat = 'popular';
+let galleryCache = {};
+let galleryTrigger = null;
+let studioViewer = null;
+let studioBg = 'night';
+let studioPose = 'idle';
+let studioTrigger = null;
+let studioBlobUrl = '';
+let workshopTrigger = null;
+let workshopTex = null;
+let workshopScale = 6;
+let workshopTool = 'brush';
+let workshopColor = '#00e5ff';
+let workshopUndoStack = [];
+let workshopDrawing = false;
+
+function anySheetOpen() {
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay]
+        .some((el) => el && !el.hidden);
+}
+
+function syncSheetOpen() {
+    document.body.classList.toggle('sheet-open', anySheetOpen());
+}
+
+async function skinBlobUrl(url) {
+    if (!url) return '';
+    try {
+        const response = await fetch(url, { cache: 'force-cache' });
+        if (!response.ok) throw new Error('http');
+        return URL.createObjectURL(await response.blob());
+    } catch (e) {
+        return url;
+    }
+}
+
+function galleryUrl(cat) {
+    let url = GALLERY_URL + '?sort=popular&size=64&per=' + GALLERY_LIMIT;
+    if (cat && cat !== 'popular') url += '&category=' + encodeURIComponent(cat);
+    return url;
+}
+
+function openGallery() {
+    if (!ui.galleryOverlay) return;
+    galleryTrigger = document.activeElement;
+    pushSheet('gallery');
+    ui.galleryOverlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    ui.galleryClose.focus();
+    loadGallery(galleryCat);
+}
+
+function closeGallery() {
+    if (!ui.galleryOverlay || ui.galleryOverlay.hidden) return;
+    ui.galleryOverlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    if (galleryTrigger && galleryTrigger.focus) galleryTrigger.focus();
+}
+
+async function loadGallery(cat) {
+    galleryCat = cat || 'popular';
+    const tabs = ui.galleryTabs ? ui.galleryTabs.querySelectorAll('.gallery-tab') : [];
+    tabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.cat === galleryCat));
+
+    if (galleryCache[galleryCat]) {
+        renderGalleryCards(galleryCache[galleryCat]);
+        ui.galleryStatus.textContent = '';
+        return;
+    }
+
+    ui.galleryGrid.textContent = '';
+    ui.galleryStatus.textContent = '⏳ Загружаем скины...';
+    try {
+        const data = await fetchJson(galleryUrl(galleryCat), 12000);
+        const list = Array.isArray(data && data.skins) ? data.skins : [];
+        if (!list.length) throw new Error('empty');
+        galleryCache[galleryCat] = list;
+        if (galleryCat === cat) renderGalleryCards(list);
+        ui.galleryStatus.textContent = '';
+    } catch (e) {
+        ui.galleryStatus.textContent = '⚠️ Скины не загрузились. Проверь сеть и попробуй ещё раз.';
+    }
+}
+
+function renderGalleryCards(list) {
+    if (!ui.galleryGrid) return;
+    ui.galleryGrid.textContent = '';
+    list.forEach((item) => {
+        if (!item || !item.id) return;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'gallery-card';
+        card.setAttribute('aria-label', 'Открыть скин «' + (item.name || 'Скин') + '» в фотостудии');
+
+        const img = document.createElement('img');
+        img.src = item.picture || item.render || '';
+        img.alt = '';
+        img.width = 96;
+        img.height = 96;
+        img.loading = 'lazy';
+        img.addEventListener('error', () => img.remove());
+
+        const name = document.createElement('span');
+        name.className = 'gallery-name';
+        name.textContent = item.name || 'Скин';
+
+        const by = document.createElement('span');
+        by.className = 'gallery-by';
+        by.textContent = item.by || '';
+
+        card.appendChild(img);
+        card.appendChild(name);
+        card.appendChild(by);
+        card.addEventListener('click', () => {
+            openStudio({
+                url: item.png || '',
+                label: (item.name || 'Скин') + (item.by ? ' · ' + item.by : '')
+            });
+        });
+        ui.galleryGrid.appendChild(card);
+    });
+}
+
+function resizeStudioViewer() {
+    if (!studioViewer || !ui.studioCanvas) return;
+    const rect = ui.studioCanvas.parentElement.getBoundingClientRect();
+    const width = Math.round(rect.width);
+    const height = Math.round(rect.height);
+    if (width <= 0 || height <= 0) return;
+    if (typeof studioViewer.setSize === 'function') studioViewer.setSize(width, height);
+    else {
+        studioViewer.width = width;
+        studioViewer.height = height;
+    }
+}
+
+function ensureStudioViewer() {
+    if (studioViewer) return true;
+    if (!window.skinview3d || !ui.studioCanvas) return false;
+    try {
+        studioViewer = new window.skinview3d.SkinViewer({
+            canvas: ui.studioCanvas,
+            width: 320,
+            height: 280,
+            skin: DEFAULT_SKIN,
+            preserveDrawingBuffer: true
+        });
+        studioViewer.controls.enableRotate = true;
+        studioViewer.controls.enableZoom = false;
+        studioViewer.controls.enablePan = false;
+        studioViewer.autoRotate = false;
+        studioViewer.renderer.setClearColor(0x000000, 0);
+        return true;
+    } catch (e) {
+        console.error('[Minecraft Hub] Ошибка фотостудии:', e);
+        return false;
+    }
+}
+
+function setStudioBackground(bg) {
+    studioBg = STUDIO_BGS[bg] ? bg : 'night';
+    if (ui.studioStage) {
+        Object.keys(STUDIO_BGS).forEach((key) => ui.studioStage.classList.toggle('bg-' + key, key === studioBg));
+    }
+    if (ui.studioBgs) {
+        ui.studioBgs.querySelectorAll('.studio-chip').forEach((chip) => {
+            chip.classList.toggle('is-active', chip.dataset.bg === studioBg);
+        });
+    }
+}
+
+function setStudioPose(pose) {
+    studioPose = pose === 'walk' || pose === 'run' ? pose : 'idle';
+    if (ui.studioPoses) {
+        ui.studioPoses.querySelectorAll('.studio-chip').forEach((chip) => {
+            chip.classList.toggle('is-active', chip.dataset.pose === studioPose);
+        });
+    }
+    if (!studioViewer || !window.skinview3d) return;
+    try {
+        if (studioPose === 'walk') studioViewer.animation = new window.skinview3d.WalkingAnimation();
+        else if (studioPose === 'run') studioViewer.animation = new window.skinview3d.RunningAnimation();
+        else studioViewer.animation = null;
+    } catch (e) {  }
+}
+
+async function openStudio(options) {
+    if (!ui.studioOverlay) return;
+    studioTrigger = document.activeElement;
+    const nick = ui.nickname.textContent.trim();
+    const label = options && options.label ? options.label : (nick || 'Мой скин');
+
+    pushSheet('studio');
+    ui.studioOverlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    ui.studioClose.focus();
+
+    setStudioBackground(studioBg);
+    if (!ensureStudioViewer()) {
+        notify('⚠️ 3D недоступно');
+        ui.studioSub.textContent = '3D недоступно';
+        return;
+    }
+    requestAnimationFrame(resizeStudioViewer);
+    setTimeout(resizeStudioViewer, 150);
+    setStudioPose(studioPose);
+
+    const url = options && options.url ? options.url : skinUrl(nick || 'Steve');
+    ui.studioSub.textContent = '⏳ Загружаем скин...';
+    const blobUrl = await skinBlobUrl(url);
+    let loaded = false;
+    if (blobUrl) {
+        try {
+            await studioViewer.loadSkin(blobUrl);
+            loaded = true;
+        } catch (e) { loaded = false; }
+    }
+    if (ui.studioOverlay.hidden) return;
+    if (studioBlobUrl && studioBlobUrl !== blobUrl) URL.revokeObjectURL(studioBlobUrl);
+    studioBlobUrl = blobUrl.indexOf('blob:') === 0 ? blobUrl : '';
+    ui.studioSub.textContent = loaded ? label : '⚠️ Скин не загрузился';
+}
+
+function closeStudio() {
+    if (!ui.studioOverlay || ui.studioOverlay.hidden) return;
+    ui.studioOverlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    if (studioTrigger && studioTrigger.focus) studioTrigger.focus();
+}
+
+async function saveStudioImage() {
+    if (!studioViewer) return;
+    const nick = ui.nickname.textContent.trim();
+    ui.studioSave.disabled = true;
+    ui.studioSave.textContent = '⏳ Готовим PNG...';
+    try {
+        const size = 1024;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('canvas');
+
+        const colors = STUDIO_BGS[studioBg] || STUDIO_BGS.night;
+        const sky = ctx.createLinearGradient(0, 0, 0, size);
+        sky.addColorStop(0, colors[0]);
+        sky.addColorStop(1, colors[1]);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, size, size);
+
+        const glow = ctx.createRadialGradient(size / 2, size * 0.3, 0, size / 2, size * 0.3, size * 0.62);
+        glow.addColorStop(0, toRgba(colors[2], 0.3));
+        glow.addColorStop(1, toRgba(colors[2], 0));
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
+
+        const source = studioViewer.canvas;
+        const sw = source.width;
+        const sh = source.height;
+        if (!sw || !sh) throw new Error('empty');
+        const scale = Math.min((size * 0.94) / sw, (size * 0.94) / sh);
+        const dw = sw * scale;
+        const dh = sh * scale;
+        ctx.drawImage(source, (size - dw) / 2, (size - dh) / 2, dw, dh);
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('blob');
+        const safeName = (nick || 'skin').replace(/[^a-zA-Z0-9_-]/g, '') || 'skin';
+        await saveOrSharePng(blob, 'studio-' + safeName + '.png', 'Мой скин', 'Скин из Minecraft Hub');
+    } catch (e) {
+        notify('⚠️ Картинка не сохранилась. Попробуй ещё раз.');
+    } finally {
+        ui.studioSave.disabled = false;
+        ui.studioSave.textContent = '💾 Сохранить PNG';
+    }
+}
+
+function openWorkshop() {
+    if (!ui.workshopOverlay) return;
+    workshopTrigger = document.activeElement;
+    pushSheet('workshop');
+    ui.workshopOverlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    ui.workshopClose.focus();
+    renderWorkshopColors();
+    syncWorkshopTools();
+    const boxWidth = (ui.workshopScroll && ui.workshopScroll.clientWidth ? ui.workshopScroll.clientWidth : 330) - 18;
+    workshopScale = WORKSHOP_SCALES.find((scale) => 64 * scale <= boxWidth) || WORKSHOP_SCALES[0];
+    loadWorkshopTexture();
+}
+
+function closeWorkshop() {
+    if (!ui.workshopOverlay || ui.workshopOverlay.hidden) return;
+    ui.workshopOverlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    if (workshopTrigger && workshopTrigger.focus) workshopTrigger.focus();
+}
+
+async function loadWorkshopTexture() {
+    const nick = ui.nickname.textContent.trim();
+    ui.workshopSub.textContent = '⏳ Загружаем скин...';
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+
+    let image = null;
+    const blobUrl = await skinBlobUrl(skinUrl(nick || 'Steve'));
+    if (blobUrl) image = await loadImageSafe(blobUrl, 8000);
+    if (blobUrl.indexOf('blob:') === 0) URL.revokeObjectURL(blobUrl);
+
+    if (image) {
+        const fixed = legacySkinTo64x64(image) || image;
+        ctx.clearRect(0, 0, 64, 64);
+        ctx.drawImage(fixed, 0, 0, 64, 64);
+    } else {
+        ctx.fillStyle = '#8b5a2b';
+        ctx.fillRect(0, 0, 64, 64);
+    }
+
+    workshopTex = canvas;
+    workshopUndoStack = [];
+    drawWorkshop();
+    if (!ui.workshopOverlay.hidden) {
+        ui.workshopSub.textContent = nick ? nick + ' · рисуй пиксели' : 'Рисуй пиксели';
+    }
+}
+
+function drawWorkshop() {
+    if (!workshopTex || !ui.workshopCanvas) return;
+    const canvas = ui.workshopCanvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const scale = workshopScale;
+    canvas.width = 64 * scale;
+    canvas.height = 64 * scale;
+    canvas.style.width = canvas.width + 'px';
+    canvas.style.height = canvas.height + 'px';
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(workshopTex, 0, 0, canvas.width, canvas.height);
+
+    const step = scale * 8;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1;
+    for (let i = step; i < canvas.width; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(i + 0.5, 0);
+        ctx.lineTo(i + 0.5, canvas.height);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, i + 0.5);
+        ctx.lineTo(canvas.width, i + 0.5);
+        ctx.stroke();
+    }
+}
+
+function renderWorkshopColors() {
+    if (!ui.workshopColors) return;
+    ui.workshopColors.textContent = '';
+    WORKSHOP_COLORS.forEach((color) => {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'workshop-swatch';
+        swatch.style.background = color;
+        swatch.dataset.color = color;
+        swatch.setAttribute('aria-label', 'Цвет ' + color);
+        swatch.addEventListener('click', () => {
+            workshopColor = color;
+            workshopTool = 'brush';
+            if (ui.workshopColor) ui.workshopColor.value = color;
+            syncWorkshopTools();
+        });
+        ui.workshopColors.appendChild(swatch);
+    });
+}
+
+function syncWorkshopTools() {
+    if (ui.workshopBrush) ui.workshopBrush.classList.toggle('is-active', workshopTool === 'brush');
+    if (ui.workshopEraser) ui.workshopEraser.classList.toggle('is-active', workshopTool === 'eraser');
+    if (ui.workshopColors) {
+        ui.workshopColors.querySelectorAll('.workshop-swatch').forEach((swatch) => {
+            swatch.classList.toggle('is-active', workshopTool === 'brush' && swatch.dataset.color === workshopColor);
+        });
+    }
+}
+
+function workshopSnapshot() {
+    if (!workshopTex) return;
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    workshopUndoStack.push(ctx.getImageData(0, 0, 64, 64));
+    if (workshopUndoStack.length > 25) workshopUndoStack.shift();
+}
+
+function workshopUndo() {
+    const state = workshopUndoStack.pop();
+    if (!state) {
+        notify('↩️ Отменять нечего');
+        return;
+    }
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    ctx.putImageData(state, 0, 0);
+    drawWorkshop();
+}
+
+function workshopPoint(event) {
+    const canvas = ui.workshopCanvas;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = Math.floor(((event.clientX - rect.left) / rect.width) * 64);
+    const y = Math.floor(((event.clientY - rect.top) / rect.height) * 64);
+    if (x < 0 || y < 0 || x > 63 || y > 63) return null;
+    return { x, y };
+}
+
+function workshopPaint(event) {
+    if (!workshopTex) return;
+    const point = workshopPoint(event);
+    if (!point) return;
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    if (workshopTool === 'eraser') {
+        ctx.clearRect(point.x, point.y, 1, 1);
+    } else {
+        ctx.fillStyle = workshopColor;
+        ctx.fillRect(point.x, point.y, 1, 1);
+    }
+    drawWorkshop();
+}
+
+function workshopZoom(delta) {
+    const index = WORKSHOP_SCALES.indexOf(workshopScale);
+    const next = WORKSHOP_SCALES[Math.min(WORKSHOP_SCALES.length - 1, Math.max(0, index + delta))];
+    if (!next || next === workshopScale) return;
+    workshopScale = next;
+    drawWorkshop();
+}
+
+async function saveWorkshopPng() {
+    if (!workshopTex) return;
+    ui.workshopSave.disabled = true;
+    ui.workshopSave.textContent = '⏳ Готовим файл...';
+    try {
+        const blob = await new Promise((resolve) => workshopTex.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('blob');
+        await saveOrSharePng(blob, 'my-skin-64x64.png', 'Мой скин', 'Скин 64×64 из Minecraft Hub');
+    } catch (e) {
+        notify('⚠️ Файл не сохранился. Попробуй ещё раз.');
+    } finally {
+        ui.workshopSave.disabled = false;
+        ui.workshopSave.textContent = '💾 Скачать скин 64×64';
+    }
+}
+
 function openWhatsNew() {
     if (!ui.whatsNewOverlay) return;
     ui.whatsNewList.textContent = '';
@@ -3837,6 +4325,34 @@ function cacheElements() {
     ui.avatarSaveTexture = $('avatarSaveTexture');
     ui.avatarModeFull = $('avatarModeFull');
     ui.avatarModeHead = $('avatarModeHead');
+    ui.galleryBtn = $('galleryBtn');
+    ui.galleryOverlay = $('galleryOverlay');
+    ui.galleryClose = $('galleryClose');
+    ui.galleryTabs = $('galleryTabs');
+    ui.galleryGrid = $('galleryGrid');
+    ui.galleryStatus = $('galleryStatus');
+    ui.studioBtn = $('studioBtn');
+    ui.studioOverlay = $('studioOverlay');
+    ui.studioClose = $('studioClose');
+    ui.studioSub = $('studioSub');
+    ui.studioStage = $('studioStage');
+    ui.studioCanvas = $('studioCanvas');
+    ui.studioBgs = $('studioBgs');
+    ui.studioPoses = $('studioPoses');
+    ui.studioSave = $('studioSave');
+    ui.workshopBtn = $('workshopBtn');
+    ui.workshopOverlay = $('workshopOverlay');
+    ui.workshopClose = $('workshopClose');
+    ui.workshopSub = $('workshopSub');
+    ui.workshopCanvas = $('workshopCanvas');
+    ui.workshopColors = $('workshopColors');
+    ui.workshopColor = $('workshopColor');
+    ui.workshopBrush = $('workshopBrush');
+    ui.workshopEraser = $('workshopEraser');
+    ui.workshopUndo = $('workshopUndo');
+    ui.workshopZoomIn = $('workshopZoomIn');
+    ui.workshopZoomOut = $('workshopZoomOut');
+    ui.workshopSave = $('workshopSave');
     ui.copyBtn = $('copyBtn');
     ui.shareBtn = $('shareBtn');
     ui.capeBtn = $('capeBtn');
@@ -3881,6 +4397,64 @@ function bindEvents() {
     ui.avatarSaveTexture.addEventListener('click', saveAvatarTexture);
     ui.avatarModeFull.addEventListener('click', () => setAvatarMode('full'));
     ui.avatarModeHead.addEventListener('click', () => setAvatarMode('head'));
+    ui.galleryBtn.addEventListener('click', openGallery);
+    ui.galleryClose.addEventListener('click', closeGallery);
+    ui.galleryOverlay.addEventListener('click', (e) => {
+        if (e.target === ui.galleryOverlay) closeGallery();
+    });
+    ui.galleryTabs.addEventListener('click', (e) => {
+        const tab = e.target.closest('.gallery-tab');
+        if (tab) loadGallery(tab.dataset.cat);
+    });
+    ui.studioBtn.addEventListener('click', () => openStudio());
+    ui.studioClose.addEventListener('click', closeStudio);
+    ui.studioOverlay.addEventListener('click', (e) => {
+        if (e.target === ui.studioOverlay) closeStudio();
+    });
+    ui.studioBgs.addEventListener('click', (e) => {
+        const chip = e.target.closest('.studio-chip');
+        if (chip) setStudioBackground(chip.dataset.bg);
+    });
+    ui.studioPoses.addEventListener('click', (e) => {
+        const chip = e.target.closest('.studio-chip');
+        if (chip) setStudioPose(chip.dataset.pose);
+    });
+    ui.studioSave.addEventListener('click', saveStudioImage);
+    ui.workshopBtn.addEventListener('click', openWorkshop);
+    ui.workshopClose.addEventListener('click', closeWorkshop);
+    ui.workshopOverlay.addEventListener('click', (e) => {
+        if (e.target === ui.workshopOverlay) closeWorkshop();
+    });
+    ui.workshopBrush.addEventListener('click', () => {
+        workshopTool = 'brush';
+        syncWorkshopTools();
+    });
+    ui.workshopEraser.addEventListener('click', () => {
+        workshopTool = 'eraser';
+        syncWorkshopTools();
+    });
+    ui.workshopUndo.addEventListener('click', workshopUndo);
+    ui.workshopZoomIn.addEventListener('click', () => workshopZoom(1));
+    ui.workshopZoomOut.addEventListener('click', () => workshopZoom(-1));
+    ui.workshopColor.addEventListener('input', () => {
+        workshopColor = ui.workshopColor.value;
+        workshopTool = 'brush';
+        syncWorkshopTools();
+    });
+    ui.workshopSave.addEventListener('click', saveWorkshopPng);
+    ui.workshopCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        workshopDrawing = true;
+        workshopSnapshot();
+        if (ui.workshopCanvas.setPointerCapture) ui.workshopCanvas.setPointerCapture(e.pointerId);
+        workshopPaint(e);
+    });
+    ui.workshopCanvas.addEventListener('pointermove', (e) => {
+        if (workshopDrawing) workshopPaint(e);
+    });
+    const stopPainting = () => { workshopDrawing = false; };
+    ui.workshopCanvas.addEventListener('pointerup', stopPainting);
+    ui.workshopCanvas.addEventListener('pointercancel', stopPainting);
     ui.avatarOverlay.addEventListener('click', (e) => {
         if (e.target === ui.avatarOverlay) closeAvatar();
     });
@@ -3912,6 +4486,7 @@ function bindEvents() {
     window.addEventListener('resize', () => {
         resizeViewer();
         resizeAvatarViewer();
+        resizeStudioViewer();
     });
     document.addEventListener('visibilitychange', syncRenderState);
 
