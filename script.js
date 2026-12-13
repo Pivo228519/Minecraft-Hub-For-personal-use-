@@ -2026,10 +2026,10 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'В мастерской можно рисовать прямо на 3D-модели.',
-    'Инструменты мастерской — только иконки, без подписей.',
-    'Новые инструменты: заливка, пипетка и возврат действия.',
-    'Фотостудия сохраняет ровно тот кадр, где нажали «Сохранить PNG».'
+    'В мастерской теперь больше 100 цветов.',
+    'Палитра сразу показывает цвета твоего скина.',
+    'Иконки мастерской нарисованы, а не эмодзи.',
+    'Рисовать можно прямо на 3D-модели.'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -3798,7 +3798,30 @@ const STUDIO_BGS = {
     snow: ['#cfe8ff', '#b3d4f5', '#ffffff'],
     plain: ['#2a2a2a', '#15181c', '#00e5ff']
 };
-const WORKSHOP_COLORS = ['#000000', '#ffffff', '#c0c0c0', '#868686', '#4a4a4a', '#8b5a2b', '#c68642', '#ff5555', '#ffaa00', '#ffff55', '#55ff55', '#00e5ff', '#5555ff', '#aa00ff', '#ff55ff', '#2e7d32'];
+function hslToHex(h, s, l) {
+    const sat = s / 100, light = l / 100;
+    const k = (n) => (n + h / 30) % 12;
+    const a = sat * Math.min(light, 1 - light);
+    const f = (n) => light - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    const toHex = (v) => Math.round(v * 255).toString(16).padStart(2, '0');
+    return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+}
+
+const WORKSHOP_COLORS = (() => {
+    const list = [
+        '#000000', '#131313', '#262626', '#3a3a3a', '#4d4d4d', '#666666',
+        '#808080', '#999999', '#b3b3b3', '#cccccc', '#e6e6e6', '#ffffff',
+        '#2b1a0e', '#4b2e18', '#6d4520', '#8b5a2b', '#a9764a', '#c68642', '#dfa877', '#f0d0b4'
+    ];
+    const hues = [0, 15, 30, 45, 60, 90, 120, 150, 180, 200, 220, 245, 270, 300, 330];
+    const levels = [[70, 20], [68, 34], [62, 48], [58, 63], [52, 80], [45, 92]];
+    hues.forEach((hue) => {
+        levels.forEach((level) => {
+            list.push(hslToHex(hue, level[0], level[1]));
+        });
+    });
+    return list;
+})();
 const WORKSHOP_SCALES = [3, 4, 5, 6, 8, 10, 12];
 
 let skipNextBack = false;
@@ -4224,7 +4247,7 @@ async function loadWorkshopTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 64;
     canvas.height = 64;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
 
@@ -4248,6 +4271,7 @@ async function loadWorkshopTexture() {
     workshopRedoStack = [];
     drawWorkshop();
     syncWorkshopModel();
+    renderWorkshopColors();
     if (!ui.workshopOverlay.hidden) {
         ui.workshopSub.textContent = nick ? nick + ' · рисуй пиксели' : 'Рисуй пиксели';
     }
@@ -4282,24 +4306,71 @@ function drawWorkshop() {
     }
 }
 
+function skinPaletteColors(limit) {
+    if (!workshopTex || !workshopTex.width) return [];
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return [];
+    let data = null;
+    try {
+        data = ctx.getImageData(0, 0, 64, 64).data;
+    } catch (e) {
+        return [];
+    }
+    const counts = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] < 40) continue;
+        const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+        counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const picked = [];
+    const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+    for (const entry of sorted) {
+        if (picked.length >= limit) break;
+        const r = (entry[0] >> 16) & 255;
+        const g = (entry[0] >> 8) & 255;
+        const b = entry[0] & 255;
+        const near = picked.some((color) => {
+            const dr = color[0] - r, dg = color[1] - g, db = color[2] - b;
+            return dr * dr + dg * dg + db * db < 900;
+        });
+        if (near) continue;
+        picked.push([r, g, b]);
+    }
+    return picked.map((c) => '#' + ((c[0] << 16) | (c[1] << 8) | c[2]).toString(16).padStart(6, '0'));
+}
+
 function renderWorkshopColors() {
     if (!ui.workshopColors) return;
     ui.workshopColors.textContent = '';
-    WORKSHOP_COLORS.forEach((color) => {
-        const swatch = document.createElement('button');
-        swatch.type = 'button';
-        swatch.className = 'workshop-swatch';
-        swatch.style.background = color;
-        swatch.dataset.color = color;
-        swatch.setAttribute('aria-label', 'Цвет ' + color);
-        swatch.addEventListener('click', () => {
-            workshopColor = color;
-            workshopTool = 'brush';
-            if (ui.workshopColor) ui.workshopColor.value = color;
-            syncWorkshopTools();
+    const groups = [skinPaletteColors(28), WORKSHOP_COLORS];
+    groups.forEach((colors, index) => {
+        if (!colors.length) return;
+        if (index > 0) {
+            const split = document.createElement('div');
+            split.className = 'workshop-colors-split';
+            ui.workshopColors.appendChild(split);
+        }
+        colors.forEach((color) => {
+            const swatch = document.createElement('button');
+            swatch.type = 'button';
+            swatch.className = 'workshop-swatch';
+            swatch.style.background = color;
+            swatch.dataset.color = color;
+            swatch.setAttribute('aria-label', 'Цвет ' + color);
+            swatch.addEventListener('click', () => {
+                workshopColor = color;
+                workshopTool = 'brush';
+                if (ui.workshopColor) ui.workshopColor.value = color;
+                syncWorkshopColorDot();
+                syncWorkshopTools();
+            });
+            ui.workshopColors.appendChild(swatch);
         });
-        ui.workshopColors.appendChild(swatch);
     });
+}
+
+function syncWorkshopColorDot() {
+    if (ui.workshopColorDot) ui.workshopColorDot.style.background = workshopColor;
 }
 
 function syncWorkshopTools() {
@@ -4730,6 +4801,7 @@ function cacheElements() {
     ui.workshopScroll = $('workshopScroll');
     ui.workshopColors = $('workshopColors');
     ui.workshopColor = $('workshopColor');
+    ui.workshopColorDot = $('workshopColorDot');
     ui.workshopMove = $('workshopMove');
     ui.workshopBrush = $('workshopBrush');
     ui.workshopEraser = $('workshopEraser');
@@ -4832,6 +4904,7 @@ function bindEvents() {
     ui.workshopColor.addEventListener('input', () => {
         workshopColor = ui.workshopColor.value;
         workshopTool = 'brush';
+        syncWorkshopColorDot();
         syncWorkshopTools();
     });
     ui.workshopSave.addEventListener('click', saveWorkshopPng);
