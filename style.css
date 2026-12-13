@@ -1196,6 +1196,7 @@ body.no-blur .app-container { animation: none; }
 .mod-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .mod-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); }
 .mod-tag-ver { background: rgba(255,255,255,.08); }
+.mod-tag-loader { background: rgba(90,200,140,.28); font-weight: 700; }
 .mod-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .mod-actions .small-btn { text-decoration: none; }
 .mods-open-link { justify-content: center; text-decoration: none; }

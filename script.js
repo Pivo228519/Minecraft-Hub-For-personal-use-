@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'В «Модах» у карточек выбранный загрузчик теперь всегда виден первой меткой.',
     'В «Модах» загрузчик вынесен в отдельный список, а не в категории. Кнопка «Мастерская» стала обычной, рядом с остальными.',
     'Проверил все окна после «Модов»: паспорт, скины, фотостудия, мастерская и аватарка работают, кнопка «назад» закрывает верхнее окно.',
     'Починил раздел «Моды»: окно открывается, поиск, фильтры, сортировка и скачивание работают.',
@@ -3343,7 +3344,12 @@ function modsCard(h) {
     titles.append(t, a); head.append(titles);
     const d = document.createElement('p'); d.className = 'mod-desc'; d.textContent = h.description || '';
     const tags = document.createElement('div'); tags.className = 'mod-tags';
-    (h.display_categories || h.categories || []).slice(0, 4).forEach(c => { const s2 = document.createElement('span'); s2.className = 'mod-tag'; s2.textContent = c; tags.append(s2); });
+    const allCats = h.display_categories || h.categories || [];
+    const selectedLoader = modsUi.loader && modsUi.loader.value;
+    const orderedCats = selectedLoader && allCats.indexOf(selectedLoader) !== -1
+        ? [selectedLoader].concat(allCats.filter(c => c !== selectedLoader))
+        : allCats;
+    orderedCats.slice(0, 4).forEach(c => { const s2 = document.createElement('span'); s2.className = 'mod-tag' + (c === selectedLoader ? ' mod-tag-loader' : ''); s2.textContent = c; tags.append(s2); });
     (h.versions || []).filter(v => String(v).charAt(0) === '1').slice(-3).forEach(v => { const s2 = document.createElement('span'); s2.className = 'mod-tag mod-tag-ver'; s2.textContent = v; tags.append(s2); });
     const meta = document.createElement('div'); meta.className = 'mod-meta';
     meta.textContent = '⬇ ' + modsFmt(h.downloads) + ' · ' + modsFmtDate(h.date_created);
@@ -3360,7 +3366,7 @@ function modsCard(h) {
 async function downloadModFile(versionId, title) {
     if (!versionId) { showToast('Файл не найден'); return; }
     try {
-        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.20' } });
+        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.21' } });
         if (!res.ok) throw new Error('bad');
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
@@ -3388,7 +3394,7 @@ async function loadMods(reset) {
         limit: '20', offset: String(MODS.offset), index: modsUi.sort.value
     });
     try {
-        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.20' } });
+        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.21' } });
         if (!res.ok) throw new Error('bad');
         const data = await res.json();
         MODS.total = data.total_hits || 0;
