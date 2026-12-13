@@ -2026,10 +2026,10 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Галерея больше не прыгает вниз: новые скины появляются, а ты остаёшься на месте.',
+    'Превьюшки в галерее грузятся быстрее: первыми идут те, что видно на экране.',
     'Сохранённая аватарка теперь в точности такая, как скин на экране.',
     'В режиме «Голова» PNG — крупный портрет скина.',
-    'В галерее скины подгружаются сами, когда листаешь вниз.',
-    'В длинном списке остаются только последние 300 скинов, чтобы не грузить телефон.'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -3924,6 +3924,8 @@ let galleryCat = 'popular';
 let galleryCache = {};
 let galleryTrigger = null;
 let galleryMoreObserver = null;
+let galleryThumbObserver = null;
+const galleryPagesAhead = {};
 const galleryState = {
     cat: 'popular',
     page: 0,
@@ -4014,10 +4016,17 @@ function updateGalleryMore() {
     setGalleryMore('Показать ещё', '');
 }
 
+function gallerySheet() {
+    return ui.galleryMore ? ui.galleryMore.closest('.passport-sheet') : null;
+}
+
 function galleryMoreVisible() {
     if (!ui.galleryMore || ui.galleryMore.hidden) return false;
+    const sheet = gallerySheet();
     const rect = ui.galleryMore.getBoundingClientRect();
-    return rect.top < (window.innerHeight || 0) && rect.bottom > 0;
+    const top = sheet ? sheet.getBoundingClientRect().top : 0;
+    const bottom = sheet ? sheet.getBoundingClientRect().bottom : (window.innerHeight || 0);
+    return rect.top < bottom + 120 && rect.bottom > top;
 }
 
 function maybeLoadMore() {
@@ -4030,9 +4039,48 @@ function initGalleryMore() {
     if (galleryMoreObserver || !ui.galleryMore) return;
     if (typeof IntersectionObserver !== 'function') return;
     galleryMoreObserver = new IntersectionObserver((entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) loadMoreGallery();
-    }, { rootMargin: '240px 0px' });
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (!galleryMoreVisible()) return;
+        loadMoreGallery();
+    }, { root: gallerySheet(), rootMargin: '200px 0px' });
     galleryMoreObserver.observe(ui.galleryMore);
+}
+
+function galleryThumbObserverInstance() {
+    if (galleryThumbObserver) return galleryThumbObserver;
+    if (typeof IntersectionObserver !== 'function') return null;
+    galleryThumbObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const img = entry.target;
+            galleryThumbObserver.unobserve(img);
+            if (img.dataset.src) {
+                img.src = img.dataset.src;
+                img.removeAttribute('data-src');
+            }
+        });
+    }, { root: gallerySheet(), rootMargin: '200px 0px' });
+    return galleryThumbObserver;
+}
+
+function prefetchGalleryPage(cat, page) {
+    if (!cat || !page || page < 1) return;
+    const key = cat + '|' + page;
+    if (galleryPagesAhead[key]) return;
+    galleryPagesAhead[key] = fetchJson(galleryUrl(cat, page), 12000);
+    galleryPagesAhead[key].catch(() => { delete galleryPagesAhead[key]; });
+}
+
+async function takePrefetchedPage(cat, page) {
+    const key = cat + '|' + page;
+    const pending = galleryPagesAhead[key];
+    if (!pending) return null;
+    delete galleryPagesAhead[key];
+    try {
+        return await pending;
+    } catch (e) {
+        return null;
+    }
 }
 
 function resetGalleryState(cat) {
@@ -4140,7 +4188,8 @@ async function loadGallery(cat) {
     setGallerySubtitle();
     renderGallerySkeleton(9);
     try {
-        const data = await fetchJson(galleryUrl(galleryCat, 1), 12000);
+        prefetchGalleryPage(galleryCat, 1);
+        const data = (await takePrefetchedPage(galleryCat, 1)) || await fetchJson(galleryUrl(galleryCat, 1), 12000);
         if (token !== galleryState.token) return;
         const fresh = takeGalleryPage(data);
         if (!fresh.length) throw new Error('empty');
@@ -4150,6 +4199,7 @@ async function loadGallery(cat) {
         hideGalleryError();
         setGallerySubtitle();
         updateGalleryMore();
+        if (galleryState.page < galleryState.pages) prefetchGalleryPage(galleryCat, galleryState.page + 1);
         maybeLoadMore();
     } catch (e) {
         if (token !== galleryState.token) return;
@@ -4178,7 +4228,9 @@ async function loadMoreGallery() {
     galleryState.error = false;
     setGalleryMore('Загружаем ещё скины…', 'loading');
     try {
-        const data = await fetchJson(galleryUrl(galleryState.cat, galleryState.page + 1), 12000);
+        const nextPage = galleryState.page + 1;
+        const data = (await takePrefetchedPage(galleryState.cat, nextPage)) ||
+            await fetchJson(galleryUrl(galleryState.cat, nextPage), 12000);
         if (token !== galleryState.token) return;
         const fresh = takeGalleryPage(data);
         if (fresh.length) {
@@ -4187,6 +4239,7 @@ async function loadMoreGallery() {
             renderGalleryCards(fresh, false);
             saveGalleryCache();
             setGallerySubtitle();
+            if (galleryState.page < galleryState.pages) prefetchGalleryPage(galleryState.cat, galleryState.page + 1);
         }
     } catch (e) {
         if (token !== galleryState.token) return;
@@ -4230,11 +4283,19 @@ function renderGalleryCards(list, replace) {
         card.setAttribute('aria-label', 'Открыть скин «' + (item.name || 'Скин') + '» в фотостудии');
 
         const img = document.createElement('img');
-        img.src = item.picture || item.render || '';
+        const src = item.picture || item.render || '';
         img.alt = '';
         img.width = 96;
         img.height = 96;
         img.loading = 'lazy';
+        img.decoding = 'async';
+        const thumbs = src ? galleryThumbObserverInstance() : null;
+        if (thumbs) {
+            img.dataset.src = src;
+            thumbs.observe(img);
+        } else {
+            img.src = src;
+        }
         img.addEventListener('error', () => img.remove());
 
         const name = document.createElement('span');
@@ -5353,6 +5414,7 @@ function init() {
     createSnow();
     startEasterEgg();
     maybeShowWhatsNew();
+    setTimeout(() => prefetchGalleryPage('popular', 1), 1500);
 }
 
 if (document.readyState === 'loading') {

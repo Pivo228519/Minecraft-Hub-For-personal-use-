@@ -618,6 +618,8 @@ font-weight: 700;
 cursor: pointer;
 }
 .gallery-tab.is-active { border-color: var(--primary); color: var(--primary); }
+.gallery-sheet { overflow-anchor: none; overscroll-behavior: contain; }
+.gallery-more { overflow-anchor: none; }
 .gallery-grid {
     display: grid;
     overflow-anchor: none;
