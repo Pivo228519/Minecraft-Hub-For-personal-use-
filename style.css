@@ -1174,3 +1174,29 @@ body.no-blur *, body.no-blur *::before, body.no-blur *::after {
 body.no-blur .blob { filter: blur(60px); }
 body.no-blur .blob { animation: floatBlob 24s infinite alternate ease-in-out; }
 body.no-blur .app-container { animation: none; }
+
+
+/* Моды (Modrinth) */
+.mods-sheet { max-width: 560px; }
+.mods-search { display: flex; gap: 8px; margin: 12px 0 10px; }
+.mods-search input { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--border, rgba(255,255,255,.18)); background: rgba(255,255,255,.06); color: inherit; padding: 0 12px; font: inherit; }
+.mods-go { margin: 0; white-space: nowrap; }
+.mods-filters { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.mods-filter { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: .85; }
+.mods-filter select { min-height: 40px; border-radius: 10px; border: 1px solid var(--border, rgba(255,255,255,.18)); background: rgba(22,30,46,.66); color: inherit; padding: 0 8px; font: inherit; }
+.mods-src { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.mods-list { display: flex; flex-direction: column; gap: 10px; }
+.mod-card { border: 1px solid var(--border, rgba(255,255,255,.14)); background: rgba(255,255,255,.04); border-radius: 14px; padding: 10px 12px; }
+.mod-card-head { display: flex; gap: 10px; align-items: center; }
+.mod-icon { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; background: rgba(255,255,255,.08); flex: none; }
+.mod-titles { min-width: 0; }
+.mod-title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-author { font-size: 12px; opacity: .7; }
+.mod-desc { margin: 6px 0 0; font-size: 13px; opacity: .9; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mod-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.mod-tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.mod-tag-ver { background: rgba(255,255,255,.08); }
+.mod-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.mod-actions .small-btn { text-decoration: none; }
+.mods-open-link { justify-content: center; text-decoration: none; }
+@media (max-width: 560px) { .mods-filters { grid-template-columns: 1fr; } }

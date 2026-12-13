@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Добавлен раздел «Моды»: поиск по Modrinth, прямые ссылки на CurseForge и Minecraft Inside.',
     'В слабом режиме вернул размытие цветным пятнам, а панелям — нет.',
     'Скин не встаёт на паузу при открытии окон.',
     'Скин снова крутится, пока открыто окно паспорта.',
@@ -2079,6 +2080,16 @@ let avatarMode = 'full';
 let avatarTexture = '';
 let avatarTrigger = null;
 let nickCheckId = 0;
+
+const modsUi = {
+    btn: $('modsBtn'), overlay: $('modsOverlay'), close: $('modsClose'),
+    query: $('modsQuery'), searchBtn: $('modsSearchBtn'),
+    category: $('modsCategory'), version: $('modsVersion'), sort: $('modsSort'),
+    srcModrinth: $('modsSrcModrinth'), srcCurse: $('modsSrcCurse'), srcInside: $('modsSrcInside'),
+    list: $('modsList'), more: $('modsMore'), status: $('modsStatus'),
+    error: $('modsError'), errorTitle: $('modsErrorTitle'), errorText: $('modsErrorText'), retry: $('modsRetry')
+};
+const MODS = { source: 'modrinth', query: '', offset: 0, total: 0, loading: false, fetched: false, seen: new Set() };
 
 const ui = {};
 
@@ -3255,6 +3266,111 @@ function renderPassport(data, staleTs) {
         ui.passportNote.textContent = '📦 Сохранено ' + formatCacheDate(staleTs) +
             '. ' + ui.passportNote.textContent;
     }
+}
+
+function openMods() { showSheet(modsUi.overlay); if (!MODS.fetched) { MODS.fetched = true; loadMods(true); } setTimeout(() => modsUi.query && modsUi.query.focus({ preventScroll: true }), 60); }
+function closeMods() { hideSheet(modsUi.overlay); }
+function modsExternalUrl() {
+    const q = encodeURIComponent((modsUi.query.value || '').trim());
+    if (MODS.source === 'curse') return 'https://www.curseforge.com/minecraft/search?search=' + q;
+    return 'https://www.minecraft-inside.ru/mods/?q=' + q;
+}
+function modsSetSource(src) {
+    MODS.source = src;
+    [modsUi.srcModrinth, modsUi.srcCurse, modsUi.srcInside].forEach(b => b && b.classList.remove('is-active'));
+    const btn = src === 'curse' ? modsUi.srcCurse : (src === 'inside' ? modsUi.srcInside : modsUi.srcModrinth);
+    if (btn) btn.classList.add('is-active');
+    const ext = src !== 'modrinth';
+    modsUi.more.hidden = true;
+    modsUi.error.hidden = true;
+    modsUi.status.textContent = '';
+    if (ext) {
+        modsUi.status.textContent = 'Откроется поиск на сайте источника.';
+        const a = document.createElement('a');
+        a.href = modsExternalUrl(); a.target = '_blank'; a.rel = 'noopener';
+        a.className = 'small-btn wide mods-open-link';
+        a.textContent = src === 'curse' ? '🌐 Открыть поиск на CurseForge' : '🌐 Открыть поиск на Minecraft Inside';
+        modsUi.list.textContent = '';
+        modsUi.list.append(a);
+        modsUi.list.hidden = false;
+    } else if (MODS.fetched) {
+        loadMods(true);
+    } else {
+        MODS.fetched = true;
+        loadMods(true);
+    }
+}
+function modsFmt(n) { const x = Number(n) || 0; if (x >= 1e6) return (x / 1e6).toFixed(1) + ' млн'; if (x >= 1e3) return (x / 1e3).toFixed(1) + ' тыс.'; return String(Math.round(x)); }
+function modsFmtDate(ico) { try { return new Date(ico).toLocaleDateString('ru-RU', { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
+function modsCard(h) {
+    const card = document.createElement('article'); card.className = 'mod-card';
+    const head = document.createElement('div'); head.className = 'mod-card-head';
+    if (h.icon_url) { const img = document.createElement('img'); img.className = 'mod-icon'; img.src = h.icon_url; img.alt = ''; img.loading = 'lazy'; head.append(img); }
+    const titles = document.createElement('div'); titles.className = 'mod-titles';
+    const t = document.createElement('div'); t.className = 'mod-title'; t.textContent = h.title || 'Мод';
+    const a = document.createElement('div'); a.className = 'mod-author'; a.textContent = h.author ? ('от ' + h.author) : '';
+    titles.append(t, a); head.append(titles);
+    const d = document.createElement('p'); d.className = 'mod-desc'; d.textContent = h.description || '';
+    const tags = document.createElement('div'); tags.className = 'mod-tags';
+    (h.display_categories || h.categories || []).slice(0, 4).forEach(c => { const s2 = document.createElement('span'); s2.className = 'mod-tag'; s2.textContent = c; tags.append(s2); });
+    (h.versions || []).filter(v => String(v).charAt(0) === '1').slice(-3).forEach(v => { const s2 = document.createElement('span'); s2.className = 'mod-tag mod-tag-ver'; s2.textContent = v; tags.append(s2); });
+    const meta = document.createElement('div'); meta.className = 'mod-meta';
+    meta.textContent = '⬇ ' + modsFmt(h.downloads) + ' · ' + modsFmtDate(h.date_created);
+    const actions = document.createElement('div'); actions.className = 'mod-actions';
+    const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'small-btn mod-dl'; dl.textContent = '💾 Скачать .jar';
+    dl.addEventListener('click', () => downloadModFile(h.latest_version, (h.title || 'mod')));
+    const page = document.createElement('a'); page.className = 'small-btn mod-page'; page.target = '_blank'; page.rel = 'noopener';
+    page.href = 'https://modrinth.com/mod/' + encodeURIComponent(h.slug || h.project_id);
+    page.textContent = 'Страница мода ↗';
+    actions.append(dl, page);
+    card.append(head, d, tags, meta, actions);
+    return card;
+}
+async function downloadModFile(versionId, title) {
+    if (!versionId) { showToast('Файл не найден'); return; }
+    try {
+        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.17' } });
+        if (!res.ok) throw new Error('bad');
+        const v = await res.json();
+        const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
+        if (!f || !f.url) { showToast('Файл не найден'); return; }
+        const a = document.createElement('a');
+        a.href = f.url; a.download = f.filename || (title + '.jar');
+        a.target = '_blank'; a.rel = 'noopener';
+        document.body.append(a); a.click(); a.remove();
+        showToast('Скачивание началось');
+    } catch (e) { showToast('Не удалось скачать'); }
+}
+async function loadMods(reset) {
+    if (MODS.loading) return;
+    if (reset) { MODS.offset = 0; MODS.total = 0; MODS.seen = new Set(); modsUi.list.textContent = ''; }
+    MODS.loading = true;
+    modsUi.error.hidden = true;
+    modsUi.status.textContent = 'Загружаем моды…';
+    const facets = [['project_type:mod']];
+    const cat = modsUi.category.value; const ver = modsUi.version.value;
+    if (cat) facets.push(['categories:' + cat]);
+    if (ver) facets.push(['versions:' + ver]);
+    const params = new URLSearchParams({
+        query: modsUi.query.value.trim(), facets: JSON.stringify(facets),
+        limit: '20', offset: String(MODS.offset), index: modsUi.sort.value
+    });
+    try {
+        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.17' } });
+        if (!res.ok) throw new Error('bad');
+        const data = await res.json();
+        MODS.total = data.total_hits || 0;
+        MODS.offset += (data.hits || []).length;
+        let added = 0;
+        (data.hits || []).forEach(h => { if (!MODS.seen.has(h.project_id)) { MODS.seen.add(h.project_id); modsUi.list.append(modsCard(h)); added++; } });
+        modsUi.status.textContent = added ? ('Показано ' + MODS.seen.size + ' из ' + MODS.total) : '';
+        modsUi.more.hidden = !(MODS.offset < MODS.total && added > 0);
+        if (!MODS.seen.size) modsUi.status.textContent = 'Ничего не нашлось. Попробуй другой запрос.';
+    } catch (e) {
+        modsUi.error.hidden = false;
+        modsUi.errorTitle.textContent = 'Моды не загрузились';
+        modsUi.errorText.textContent = 'Нет связи с Modrinth. Проверь сеть и попробуй ещё раз.';
+    } finally { MODS.loading = false; }
 }
 
 function openPassport() {
@@ -5391,6 +5507,18 @@ function bindEvents() {
     ui.animationBtn.addEventListener('click', toggleWalking);
     ui.forumBtn.addEventListener('click', openForum);
     ui.passportBtn.addEventListener('click', openPassport);
+if (modsUi.btn) modsUi.btn.addEventListener('click', openMods);
+if (modsUi.close) modsUi.close.addEventListener('click', closeMods);
+if (modsUi.searchBtn) modsUi.searchBtn.addEventListener('click', () => loadMods(true));
+if (modsUi.query) modsUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadMods(true); } });
+[modsUi.category, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => loadMods(true)));
+if (modsUi.srcModrinth) modsUi.srcModrinth.addEventListener('click', () => modsSetSource('modrinth'));
+if (modsUi.srcCurse) modsUi.srcCurse.addEventListener('click', () => modsSetSource('curse'));
+if (modsUi.srcInside) modsUi.srcInside.addEventListener('click', () => modsSetSource('inside'));
+if (modsUi.more) modsUi.more.addEventListener('click', () => loadMods(false));
+if (modsUi.retry) modsUi.retry.addEventListener('click', () => loadMods(true));
+if (modsUi.overlay) modsUi.overlay.addEventListener('click', (e) => { if (e.target === modsUi.overlay) closeMods(); });
+
     ui.passportClose.addEventListener('click', closePassport);
     ui.passportCopyUuid.addEventListener('click', copyPassportUuid);
     ui.passportCapeBtn.addEventListener('click', usePassportCape);

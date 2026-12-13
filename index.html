@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="8.16">
+    <meta name="app-version" content="8.17">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -91,6 +91,8 @@
                     <button class="small-btn" id="galleryBtn" type="button" aria-label="Скины по категориям">🧩 Скины</button>
                     <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия">📸 Фотостудия</button>
                     <button class="small-btn wide" id="workshopBtn" type="button" aria-label="Мастерская скина">🎨 Мастерская</button>
+                    <button class="small-btn wide" id="modsBtn" type="button" aria-label="Моды для Minecraft">⚡ Моды</button>
+                    <button class="small-btn wide" id="modsBtn" type="button" aria-label="Моды для Minecraft">⚡ Моды</button>
                     <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
                 </div>
             </div>
@@ -263,7 +265,79 @@
         </div>
     </div>
 
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.16">v8.0</button>
+
+    <div class="sheet-backdrop" id="modsOverlay" hidden>
+        <div class="passport-sheet mods-sheet" role="dialog" aria-modal="true" aria-labelledby="modsTitle">
+            <button class="sheet-close" id="modsClose" type="button" aria-label="Закрыть">✕</button>
+            <h2 class="passport-title" id="modsTitle">⚡ Моды</h2>
+            <div class="passport-sub" id="modsSub">Поиск по Modrinth, CurseForge и Minecraft Inside</div>
+            <div class="mods-search">
+                <label class="sr-only" for="modsQuery">Поиск мода</label>
+                <input type="text" id="modsQuery" placeholder="Название мода…" maxlength="60" autocomplete="off" spellcheck="false">
+                <button class="main-btn mods-go" id="modsSearchBtn" type="button">🔍 Найти</button>
+            </div>
+            <div class="mods-filters">
+                <label class="mods-filter"><span>Категория</span>
+                    <select id="modsCategory">
+                        <option value="">Все</option>
+                        <option value="optimization">Оптимизация</option>
+                        <option value="fabric">Fabric</option>
+                        <option value="quilt">Quilt</option>
+                        <option value="neoforge">NeoForge</option>
+                        <option value="forge">Forge</option>
+                        <option value="adventure">Приключения</option>
+                        <option value="decoration">Украшения</option>
+                        <option value="equipment">Снаряжение</option>
+                        <option value="mobs">Существа</option>
+                        <option value="technology">Техника</option>
+                        <option value="magic">Магия</option>
+                        <option value="worldgen">Генерация мира</option>
+                        <option value="shaders">Шейдеры</option>
+                        <option value="utility">Утилиты</option>
+                        <option value="performance">Производительность</option>
+                    </select></label>
+                <label class="mods-filter"><span>Версия игры</span>
+                    <select id="modsVersion">
+                        <option value="">Любая</option>
+                        <option value="1.21.1">1.21.1</option>
+                        <option value="1.21">1.21</option>
+                        <option value="1.20.6">1.20.6</option>
+                        <option value="1.20.4">1.20.4</option>
+                        <option value="1.20.1">1.20.1</option>
+                        <option value="1.19.4">1.19.4</option>
+                        <option value="1.19.2">1.19.2</option>
+                        <option value="1.18.2">1.18.2</option>
+                        <option value="1.16.5">1.16.5</option>
+                        <option value="1.12.2">1.12.2</option>
+                    </select></label>
+                <label class="mods-filter"><span>Сортировка</span>
+                    <select id="modsSort">
+                        <option value="downloads">По загрузкам</option>
+                        <option value="newest">Сначала новые</option>
+                        <option value="updated">Сначала обновлённые</option>
+                        <option value="follows">По подпискам</option>
+                        <option value="relevance">По релевантности</option>
+                    </select></label>
+            </div>
+            <div class="mods-src" role="group" aria-label="Источник">
+                <button class="studio-chip is-active" type="button" id="modsSrcModrinth">Modrinth</button>
+                <button class="studio-chip" type="button" id="modsSrcCurse">CurseForge ↗</button>
+                <button class="studio-chip" type="button" id="modsSrcInside">Minecraft Inside ↗</button>
+            </div>
+            <div class="mods-list" id="modsList"></div>
+            <button class="gallery-more" id="modsMore" type="button" hidden>Показать ещё</button>
+            <div class="gallery-status" id="modsStatus" role="status" aria-live="polite"></div>
+            <div class="gallery-error" id="modsError" hidden>
+                <div class="gallery-error-icon" aria-hidden="true">📡</div>
+                <div class="gallery-error-title" id="modsErrorTitle">Моды не загрузились</div>
+                <div class="gallery-error-text" id="modsErrorText">Нет связи с Modrinth.</div>
+                <button class="small-btn" id="modsRetry" type="button">🔄 Ещё раз</button>
+            </div>
+            <p class="passport-note">Файлы Modrinth — с официального CDN Modrinth, загрузка идёт прямо в этом окне. CurseForge и Minecraft Inside не дают свой список без ключа, поэтому там ведём на поиск на их сайте.</p>
+        </div>
+    </div>
+
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.17">v8.0</button>
     <script>
         (() => {
             const version = document.querySelector('meta[name="app-version"]').content;
