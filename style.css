@@ -721,26 +721,32 @@ cursor: pointer;
 .workshop-palette { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
 .workshop-colors {
 display: flex;
-flex-wrap: wrap;
+flex-direction: column;
 flex: 1;
-gap: 5px;
-max-height: 192px;
+gap: 8px;
+max-height: 232px;
 overflow-y: auto;
 padding-right: 2px;
-scrollbar-width: thin;
 }
 .workshop-colors::-webkit-scrollbar { width: 5px; }
-.workshop-colors::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-.workshop-colors-split { flex: 0 0 100%; height: 1px; margin: 3px 0; background: var(--border); }
+.workshop-colors::-webkit-scrollbar-track { background: transparent; }
+.workshop-colors::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 3px; }
+.workshop-color-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.workshop-colors-split { flex: 0 0 auto; height: 1px; background: rgba(255, 255, 255, 0.14); }
 .workshop-swatch {
-width: 22px;
-height: 20px;
-border-radius: 6px;
+position: relative;
+width: 100%;
+height: 26px;
+border-radius: 7px;
 border: 2px solid transparent;
 box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 cursor: pointer;
 padding: 0;
+transition: transform 0.12s ease;
 }
+.workshop-swatch.is-empty { visibility: hidden; pointer-events: none; }
+.workshop-swatch:hover { transform: scale(1.06); }
+.workshop-swatch.is-active { border-color: #ffffff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
 .workshop-swatch.is-active { border-color: var(--primary); }
 .workshop-color-btn {
 position: relative;

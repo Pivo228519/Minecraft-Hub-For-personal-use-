@@ -2026,8 +2026,8 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'В мастерской теперь больше 100 цветов.',
-    'Палитра сразу показывает цвета твоего скина.',
+    'Палитра разложена по тонам: каждая строка — один цвет.',
+    'В мастерской больше 100 цветов и цвета твоего скина.',
     'Иконки мастерской нарисованы, а не эмодзи.',
     'Рисовать можно прямо на 3D-модели.'
 ];
@@ -3807,12 +3807,14 @@ function hslToHex(h, s, l) {
     return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
 }
 
-const WORKSHOP_COLORS = (() => {
-    const list = [
-        '#000000', '#131313', '#262626', '#3a3a3a', '#4d4d4d', '#666666',
-        '#808080', '#999999', '#b3b3b3', '#cccccc', '#e6e6e6', '#ffffff',
-        '#2b1a0e', '#4b2e18', '#6d4520', '#8b5a2b', '#a9764a', '#c68642', '#dfa877', '#f0d0b4'
-    ];
+// 6 цветов в строке. Блоки: серые, телесные, а дальше по одной строке на тон.
+const WORKSHOP_NEUTRALS = [
+    '#000000', '#1a1a1a', '#333333', '#4d4d4d', '#666666', '#808080',
+    '#999999', '#b3b3b3', '#cccccc', '#e0e0e0', '#f1f1f1', '#ffffff'
+];
+const WORKSHOP_EARTH = ['#2b1a0e', '#4b2e18', '#6d4520', '#8b5a2b', '#c68642', '#e9c9a8'];
+const WORKSHOP_HUES = (() => {
+    const list = [];
     const hues = [0, 15, 30, 45, 60, 90, 120, 150, 180, 200, 220, 245, 270, 300, 330];
     const levels = [[70, 20], [68, 34], [62, 48], [58, 63], [52, 80], [45, 92]];
     hues.forEach((hue) => {
@@ -3822,6 +3824,7 @@ const WORKSHOP_COLORS = (() => {
     });
     return list;
 })();
+const WORKSHOP_COLORS = WORKSHOP_NEUTRALS.concat(WORKSHOP_EARTH, WORKSHOP_HUES);
 const WORKSHOP_SCALES = [3, 4, 5, 6, 8, 10, 12];
 
 let skipNextBack = false;
@@ -4339,34 +4342,76 @@ function skinPaletteColors(limit) {
     return picked.map((c) => '#' + ((c[0] << 16) | (c[1] << 8) | c[2]).toString(16).padStart(6, '0'));
 }
 
+function hexHueSort(hex) {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const light = (max + min) / 2;
+    const d = max - min;
+    if (d < 0.02) return [999, light];
+    let hue;
+    if (max === r) hue = ((g - b) / d + 6) % 6;
+    else if (max === g) hue = (b - r) / d + 2;
+    else hue = (r - g) / d + 4;
+    return [hue * 60, light];
+}
+
+function sortByTone(colors) {
+    return colors.slice().sort((a, b) => {
+        const ka = hexHueSort(a);
+        const kb = hexHueSort(b);
+        if (ka[0] !== kb[0]) return ka[0] - kb[0];
+        return ka[1] - kb[1];
+    });
+}
+
+function appendColorGrid(colors, pad) {
+    const grid = document.createElement('div');
+    grid.className = 'workshop-color-grid';
+    const list = pad ? colors.slice() : colors;
+    if (pad) {
+        while (list.length % 6) list.push('');
+    }
+    list.forEach((color) => {
+        if (!color) {
+            const gap = document.createElement('span');
+            gap.className = 'workshop-swatch is-empty';
+            grid.appendChild(gap);
+            return;
+        }
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.className = 'workshop-swatch';
+        swatch.style.background = color;
+        swatch.dataset.color = color;
+        swatch.setAttribute('aria-label', 'Цвет ' + color);
+        swatch.addEventListener('click', () => {
+            workshopColor = color;
+            workshopTool = 'brush';
+            if (ui.workshopColor) ui.workshopColor.value = color;
+            syncWorkshopColorDot();
+            syncWorkshopTools();
+        });
+        grid.appendChild(swatch);
+    });
+    ui.workshopColors.appendChild(grid);
+}
+
 function renderWorkshopColors() {
     if (!ui.workshopColors) return;
     ui.workshopColors.textContent = '';
-    const groups = [skinPaletteColors(28), WORKSHOP_COLORS];
-    groups.forEach((colors, index) => {
-        if (!colors.length) return;
-        if (index > 0) {
-            const split = document.createElement('div');
-            split.className = 'workshop-colors-split';
-            ui.workshopColors.appendChild(split);
-        }
-        colors.forEach((color) => {
-            const swatch = document.createElement('button');
-            swatch.type = 'button';
-            swatch.className = 'workshop-swatch';
-            swatch.style.background = color;
-            swatch.dataset.color = color;
-            swatch.setAttribute('aria-label', 'Цвет ' + color);
-            swatch.addEventListener('click', () => {
-                workshopColor = color;
-                workshopTool = 'brush';
-                if (ui.workshopColor) ui.workshopColor.value = color;
-                syncWorkshopColorDot();
-                syncWorkshopTools();
-            });
-            ui.workshopColors.appendChild(swatch);
-        });
-    });
+    const skinColors = sortByTone(skinPaletteColors(24));
+    if (skinColors.length) {
+        appendColorGrid(skinColors, true);
+        const split = document.createElement('div');
+        split.className = 'workshop-colors-split';
+        ui.workshopColors.appendChild(split);
+    }
+    appendColorGrid(WORKSHOP_NEUTRALS);
+    appendColorGrid(WORKSHOP_EARTH);
+    appendColorGrid(WORKSHOP_HUES);
 }
 
 function syncWorkshopColorDot() {
