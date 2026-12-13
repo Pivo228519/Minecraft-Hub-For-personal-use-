@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'В «Модах» загрузчик вынесен в отдельный список, а не в категории. Кнопка «Мастерская» стала обычной, рядом с остальными.',
     'Проверил все окна после «Модов»: паспорт, скины, фотостудия, мастерская и аватарка работают, кнопка «назад» закрывает верхнее окно.',
     'Починил раздел «Моды»: окно открывается, поиск, фильтры, сортировка и скачивание работают.',
     'Добавлен раздел «Моды»: поиск по Modrinth, прямые ссылки на CurseForge и Minecraft Inside.',
@@ -2086,7 +2087,7 @@ let nickCheckId = 0;
 const modsUi = {
     btn: $('modsBtn'), overlay: $('modsOverlay'), close: $('modsClose'),
     query: $('modsQuery'), searchBtn: $('modsSearchBtn'),
-    category: $('modsCategory'), version: $('modsVersion'), sort: $('modsSort'),
+    category: $('modsCategory'), loader: $('modsLoader'), version: $('modsVersion'), sort: $('modsSort'),
     srcModrinth: $('modsSrcModrinth'), srcCurse: $('modsSrcCurse'), srcInside: $('modsSrcInside'),
     list: $('modsList'), more: $('modsMore'), status: $('modsStatus'),
     error: $('modsError'), errorTitle: $('modsErrorTitle'), errorText: $('modsErrorText'), retry: $('modsRetry')
@@ -3359,7 +3360,7 @@ function modsCard(h) {
 async function downloadModFile(versionId, title) {
     if (!versionId) { showToast('Файл не найден'); return; }
     try {
-        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.19' } });
+        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.20' } });
         if (!res.ok) throw new Error('bad');
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
@@ -3378,15 +3379,16 @@ async function loadMods(reset) {
     modsUi.error.hidden = true;
     modsUi.status.textContent = 'Загружаем моды…';
     const facets = [['project_type:mod']];
-    const cat = modsUi.category.value; const ver = modsUi.version.value;
+    const cat = modsUi.category.value; const ldr = modsUi.loader && modsUi.loader.value; const ver = modsUi.version.value;
     if (cat) facets.push(['categories:' + cat]);
+    if (ldr) facets.push(['categories:' + ldr]);
     if (ver) facets.push(['versions:' + ver]);
     const params = new URLSearchParams({
         query: modsUi.query.value.trim(), facets: JSON.stringify(facets),
         limit: '20', offset: String(MODS.offset), index: modsUi.sort.value
     });
     try {
-        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.19' } });
+        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.20' } });
         if (!res.ok) throw new Error('bad');
         const data = await res.json();
         MODS.total = data.total_hits || 0;
@@ -5542,7 +5544,7 @@ if (modsUi.btn) modsUi.btn.addEventListener('click', openMods);
 if (modsUi.close) modsUi.close.addEventListener('click', closeMods);
 if (modsUi.searchBtn) modsUi.searchBtn.addEventListener('click', () => loadMods(true));
 if (modsUi.query) modsUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadMods(true); } });
-[modsUi.category, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => loadMods(true)));
+[modsUi.category, modsUi.loader, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => loadMods(true)));
 if (modsUi.srcModrinth) modsUi.srcModrinth.addEventListener('click', () => modsSetSource('modrinth'));
 if (modsUi.srcCurse) modsUi.srcCurse.addEventListener('click', () => modsSetSource('curse'));
 if (modsUi.srcInside) modsUi.srcInside.addEventListener('click', () => modsSetSource('inside'));
