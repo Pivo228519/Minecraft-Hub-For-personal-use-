@@ -2027,6 +2027,8 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'В слабом режиме вернул размытие цветным пятнам, а панелям — нет.',
+    'Скин не встаёт на паузу при открытии окон.',
     'Скин снова крутится, пока открыто окно паспорта.',
     'Вернул цветные пятна и снег в режим без размытия для слабых телефонов.',
     'Добавил кнопку размытия: на слабых телефонах можно выключить размытие, стекло останется.',
@@ -3649,7 +3651,6 @@ async function openAvatar() {
         return;
     }
     resumeViewerIfVisible(avatarViewer);
-    pauseViewerIfHidden(viewer);
     requestAnimationFrame(resizeAvatarViewer);
     setTimeout(resizeAvatarViewer, 120);
 
@@ -4162,7 +4163,6 @@ function openGallery() {
     galleryTrigger = document.activeElement;
     pushSheet('gallery');
     ui.galleryOverlay.hidden = false;
-    pauseViewerIfHidden(viewer);
     document.body.classList.add('sheet-open');
     updateBackButton();
     ui.galleryClose.focus();
@@ -4437,7 +4437,6 @@ async function openStudio(options) {
         return;
     }
     resumeViewerIfVisible(studioViewer);
-    pauseViewerIfHidden(viewer);
     requestAnimationFrame(resizeStudioViewer);
     setTimeout(resizeStudioViewer, 150);
     setStudioPose(studioPose);
@@ -4538,7 +4537,6 @@ async function openWorkshop() {
     workshopTrigger = document.activeElement;
     pushSheet('workshop');
     ui.workshopOverlay.hidden = false;
-    pauseViewerIfHidden(viewer);
     document.body.classList.add('sheet-open');
     updateBackButton();
     ui.workshopClose.focus();
