@@ -2020,13 +2020,14 @@ const GEAR_LABELS = {
     elytra: '🚫 Снять плащ'
 };
 
-const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '8.0';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '8.0';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Исправил обновления в Telegram: новая версия подхватывается сразу. «Моды» в стеклянном стиле, как всё остальное. Карточка мода открывается целиком, описание можно перевести на русский.',
     'В «Модах» у карточек выбранный загрузчик теперь всегда виден первой меткой.',
     'В «Модах» загрузчик вынесен в отдельный список, а не в категории. Кнопка «Мастерская» стала обычной, рядом с остальными.',
     'Проверил все окна после «Модов»: паспорт, скины, фотостудия, мастерская и аватарка работают, кнопка «назад» закрывает верхнее окно.',
@@ -2091,8 +2092,15 @@ const modsUi = {
     category: $('modsCategory'), loader: $('modsLoader'), version: $('modsVersion'), sort: $('modsSort'),
     srcModrinth: $('modsSrcModrinth'), srcCurse: $('modsSrcCurse'), srcInside: $('modsSrcInside'),
     list: $('modsList'), more: $('modsMore'), status: $('modsStatus'),
-    error: $('modsError'), errorTitle: $('modsErrorTitle'), errorText: $('modsErrorText'), retry: $('modsRetry')
+    error: $('modsError'), errorTitle: $('modsErrorTitle'), errorText: $('modsErrorText'), retry: $('modsRetry'),
+    detailOverlay: $('modDetailOverlay'), detailClose: $('modDetailClose'), detailRetry: $('modDetailRetry'),
+    detailTitle: $('modDetailTitle'), detailAuthor: $('modDetailAuthor'), detailIcon: $('modDetailIcon'),
+    detailStatus: $('modDetailStatus'), detailShort: $('modDetailShort'), detailDownload: $('modDetailDownload'),
+    detailPage: $('modDetailPage'), detailMeta: $('modDetailMeta'), detailTags: $('modDetailTags'),
+    detailBody: $('modDetailBody'), detailTranslate: $('modDetailTranslate'),
+    detailError: $('modDetailError'), detailErrorTitle: $('modDetailErrorTitle'), detailErrorText: $('modDetailErrorText')
 };
+const MOD_DETAIL = { hit: null, full: null, translated: null, showRu: false, trigger: null };
 const MODS = { source: 'modrinth', query: '', offset: 0, total: 0, loading: false, fetched: false, seen: new Set() };
 let modsTrigger = null;
 
@@ -2314,13 +2322,15 @@ function updateBackButton() {
             (ui.galleryOverlay && !ui.galleryOverlay.hidden) ||
             (ui.studioOverlay && !ui.studioOverlay.hidden) ||
             (ui.workshopOverlay && !ui.workshopOverlay.hidden) ||
-            (modsUi.overlay && !modsUi.overlay.hidden);
+            (modsUi.overlay && !modsUi.overlay.hidden) ||
+            (modsUi.detailOverlay && !modsUi.detailOverlay.hidden);
         if (open) tg.BackButton.show();
         else tg.BackButton.hide();
     } catch (e) {  }
 }
 
 function openSheetKind() {
+    if (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) return 'moddetail';
     if (modsUi.overlay && !modsUi.overlay.hidden) return 'mods';
     if (ui.workshopOverlay && !ui.workshopOverlay.hidden) return 'workshop';
     if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
@@ -2363,6 +2373,7 @@ function closeTopSheet(fromPop) {
         else if (kind === 'avatar') closeAvatar();
         else if (kind === 'passport') closePassport();
         else if (kind === 'mods') closeMods();
+        else if (kind === 'moddetail') closeModDetail();
     } finally {
         closingFromPop = false;
     }
@@ -3335,7 +3346,9 @@ function modsSetSource(src) {
 function modsFmt(n) { const x = Number(n) || 0; if (x >= 1e6) return (x / 1e6).toFixed(1) + ' млн'; if (x >= 1e3) return (x / 1e3).toFixed(1) + ' тыс.'; return String(Math.round(x)); }
 function modsFmtDate(ico) { try { return new Date(ico).toLocaleDateString('ru-RU', { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
 function modsCard(h) {
-    const card = document.createElement('article'); card.className = 'mod-card';
+    const card = document.createElement('article'); card.className = 'mod-card mod-card-tap'; card.setAttribute('role', 'button'); card.setAttribute('tabindex', '0'); card.setAttribute('aria-label', 'Open card: ' + (h.title || 'mod'));
+    card.addEventListener('click', () => openModDetail(h, card));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModDetail(h, card); } });
     const head = document.createElement('div'); head.className = 'mod-card-head';
     if (h.icon_url) { const img = document.createElement('img'); img.className = 'mod-icon'; img.src = h.icon_url; img.alt = ''; img.loading = 'lazy'; head.append(img); }
     const titles = document.createElement('div'); titles.className = 'mod-titles';
@@ -3355,10 +3368,11 @@ function modsCard(h) {
     meta.textContent = '⬇ ' + modsFmt(h.downloads) + ' · ' + modsFmtDate(h.date_created);
     const actions = document.createElement('div'); actions.className = 'mod-actions';
     const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'small-btn mod-dl'; dl.textContent = '💾 Скачать .jar';
-    dl.addEventListener('click', () => downloadModFile(h.latest_version, (h.title || 'mod')));
+    dl.addEventListener('click', (e) => { e.stopPropagation(); downloadModFile(h.latest_version, (h.title || 'mod')); });
     const page = document.createElement('a'); page.className = 'small-btn mod-page'; page.target = '_blank'; page.rel = 'noopener';
     page.href = 'https://modrinth.com/mod/' + encodeURIComponent(h.slug || h.project_id);
     page.textContent = 'Страница мода ↗';
+    page.addEventListener('click', (e) => e.stopPropagation());
     actions.append(dl, page);
     card.append(head, d, tags, meta, actions);
     return card;
@@ -3366,7 +3380,7 @@ function modsCard(h) {
 async function downloadModFile(versionId, title) {
     if (!versionId) { showToast('Файл не найден'); return; }
     try {
-        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/8.21' } });
+        const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION + '' } });
         if (!res.ok) throw new Error('bad');
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
@@ -3394,7 +3408,7 @@ async function loadMods(reset) {
         limit: '20', offset: String(MODS.offset), index: modsUi.sort.value
     });
     try {
-        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/8.21' } });
+        const res = await fetch('https://api.modrinth.com/v2/search?' + params.toString(), { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION + '' } });
         if (!res.ok) throw new Error('bad');
         const data = await res.json();
         MODS.total = data.total_hits || 0;
@@ -3409,6 +3423,140 @@ async function loadMods(reset) {
         modsUi.errorTitle.textContent = 'Моды не загрузились';
         modsUi.errorText.textContent = 'Нет связи с Modrinth. Проверь сеть и попробуй ещё раз.';
     } finally { MODS.loading = false; }
+}
+
+function modHasCyrillic(text) { return /[А-Яа-яЁё]/.test(String(text || '')); }
+function modShowDetailError(title, text) {
+    if (!modsUi.detailError) return;
+    modsUi.detailError.hidden = false;
+    if (modsUi.detailErrorTitle) modsUi.detailErrorTitle.textContent = title;
+    if (modsUi.detailErrorText) modsUi.detailErrorText.textContent = text;
+}
+function modRenderDetailBody() {
+    if (!modsUi.detailBody) return;
+    const full = MOD_DETAIL.full;
+    const original = full ? (full.body || full.description || '') : '';
+    const text = (MOD_DETAIL.showRu && MOD_DETAIL.translated) ? MOD_DETAIL.translated : original;
+    modsUi.detailBody.textContent = '';
+    if (!text) { modsUi.detailBody.textContent = 'Описание не указано.'; return; }
+    String(text).split(/\n{2,}/).forEach(part => {
+        const para = document.createElement('p');
+        para.textContent = part;
+        modsUi.detailBody.append(para);
+    });
+    if (modsUi.detailTranslate) {
+        const canTranslate = original && !modHasCyrillic(original) && !modHasCyrillic(MOD_DETAIL.hit && MOD_DETAIL.hit.description);
+        modsUi.detailTranslate.hidden = !canTranslate;
+        modsUi.detailTranslate.textContent = MOD_DETAIL.showRu ? 'Показать оригинал' : '🇷🇺 Перевести на русский';
+    }
+}
+async function modLoadFullDetail() {
+    const hit = MOD_DETAIL.hit;
+    if (!hit) return;
+    if (modsUi.detailError) modsUi.detailError.hidden = true;
+    if (modsUi.detailStatus) modsUi.detailStatus.textContent = 'Загружаем описание…';
+    if (modsUi.detailBody) modsUi.detailBody.textContent = 'Загружаем…';
+    try {
+        const id = hit.project_id || hit.slug;
+        const res = await fetch('https://api.modrinth.com/v2/project/' + encodeURIComponent(id), { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION } });
+        if (!res.ok) throw new Error('bad');
+        MOD_DETAIL.full = await res.json();
+        if (MOD_DETAIL.hit !== hit || !modsUi.detailOverlay || modsUi.detailOverlay.hidden) return;
+        if (modsUi.detailStatus) modsUi.detailStatus.textContent = '';
+        modRenderDetailBody();
+    } catch (e) {
+        if (MOD_DETAIL.hit !== hit) return;
+        if (modsUi.detailStatus) modsUi.detailStatus.textContent = '';
+        if (modsUi.detailBody) modsUi.detailBody.textContent = hit.description || 'Описание не указано.';
+        modShowDetailError('Описание не загрузилось', 'Нет связи с Modrinth. Короткое описание сверху — то, что было в списке.');
+    }
+}
+async function modTranslateDetail() {
+    const full = MOD_DETAIL.full;
+    const original = full ? (full.body || full.description || '') : '';
+    if (!original) return;
+    if (MOD_DETAIL.showRu) { MOD_DETAIL.showRu = false; modRenderDetailBody(); return; }
+    if (MOD_DETAIL.translated) { MOD_DETAIL.showRu = true; modRenderDetailBody(); return; }
+    if (modsUi.detailTranslate) { modsUi.detailTranslate.disabled = true; modsUi.detailTranslate.textContent = 'Переводим…'; }
+    try {
+        const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=' + encodeURIComponent(original);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('bad');
+        const data = await res.json();
+        const parts = (data && data[0]) || [];
+        MOD_DETAIL.translated = parts.map(pp => pp[0] || '').join('').trim();
+        MOD_DETAIL.showRu = true;
+        modRenderDetailBody();
+    } catch (e) {
+        showToast('Перевод не загрузился. Проверь сеть.');
+        if (modsUi.detailTranslate) { modsUi.detailTranslate.disabled = false; modRenderDetailBody(); }
+    }
+}
+function modFillDetailMeta(full, hit) {
+    const proj = full || hit || {};
+    const bits = [];
+    if (proj.downloads != null) bits.push('⬇ ' + modsFmt(proj.downloads));
+    if (proj.followers != null) bits.push('❤️ ' + modsFmt(proj.followers));
+    if (proj.date_created) bits.push('📅 ' + modsFmtDate(proj.date_created));
+    if (proj.date_modified) bits.push('🔄 ' + modsFmtDate(proj.date_modified));
+    if (modsUi.detailMeta) modsUi.detailMeta.textContent = bits.join('  ·  ');
+    if (modsUi.detailTags) {
+        modsUi.detailTags.textContent = '';
+        const cats = (proj.display_categories || proj.categories || hit.display_categories || hit.categories || []);
+        const selectedLoader = modsUi.loader && modsUi.loader.value;
+        cats.forEach(c => {
+            const tag = document.createElement('span');
+            tag.className = 'mod-tag' + (c === selectedLoader ? ' mod-tag-loader' : '');
+            tag.textContent = c;
+            modsUi.detailTags.append(tag);
+        });
+        (hit.versions || []).slice(-5).forEach(v => {
+            const tag = document.createElement('span');
+            tag.className = 'mod-tag mod-tag-ver';
+            tag.textContent = v;
+            modsUi.detailTags.append(tag);
+        });
+    }
+}
+function openModDetail(h, trigger) {
+    if (!modsUi.detailOverlay || !h) return;
+    MOD_DETAIL.hit = h;
+    MOD_DETAIL.full = null;
+    MOD_DETAIL.translated = null;
+    MOD_DETAIL.showRu = false;
+    MOD_DETAIL.trigger = trigger || document.activeElement;
+    const slug = h.slug || h.project_id;
+    if (modsUi.detailTitle) modsUi.detailTitle.textContent = h.title || 'Мод';
+    if (modsUi.detailAuthor) modsUi.detailAuthor.textContent = h.author ? ('от ' + h.author) : '';
+    if (modsUi.detailShort) modsUi.detailShort.textContent = h.description || '';
+    if (modsUi.detailIcon) {
+        if (h.icon_url) { modsUi.detailIcon.src = h.icon_url; modsUi.detailIcon.hidden = false; }
+        else modsUi.detailIcon.hidden = true;
+    }
+    if (modsUi.detailPage) modsUi.detailPage.href = 'https://modrinth.com/mod/' + encodeURIComponent(slug);
+    if (modsUi.detailDownload) {
+        modsUi.detailDownload.disabled = !h.latest_version;
+        modsUi.detailDownload.onclick = () => downloadModFile(h.latest_version, h.title || 'mod');
+    }
+    if (modsUi.detailError) modsUi.detailError.hidden = true;
+    if (modsUi.detailTranslate) modsUi.detailTranslate.hidden = true;
+    modFillDetailMeta(null, h);
+    if (modsUi.detailBody) modsUi.detailBody.textContent = 'Загружаем…';
+    pushSheet('moddetail');
+    modsUi.detailOverlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (modsUi.detailClose) modsUi.detailClose.focus();
+    modLoadFullDetail();
+}
+function closeModDetail() {
+    if (!modsUi.detailOverlay || modsUi.detailOverlay.hidden) return;
+    modsUi.detailOverlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    MOD_DETAIL.hit = null;
+    if (MOD_DETAIL.trigger && MOD_DETAIL.trigger.focus) MOD_DETAIL.trigger.focus();
 }
 
 function openPassport() {
@@ -4150,7 +4298,7 @@ let workshopRedoStack = [];
 let workshopDrawing = false;
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -5555,6 +5703,10 @@ if (modsUi.srcModrinth) modsUi.srcModrinth.addEventListener('click', () => modsS
 if (modsUi.srcCurse) modsUi.srcCurse.addEventListener('click', () => modsSetSource('curse'));
 if (modsUi.srcInside) modsUi.srcInside.addEventListener('click', () => modsSetSource('inside'));
 if (modsUi.more) modsUi.more.addEventListener('click', () => loadMods(false));
+if (modsUi.detailClose) modsUi.detailClose.addEventListener('click', closeModDetail);
+if (modsUi.detailRetry) modsUi.detailRetry.addEventListener('click', () => modLoadFullDetail());
+if (modsUi.detailTranslate) modsUi.detailTranslate.addEventListener('click', () => modTranslateDetail());
+if (modsUi.detailOverlay) modsUi.detailOverlay.addEventListener('click', (e) => { if (e.target === modsUi.detailOverlay) closeModDetail(); });
 if (modsUi.retry) modsUi.retry.addEventListener('click', () => loadMods(true));
 if (modsUi.overlay) modsUi.overlay.addEventListener('click', (e) => { if (e.target === modsUi.overlay) closeMods(); });
 
