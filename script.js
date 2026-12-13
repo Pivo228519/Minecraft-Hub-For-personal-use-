@@ -2019,13 +2019,14 @@ const GEAR_LABELS = {
     elytra: '🚫 Снять плащ'
 };
 
-const APP_VERSION = '7.5';
+const APP_VERSION = '7.6';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Ник в паспорте читается ровно, без слипшихся букв.',
     'Старый скин 64×32 теперь сохраняется как 64×64: такой файл принимает игра.',
     'Новая кнопка «Скачать развёртку скина»: файл сразу готов для игры.',
     'Жест «назад» теперь закрывает окна, а не приложение.',

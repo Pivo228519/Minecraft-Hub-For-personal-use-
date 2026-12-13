@@ -475,7 +475,7 @@ background: var(--input);
 border: 1px solid var(--border);
 image-rendering: pixelated;
 }
-.passport-title { margin: 0; font-size: 18px; font-weight: 900; }
+.passport-title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: 0.3px; font-synthesis: none; overflow-wrap: anywhere; }
 .passport-sub {
 margin: 4px 0 0;
 font-size: 10px;
