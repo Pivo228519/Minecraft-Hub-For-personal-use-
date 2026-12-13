@@ -619,7 +619,8 @@ cursor: pointer;
 }
 .gallery-tab.is-active { border-color: var(--primary); color: var(--primary); }
 .gallery-grid {
-display: grid;
+    display: grid;
+    overflow-anchor: none;
 grid-template-columns: repeat(3, 1fr);
 gap: 8px;
 margin-top: 12px;

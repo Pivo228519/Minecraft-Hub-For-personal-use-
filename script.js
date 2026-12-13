@@ -2028,7 +2028,7 @@ const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
     'В галерее скины подгружаются сами, когда листаешь вниз.',
     'Каталог Mosaicary огромный — листать скины можно без конца.',
-    'Под названием видно, сколько всего скинов в каталоге.',
+    'В длинном списке остаются только последние 300 скинов, чтобы не грузить телефон.',
     'Если подгрузка не удалась, есть кнопка «Ещё раз».'
 ];
 
@@ -3820,6 +3820,7 @@ async function saveAvatarImage() {
 
 const GALLERY_URL = 'https://mosaicary.com/api/skins';
 const GALLERY_LIMIT = 30;
+const GALLERY_KEEP = 300;
 const STUDIO_BGS = {
     night: ['#2b2a63', '#0f0c29', '#00e5ff'],
     sunset: ['#302b63', '#fc6076', '#ffb36b'],
@@ -4120,6 +4121,7 @@ async function loadMoreGallery() {
         const fresh = takeGalleryPage(data);
         if (fresh.length) {
             galleryState.items = galleryState.items.concat(fresh);
+            trimGalleryItems();
             renderGalleryCards(fresh, false);
             saveGalleryCache();
             setGallerySubtitle();
@@ -4134,9 +4136,30 @@ async function loadMoreGallery() {
     if (!galleryState.error) maybeLoadMore();
 }
 
+function trimGalleryCards(extra) {
+    const grid = ui.galleryGrid;
+    if (!grid || extra <= 0) return;
+    const sheet = grid.closest('.passport-sheet');
+    const before = sheet ? sheet.scrollHeight : 0;
+    const oldTop = sheet ? sheet.scrollTop : 0;
+    for (let i = 0; i < extra && grid.firstElementChild; i += 1) {
+        grid.firstElementChild.remove();
+    }
+    if (sheet && oldTop > 0) {
+        sheet.scrollTop = Math.max(0, oldTop - (before - sheet.scrollHeight));
+    }
+}
+
+function trimGalleryItems() {
+    if (galleryState.items.length > GALLERY_KEEP) {
+        galleryState.items = galleryState.items.slice(-GALLERY_KEEP);
+    }
+}
+
 function renderGalleryCards(list, replace) {
     if (!ui.galleryGrid) return;
     if (replace) ui.galleryGrid.textContent = '';
+    else trimGalleryCards(ui.galleryGrid.children.length + list.length - GALLERY_KEEP);
     list.forEach((item) => {
         if (!item || !item.id) return;
         const card = document.createElement('button');
