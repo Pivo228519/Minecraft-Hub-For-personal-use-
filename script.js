@@ -2026,10 +2026,10 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Сохранённая аватарка теперь в точности такая, как скин на экране.',
+    'В режиме «Голова» PNG — крупный портрет скина.',
     'В галерее скины подгружаются сами, когда листаешь вниз.',
-    'Каталог Mosaicary огромный — листать скины можно без конца.',
-    'В длинном списке остаются только последние 300 скинов, чтобы не грузить телефон.',
-    'Если подгрузка не удалась, есть кнопка «Ещё раз».'
+    'В длинном списке остаются только последние 300 скинов, чтобы не грузить телефон.'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -2052,6 +2052,7 @@ let passportTrigger = null;
 const passportCache = new Map();
 let avatarViewer = null;
 let avatarMode = 'full';
+let avatarTexture = '';
 let avatarTrigger = null;
 let nickCheckId = 0;
 
@@ -3617,16 +3618,19 @@ async function openAvatar() {
 
     ui.avatarSub.textContent = '⏳ Загружаем скин...';
     let loaded = false;
+    avatarTexture = '';
     const data = await avatarSkinData(nick);
     if (data) {
         try {
             await avatarViewer.loadSkin(data);
+            avatarTexture = data;
             loaded = true;
         } catch (e) {  }
     }
     if (!loaded) {
         try {
             await avatarViewer.loadSkin(skinUrl(nick));
+            avatarTexture = skinUrl(nick);
             loaded = true;
         } catch (e) { loaded = false; }
     }
@@ -3773,41 +3777,99 @@ async function saveAvatarTexture() {
     }
 }
 
-function avatarPngUrl(nick) {
-    const kind = avatarMode === 'head' ? 'head' : 'body';
-    return 'https://mc-heads.net/' + kind + '/' + encodeURIComponent(nick) + '/512';
+function cropVisible(source) {
+    const work = document.createElement('canvas');
+    work.width = source.width;
+    work.height = source.height;
+    const workCtx = work.getContext('2d');
+    if (!workCtx) return null;
+    workCtx.drawImage(source, 0, 0);
+
+    let minX = source.width;
+    let maxX = -1;
+    let minY = source.height;
+    let maxY = -1;
+    const data = workCtx.getImageData(0, 0, work.width, work.height).data;
+    for (let y = 0; y < work.height; y += 1) {
+        for (let x = 0; x < work.width; x += 1) {
+            if (data[(y * work.width + x) * 4 + 3] > 16) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+            }
+        }
+    }
+    if (maxX < minX || maxY < minY) return null;
+
+    const pad = Math.round(Math.max(maxX - minX, maxY - minY) * 0.05);
+    const x0 = minX - pad;
+    const y0 = minY - pad;
+    const width = (maxX - minX) + pad * 2;
+    const height = (maxY - minY) + pad * 2;
+
+    const out = document.createElement('canvas');
+    out.width = width;
+    out.height = height;
+    const ctx = out.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(work, x0, y0, width, height, 0, 0, width, height);
+    return out;
+}
+
+// Лицо для режима «Голова»: берём его прямо из текстуры скина.
+async function renderHeadBlob() {
+    const img = await loadImageSafe(avatarTexture, 8000);
+    if (!img) return null;
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 8, 8, 8, 8, 0, 0, size, size);
+    if ((img.naturalHeight || 0) >= 64) ctx.drawImage(img, 40, 8, 8, 8, 0, 0, size, size);
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+}
+
+// Рисуем PNG из того же скина, что видит игрок: свой рендер, без чужих картинок.
+async function renderAvatarBlob() {
+    if (!avatarTexture || !window.skinview3d) return null;
+    if (avatarMode === 'head') return renderHeadBlob();
+    const canvas = document.createElement('canvas');
+    const view = new window.skinview3d.SkinViewer({ canvas: canvas, width: 1000, height: 1200 });
+    try {
+        await view.loadSkin(avatarTexture);
+        view.autoRotate = false;
+        view.renderer.setClearColor(0x000000, 0);
+        view.render();
+        const cropped = cropVisible(view.renderer.domElement);
+        if (!cropped) return null;
+        return await new Promise((resolve) => cropped.toBlob(resolve, 'image/png'));
+    } catch (e) {
+        return null;
+    } finally {
+        if (typeof view.dispose === 'function') view.dispose();
+    }
 }
 
 async function saveAvatarImage() {
     const nick = ui.nickname.textContent.trim();
     if (!nick) return;
-    const url = avatarPngUrl(nick);
     const safeName = nick.replace(/[^a-zA-Z0-9_-]/g, '') || 'player';
     const fileName = 'skin-' + safeName + (avatarMode === 'head' ? '-head' : '') + '.png';
+
+    if (!avatarTexture) {
+        notify('⚠️ Скин не загрузился. Подожди и попробуй ещё раз.');
+        return;
+    }
 
     ui.avatarSave.disabled = true;
     ui.avatarSave.textContent = '⏳ Готовим PNG...';
 
     try {
-        if (inTelegram && tg && typeof tg.downloadFile === 'function') {
-            tg.downloadFile({ url: url, file_name: fileName }, (ok) => {
-                notify(ok ? '📥 Файл уходит в память телефона' : '⚠️ Скачивание отменено');
-            });
-            haptic('medium');
-            return;
-        }
-
-        const img = await loadImageSafe(url, 8000);
-        if (!img) throw new Error('image');
-        const size = img.naturalWidth || 512;
-        const canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = img.naturalHeight || 512;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('canvas');
-        ctx.drawImage(img, 0, 0);
-
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        const blob = await renderAvatarBlob();
         if (!blob) throw new Error('blob');
         await saveOrSharePng(blob, fileName, 'Скин ' + nick, 'Скин игрока ' + nick + ' из Minecraft Hub');
     } catch (e) {
