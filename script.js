@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Исправил кнопку перевода в карточке мода и сделал описание читаемым: заголовки, списки, картинки и ссылки вместо сырого текста.',
     'Исправил обновления в Telegram: новая версия подхватывается сразу. «Моды» в стеклянном стиле, как всё остальное. Карточка мода открывается целиком, описание можно перевести на русский.',
     'В «Модах» у карточек выбранный загрузчик теперь всегда виден первой меткой.',
     'В «Модах» загрузчик вынесен в отдельный список, а не в категории. Кнопка «Мастерская» стала обычной, рядом с остальными.',
@@ -3432,6 +3433,184 @@ function modShowDetailError(title, text) {
     if (modsUi.detailErrorTitle) modsUi.detailErrorTitle.textContent = title;
     if (modsUi.detailErrorText) modsUi.detailErrorText.textContent = text;
 }
+function modMdInline(text, parent) {
+    const str = String(text || '');
+    const pattern = /!\[([^\]]*)\]\((https?:[^)\s]+)\)|\[([^\]]+)\]\((https?:[^)\s]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*]+)\*|_([^_]+)_|`([^`]+)`/g;
+    let last = 0;
+    let m;
+    const pushText = (t) => { if (t) parent.append(document.createTextNode(t)); };
+    while ((m = pattern.exec(str)) !== null) {
+        pushText(str.slice(last, m.index));
+        if (m[1] !== undefined || m[2] !== undefined) {
+            const img = document.createElement('img');
+            img.src = m[2];
+            img.alt = m[1] || '';
+            img.loading = 'lazy';
+            img.className = 'mod-md-img';
+            parent.append(img);
+        } else if (m[3] !== undefined) {
+            const a = document.createElement('a');
+            a.href = m[4];
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = m[3];
+            parent.append(a);
+        } else if (m[5] !== undefined || m[6] !== undefined) {
+            const b = document.createElement('strong');
+            b.textContent = m[5] !== undefined ? m[5] : m[6];
+            parent.append(b);
+        } else if (m[7] !== undefined || m[8] !== undefined) {
+            const it = document.createElement('em');
+            it.textContent = m[7] !== undefined ? m[7] : m[8];
+            parent.append(it);
+        } else if (m[9] !== undefined) {
+            const code = document.createElement('code');
+            code.textContent = m[9];
+            parent.append(code);
+        }
+        last = pattern.lastIndex;
+    }
+    pushText(str.slice(last));
+    return parent.childNodes.length > 0;
+}
+function modMdBlock(lines) {
+    const frag = document.createDocumentFragment();
+    let i = 0;
+    const isBlank = (l) => !String(l).trim();
+    const isHr = (l) => /^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l);
+    const isTableSep = (l) => /^\s*\|?[\s:|-]+\|?\s*$/.test(l) && l.indexOf('-') !== -1;
+    while (i < lines.length) {
+        const line = lines[i];
+        if (isBlank(line)) { i++; continue; }
+        if (isHr(line)) {
+            const hr = document.createElement('hr');
+            hr.className = 'mod-md-hr';
+            frag.append(hr);
+            i++;
+            continue;
+        }
+        const heading = line.match(/^(#{1,6})\s+(.*)$/);
+        if (heading) {
+            const level = Math.min(heading[1].length + 2, 6);
+            const h = document.createElement('h' + level);
+            modMdInline(heading[2].trim(), h);
+            frag.append(h);
+            i++;
+            continue;
+        }
+        if (/^\s*([-*]|\+)\s+/.test(line)) {
+            const ul = document.createElement('ul');
+            ul.className = 'mod-md-list';
+            while (i < lines.length && /^\s*([-*]|\+)\s+/.test(lines[i])) {
+                const li = document.createElement('li');
+                modMdInline(lines[i].replace(/^\s*([-*]|\+)\s+/, ''), li);
+                ul.append(li);
+                i++;
+            }
+            frag.append(ul);
+            continue;
+        }
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+            const ol = document.createElement('ol');
+            ol.className = 'mod-md-list';
+            while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) {
+                const li = document.createElement('li');
+                modMdInline(lines[i].replace(/^\s*\d+[.)]\s+/, ''), li);
+                ol.append(li);
+                i++;
+            }
+            frag.append(ol);
+            continue;
+        }
+        if (line.trim().indexOf('|') !== -1 && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+            const splitRow = (row) => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+            const table = document.createElement('table');
+            table.className = 'mod-md-table';
+            const headRow = splitRow(line);
+            const thead = document.createElement('thead');
+            const htr = document.createElement('tr');
+            headRow.forEach(cell => {
+                const th = document.createElement('th');
+                modMdInline(cell, th);
+                htr.append(th);
+            });
+            thead.append(htr);
+            table.append(thead);
+            const tbody = document.createElement('tbody');
+            i += 2;
+            while (i < lines.length && !isBlank(lines[i]) && lines[i].trim().indexOf('|') !== -1) {
+                const tr = document.createElement('tr');
+                splitRow(lines[i]).forEach(cell => {
+                    const td = document.createElement('td');
+                    modMdInline(cell, td);
+                    tr.append(td);
+                });
+                tbody.append(tr);
+                i++;
+            }
+            table.append(tbody);
+            frag.append(table);
+            continue;
+        }
+        if (/^\s*>/.test(line)) {
+            const quoteLines = [];
+            while (i < lines.length && /^\s*>/.test(lines[i])) {
+                quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
+                i++;
+            }
+            const bq = document.createElement('blockquote');
+            bq.className = 'mod-md-quote';
+            bq.append(modMdBlock(quoteLines));
+            frag.append(bq);
+            continue;
+        }
+        const paraLines = [line];
+        i++;
+        while (i < lines.length && !isBlank(lines[i])
+            && !/^(#{1,6})\s+/.test(lines[i])
+            && !/^\s*([-*]|\+)\s+/.test(lines[i])
+            && !/^\s*\d+[.)]\s+/.test(lines[i])
+            && !/^\s*>/.test(lines[i])
+            && !isHr(lines[i])) {
+            paraLines.push(lines[i]);
+            i++;
+        }
+        const para = document.createElement('p');
+        modMdInline(paraLines.join(' '), para);
+        frag.append(para);
+    }
+    return frag;
+}
+function modRenderMarkdown(text) {
+    const frag = document.createDocumentFragment();
+    const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    let i = 0;
+    while (i < lines.length) {
+        if (/^\s*```/.test(lines[i])) {
+            i++;
+            const codeLines = [];
+            while (i < lines.length && !/^\s*```/.test(lines[i])) {
+                codeLines.push(lines[i]);
+                i++;
+            }
+            if (i < lines.length) i++;
+            const pre = document.createElement('pre');
+            pre.className = 'mod-md-code';
+            const code = document.createElement('code');
+            code.textContent = codeLines.join('\n');
+            pre.append(code);
+            frag.append(pre);
+            continue;
+        }
+        const chunk = [];
+        while (i < lines.length && !/^\s*```/.test(lines[i])) {
+            chunk.push(lines[i]);
+            i++;
+        }
+        frag.append(modMdBlock(chunk));
+    }
+    return frag;
+}
 function modRenderDetailBody() {
     if (!modsUi.detailBody) return;
     const full = MOD_DETAIL.full;
@@ -3439,14 +3618,11 @@ function modRenderDetailBody() {
     const text = (MOD_DETAIL.showRu && MOD_DETAIL.translated) ? MOD_DETAIL.translated : original;
     modsUi.detailBody.textContent = '';
     if (!text) { modsUi.detailBody.textContent = 'Описание не указано.'; return; }
-    String(text).split(/\n{2,}/).forEach(part => {
-        const para = document.createElement('p');
-        para.textContent = part;
-        modsUi.detailBody.append(para);
-    });
+    modsUi.detailBody.append(modRenderMarkdown(text));
     if (modsUi.detailTranslate) {
         const canTranslate = original && !modHasCyrillic(original) && !modHasCyrillic(MOD_DETAIL.hit && MOD_DETAIL.hit.description);
         modsUi.detailTranslate.hidden = !canTranslate;
+        modsUi.detailTranslate.disabled = false;
         modsUi.detailTranslate.textContent = MOD_DETAIL.showRu ? 'Показать оригинал' : '🇷🇺 Перевести на русский';
     }
 }
