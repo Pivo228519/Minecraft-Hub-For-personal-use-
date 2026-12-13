@@ -2009,6 +2009,7 @@ const skinUrl = (nick) => 'https://mc-heads.net/skin/' + encodeURIComponent(nick
 const THEMES = ['standard', 'dark'];
 const THEME_NAMES = { standard: 'стандартная', dark: 'тёмная' };
 const THEME_KEY = 'mc_theme';
+const BLUR_KEY = 'mc_blur';
 const NICK_KEY = 'mc_nickname';
 const HISTORY_KEY = 'mc_history';
 const HISTORY_MAX = 6;
@@ -2021,13 +2022,13 @@ const GEAR_LABELS = {
 
 const APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '8.0';
 const SEEN_KEY = 'mc_seen_version';
-const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
+const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Добавил кнопку размытия: на слабых телефонах можно выключить размытие, стекло останется.',
     'Убрал светлую тему. Остались стандартная и тёмная.',
-    'Оптимизировал приложение: работает быстрее, выглядит так же.',
     'Тёмная тема теперь правда тёмная: фон почти чёрный.',
 ];
 
@@ -2213,9 +2214,31 @@ function applyTheme(theme) {
     if (meta) meta.content = theme === 'dark' ? '#020409' : '#0f0c29';
 }
 
+function applyBlur(on) {
+    document.body.classList.toggle('no-blur', !on);
+    if (ui.blurBtn) ui.blurBtn.setAttribute('aria-pressed', on ? 'false' : 'true');
+    writeStorage(BLUR_KEY, on ? 'on' : 'off');
+}
+
+function blurIsOnByDefault() {
+    const cores = navigator.hardwareConcurrency || 8;
+    const memory = navigator.deviceMemory || 8;
+    return !(cores <= 4 || memory <= 4);
+}
+
 function initTheme() {
     const saved = readStorage(THEME_KEY);
     applyTheme(THEMES.includes(saved) ? saved : 'standard');
+    const savedBlur = readStorage(BLUR_KEY);
+    applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
+    if (ui.blurBtn) {
+        ui.blurBtn.addEventListener('click', () => {
+            const off = document.body.classList.contains('no-blur');
+            applyBlur(off);
+            notify(off ? '🌫️ Размытие включено' : '🌫️ Размытие выключено: интерфейс без размытия');
+            haptic();
+        });
+    }
     ui.themeBtn.addEventListener('click', () => {
         themeIndex = (themeIndex + 1) % THEMES.length;
         const next = THEMES[themeIndex];
@@ -5175,6 +5198,7 @@ function cacheElements() {
     ui.toast = $('toast');
     ui.snow = $('snow');
     ui.themeBtn = $('themeBtn');
+    ui.blurBtn = $('blurBtn');
     ui.loginForm = $('loginForm');
     ui.profileCard = $('profileCard');
     ui.nickInput = $('mcNickInput');

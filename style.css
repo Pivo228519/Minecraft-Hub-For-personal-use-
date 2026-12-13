@@ -1162,3 +1162,17 @@ h1 {
 .sheet-backdrop[hidden] { content-visibility: hidden; }
 .app-container { contain: layout paint; }
 .blob { will-change: transform; }
+
+/* Режим без размытия: стекло остаётся, тяжёлое размытие фона убирается.
+   Включается класс на body, когда пользователь нажимает кнопку размытия. */
+.blur-btn { left: 68px; }
+.blur-btn[aria-pressed="true"] { opacity: 0.45; }
+body.no-blur *, body.no-blur *::before, body.no-blur *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.no-blur .bg-blobs { display: none; }
+body.no-blur .snow { display: none; }
+body.no-blur .blob { animation: none; filter: none; }
+body.no-blur .snowflake { animation: none; }
+body.no-blur .app-container { animation: none; }
