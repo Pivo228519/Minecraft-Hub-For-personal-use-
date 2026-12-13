@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Скин снова крутится, пока открыто окно паспорта.',
     'Вернул цветные пятна и снег в режим без размытия для слабых телефонов.',
     'Добавил кнопку размытия: на слабых телефонах можно выключить размытие, стекло останется.',
     'Убрал светлую тему. Остались стандартная и тёмная.',
@@ -3262,7 +3263,6 @@ function openPassport() {
     renderPassportLoading(nick);
     pushSheet('passport');
     ui.passportOverlay.hidden = false;
-    pauseViewerIfHidden(viewer);
     document.body.classList.add('sheet-open');
     ui.passportClose.focus();
     updateBackButton();
@@ -3272,7 +3272,6 @@ function openPassport() {
 function closePassport() {
     if (ui.passportOverlay.hidden) return;
     ui.passportOverlay.hidden = true;
-    resumeViewerIfVisible(viewer);
     document.body.classList.remove('sheet-open');
     updateBackButton();
     dropSheet();
