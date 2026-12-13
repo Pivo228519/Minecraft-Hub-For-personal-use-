@@ -2026,10 +2026,10 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'Пока скин грузится, видна анимация загрузки.',
-    'Ошибки загрузки объясняются простыми словами.',
-    'У ошибки есть кнопка «Попробовать ещё раз».',
-    'Скины в галерее тоже показывают загрузку.'
+    'В галерее скины подгружаются сами, когда листаешь вниз.',
+    'Каталог Mosaicary огромный — листать скины можно без конца.',
+    'Под названием видно, сколько всего скинов в каталоге.',
+    'Если подгрузка не удалась, есть кнопка «Ещё раз».'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -3819,7 +3819,7 @@ async function saveAvatarImage() {
 }
 
 const GALLERY_URL = 'https://mosaicary.com/api/skins';
-const GALLERY_LIMIT = 24;
+const GALLERY_LIMIT = 30;
 const STUDIO_BGS = {
     night: ['#2b2a63', '#0f0c29', '#00e5ff'],
     sunset: ['#302b63', '#fc6076', '#ffb36b'],
@@ -3860,6 +3860,18 @@ let skipNextBack = false;
 let galleryCat = 'popular';
 let galleryCache = {};
 let galleryTrigger = null;
+let galleryMoreObserver = null;
+const galleryState = {
+    cat: 'popular',
+    page: 0,
+    pages: 1,
+    total: 0,
+    loading: false,
+    error: false,
+    token: 0,
+    items: [],
+    seen: new Set()
+};
 let studioViewer = null;
 let studioBg = 'night';
 let studioPose = 'idle';
@@ -3897,10 +3909,102 @@ async function skinBlobUrl(url) {
     }
 }
 
-function galleryUrl(cat) {
-    let url = GALLERY_URL + '?sort=popular&size=64&per=' + GALLERY_LIMIT;
+function galleryUrl(cat, page) {
+    let url = GALLERY_URL + '?sort=popular&size=64&per=' + GALLERY_LIMIT + '&page=' + (page || 1);
     if (cat && cat !== 'popular') url += '&category=' + encodeURIComponent(cat);
     return url;
+}
+
+function galleryNumber(value) {
+    return Number(value || 0).toLocaleString('ru-RU');
+}
+
+function setGalleryMore(text, mode) {
+    if (!ui.galleryMore) return;
+    ui.galleryMore.hidden = !text;
+    ui.galleryMore.disabled = mode === 'loading' || mode === 'done';
+    ui.galleryMore.classList.toggle('is-loading', mode === 'loading');
+    ui.galleryMore.textContent = text || '';
+}
+
+function setGallerySubtitle() {
+    if (!ui.gallerySub) return;
+    ui.gallerySub.textContent = galleryState.total
+        ? 'Каталог Mosaicary · ' + galleryNumber(galleryState.total) + ' скинов'
+        : 'Готовые скины по категориям';
+}
+
+function updateGalleryMore() {
+    if (galleryState.loading) return;
+    if (!galleryState.page) {
+        setGalleryMore('');
+        return;
+    }
+    if (galleryState.page >= galleryState.pages) {
+        setGalleryMore('Это все скины в этой категории', 'done');
+        return;
+    }
+    if (galleryState.error) {
+        setGalleryMore('⚠️ Не загрузилось. Ещё раз', '');
+        return;
+    }
+    setGalleryMore('Показать ещё', '');
+}
+
+function galleryMoreVisible() {
+    if (!ui.galleryMore || ui.galleryMore.hidden) return false;
+    const rect = ui.galleryMore.getBoundingClientRect();
+    return rect.top < (window.innerHeight || 0) && rect.bottom > 0;
+}
+
+function maybeLoadMore() {
+    if (galleryState.loading || galleryState.error) return;
+    if (!galleryMoreVisible()) return;
+    loadMoreGallery();
+}
+
+function initGalleryMore() {
+    if (galleryMoreObserver || !ui.galleryMore) return;
+    if (typeof IntersectionObserver !== 'function') return;
+    galleryMoreObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMoreGallery();
+    }, { rootMargin: '240px 0px' });
+    galleryMoreObserver.observe(ui.galleryMore);
+}
+
+function resetGalleryState(cat) {
+    galleryState.cat = cat;
+    galleryState.page = 0;
+    galleryState.pages = 1;
+    galleryState.total = 0;
+    galleryState.loading = false;
+    galleryState.error = false;
+    galleryState.items = [];
+    galleryState.seen = new Set();
+}
+
+function takeGalleryPage(data) {
+    const list = Array.isArray(data && data.skins) ? data.skins : [];
+    const fresh = [];
+    list.forEach((item) => {
+        if (!item || !item.id || galleryState.seen.has(item.id)) return;
+        galleryState.seen.add(item.id);
+        fresh.push(item);
+    });
+    const reported = Number(data && data.page);
+    galleryState.page = reported > galleryState.page ? reported : galleryState.page + 1;
+    galleryState.pages = Number(data && data.pages) || galleryState.page;
+    galleryState.total = Number(data && data.total) || galleryState.total;
+    return fresh;
+}
+
+function saveGalleryCache() {
+    galleryCache[galleryState.cat] = {
+        items: galleryState.items,
+        page: galleryState.page,
+        pages: galleryState.pages,
+        total: galleryState.total
+    };
 }
 
 function openGallery() {
@@ -3947,30 +4051,49 @@ function renderGallerySkeleton(count) {
 
 async function loadGallery(cat) {
     galleryCat = cat || 'popular';
+    const token = ++galleryState.token;
     const tabs = ui.galleryTabs ? ui.galleryTabs.querySelectorAll('.gallery-tab') : [];
     tabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.cat === galleryCat));
     hideGalleryError();
+    ui.galleryStatus.textContent = '';
 
-    if (galleryCache[galleryCat]) {
-        renderGalleryCards(galleryCache[galleryCat]);
-        ui.galleryStatus.textContent = '';
+    const cached = galleryCache[galleryCat];
+    if (cached && Array.isArray(cached.items) && cached.items.length) {
+        resetGalleryState(galleryCat);
+        galleryState.page = cached.page;
+        galleryState.pages = cached.pages;
+        galleryState.total = cached.total;
+        galleryState.items = cached.items.slice();
+        galleryState.seen = new Set(galleryState.items.map((item) => item.id));
+        renderGalleryCards(galleryState.items, true);
+        setGallerySubtitle();
+        updateGalleryMore();
+        maybeLoadMore();
         return;
     }
 
+    resetGalleryState(galleryCat);
+    setGalleryMore('');
+    setGallerySubtitle();
     renderGallerySkeleton(9);
-    ui.galleryStatus.textContent = '';
     try {
-        const data = await fetchJson(galleryUrl(galleryCat), 12000);
-        const list = Array.isArray(data && data.skins) ? data.skins : [];
-        if (!list.length) throw new Error('empty');
-        galleryCache[galleryCat] = list;
-        if (galleryCat === cat) renderGalleryCards(list);
+        const data = await fetchJson(galleryUrl(galleryCat, 1), 12000);
+        if (token !== galleryState.token) return;
+        const fresh = takeGalleryPage(data);
+        if (!fresh.length) throw new Error('empty');
+        galleryState.items = fresh;
+        renderGalleryCards(fresh, true);
+        saveGalleryCache();
         hideGalleryError();
-        ui.galleryStatus.textContent = '';
+        setGallerySubtitle();
+        updateGalleryMore();
+        maybeLoadMore();
     } catch (e) {
-        if (galleryCat !== cat) return;
+        if (token !== galleryState.token) return;
+        galleryState.page = 0;
+        galleryState.items = [];
         ui.galleryGrid.textContent = '';
-        ui.galleryStatus.textContent = '';
+        setGalleryMore('');
         showGalleryError(
             navigator.onLine === false ? 'Нет интернета' : 'Скины не загрузились',
             navigator.onLine === false
@@ -3980,9 +4103,40 @@ async function loadGallery(cat) {
     }
 }
 
-function renderGalleryCards(list) {
+async function loadMoreGallery() {
+    if (galleryState.loading || galleryState.error) return;
+    if (ui.galleryOverlay && ui.galleryOverlay.hidden) return;
+    if (!galleryState.page || galleryState.page >= galleryState.pages) {
+        updateGalleryMore();
+        return;
+    }
+    const token = galleryState.token;
+    galleryState.loading = true;
+    galleryState.error = false;
+    setGalleryMore('Загружаем ещё скины…', 'loading');
+    try {
+        const data = await fetchJson(galleryUrl(galleryState.cat, galleryState.page + 1), 12000);
+        if (token !== galleryState.token) return;
+        const fresh = takeGalleryPage(data);
+        if (fresh.length) {
+            galleryState.items = galleryState.items.concat(fresh);
+            renderGalleryCards(fresh, false);
+            saveGalleryCache();
+            setGallerySubtitle();
+        }
+    } catch (e) {
+        if (token !== galleryState.token) return;
+        galleryState.error = true;
+    }
+    if (token !== galleryState.token) return;
+    galleryState.loading = false;
+    updateGalleryMore();
+    if (!galleryState.error) maybeLoadMore();
+}
+
+function renderGalleryCards(list, replace) {
     if (!ui.galleryGrid) return;
-    ui.galleryGrid.textContent = '';
+    if (replace) ui.galleryGrid.textContent = '';
     list.forEach((item) => {
         if (!item || !item.id) return;
         const card = document.createElement('button');
@@ -4896,6 +5050,8 @@ function cacheElements() {
     ui.galleryTabs = $('galleryTabs');
     ui.galleryGrid = $('galleryGrid');
     ui.galleryStatus = $('galleryStatus');
+    ui.gallerySub = $('gallerySub');
+    ui.galleryMore = $('galleryMore');
     ui.studioBtn = $('studioBtn');
     ui.studioOverlay = $('studioOverlay');
     ui.studioClose = $('studioClose');
@@ -4971,6 +5127,13 @@ function bindEvents() {
             delete galleryCache[galleryCat];
             hideGalleryError();
             loadGallery(galleryCat);
+        });
+    }
+    if (ui.galleryMore) {
+        ui.galleryMore.addEventListener('click', () => {
+            if (galleryState.loading) return;
+            galleryState.error = false;
+            loadMoreGallery();
         });
     }
     ui.avatarBtn.addEventListener('click', openAvatar);
@@ -5086,6 +5249,7 @@ function init() {
     initTelegram();
     updateGearLabel();
     bindEvents();
+    initGalleryMore();
     renderHistory();
     ui.versionBtn.textContent = 'v' + APP_VERSION;
     ui.versionBtn.setAttribute('aria-label', 'Что нового в версии ' + APP_VERSION);
