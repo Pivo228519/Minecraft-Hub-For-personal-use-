@@ -2026,10 +2026,10 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'Новая «Фотостудия»: фон, поза и готовая картинка 1024×1024.',
-    'Кнопка «Скины»: готовые скины по категориям.',
-    'Новая «Мастерская»: раскрась скин по пикселям и скачай файл 64×64.',
-    'Ник в паспорте показан заглавными буквами.'
+    'В мастерской можно рисовать прямо на 3D-модели.',
+    'Инструменты мастерской — только иконки, без подписей.',
+    'Новые инструменты: заливка, пипетка и возврат действия.',
+    'Фотостудия сохраняет ровно тот кадр, где нажали «Сохранить PNG».'
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -3799,7 +3799,7 @@ const STUDIO_BGS = {
     plain: ['#2a2a2a', '#15181c', '#00e5ff']
 };
 const WORKSHOP_COLORS = ['#000000', '#ffffff', '#c0c0c0', '#868686', '#4a4a4a', '#8b5a2b', '#c68642', '#ff5555', '#ffaa00', '#ffff55', '#55ff55', '#00e5ff', '#5555ff', '#aa00ff', '#ff55ff', '#2e7d32'];
-const WORKSHOP_SCALES = [4, 6, 8, 10, 12];
+const WORKSHOP_SCALES = [3, 4, 5, 6, 8, 10, 12];
 
 let skipNextBack = false;
 let galleryCat = 'popular';
@@ -3811,11 +3811,15 @@ let studioPose = 'idle';
 let studioTrigger = null;
 let studioBlobUrl = '';
 let workshopTrigger = null;
+let workshopViewer = null;
 let workshopTex = null;
+let workshopNick = '';
+let workshopView = '3d';
 let workshopScale = 6;
 let workshopTool = 'brush';
 let workshopColor = '#00e5ff';
 let workshopUndoStack = [];
+let workshopRedoStack = [];
 let workshopDrawing = false;
 
 function anySheetOpen() {
@@ -4040,6 +4044,23 @@ function closeStudio() {
 
 async function saveStudioImage() {
     if (!studioViewer) return;
+    const source = studioViewer.canvas;
+    if (!source || !source.width || !source.height) {
+        notify('⚠️ Скин ещё не готов. Подожди секунду.');
+        return;
+    }
+
+    // Сразу снимаем кадр: сохранится та поза, где нажали кнопку.
+    const shot = document.createElement('canvas');
+    shot.width = source.width;
+    shot.height = source.height;
+    const shotCtx = shot.getContext('2d');
+    if (!shotCtx) return;
+    shotCtx.drawImage(source, 0, 0);
+
+    const animation = studioViewer.animation;
+    if (animation) animation.paused = true;
+
     const nick = ui.nickname.textContent.trim();
     ui.studioSave.disabled = true;
     ui.studioSave.textContent = '⏳ Готовим PNG...';
@@ -4064,14 +4085,13 @@ async function saveStudioImage() {
         ctx.fillStyle = glow;
         ctx.fillRect(0, 0, size, size);
 
-        const source = studioViewer.canvas;
-        const sw = source.width;
-        const sh = source.height;
+        const sw = shot.width;
+        const sh = shot.height;
         if (!sw || !sh) throw new Error('empty');
         const scale = Math.min((size * 0.94) / sw, (size * 0.94) / sh);
         const dw = sw * scale;
         const dh = sh * scale;
-        ctx.drawImage(source, (size - dw) / 2, (size - dh) / 2, dw, dh);
+        ctx.drawImage(shot, (size - dw) / 2, (size - dh) / 2, dw, dh);
 
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('blob');
@@ -4080,12 +4100,13 @@ async function saveStudioImage() {
     } catch (e) {
         notify('⚠️ Картинка не сохранилась. Попробуй ещё раз.');
     } finally {
+        if (animation) animation.paused = false;
         ui.studioSave.disabled = false;
         ui.studioSave.textContent = '💾 Сохранить PNG';
     }
 }
 
-function openWorkshop() {
+async function openWorkshop() {
     if (!ui.workshopOverlay) return;
     workshopTrigger = document.activeElement;
     pushSheet('workshop');
@@ -4095,9 +4116,97 @@ function openWorkshop() {
     ui.workshopClose.focus();
     renderWorkshopColors();
     syncWorkshopTools();
-    const boxWidth = (ui.workshopScroll && ui.workshopScroll.clientWidth ? ui.workshopScroll.clientWidth : 330) - 18;
-    workshopScale = WORKSHOP_SCALES.find((scale) => 64 * scale <= boxWidth) || WORKSHOP_SCALES[0];
-    loadWorkshopTexture();
+    const sheet = ui.workshopOverlay.querySelector('.passport-sheet');
+    const boxWidth = (sheet && sheet.clientWidth ? sheet.clientWidth : 380) - 40;
+    workshopScale = WORKSHOP_SCALES.filter((scale) => 64 * scale <= boxWidth).pop() || 4;
+    setWorkshopView(workshopView);
+    const viewerOk = ensureWorkshopViewer();
+    if (viewerOk) resizeWorkshopViewer();
+    const nick = ui.nickname.textContent.trim();
+    if (!workshopTex || workshopNick !== nick) await loadWorkshopTexture();
+    else drawWorkshop();
+    if (viewerOk && workshopTex) {
+        try {
+            await workshopViewer.loadSkin(workshopTex);
+            syncWorkshopModel();
+        } catch (e) {  }
+    }
+    requestAnimationFrame(resizeWorkshopViewer);
+    setTimeout(resizeWorkshopViewer, 150);
+}
+
+function resizeWorkshopViewer() {
+    if (!workshopViewer || !ui.workshopCanvas3d) return;
+    const rect = ui.workshopCanvas3d.parentElement.getBoundingClientRect();
+    const width = Math.round(rect.width);
+    const height = Math.round(rect.height);
+    if (width <= 0 || height <= 0) return;
+    if (typeof workshopViewer.setSize === 'function') workshopViewer.setSize(width, height);
+    else {
+        workshopViewer.width = width;
+        workshopViewer.height = height;
+    }
+}
+
+function ensureWorkshopViewer() {
+    if (workshopViewer) return true;
+    if (!window.skinview3d || !ui.workshopCanvas3d) return false;
+    try {
+        workshopViewer = new window.skinview3d.SkinViewer({
+            canvas: ui.workshopCanvas3d,
+            width: 300,
+            height: 220,
+            skin: DEFAULT_SKIN
+        });
+        workshopViewer.controls.enableZoom = false;
+        workshopViewer.controls.enablePan = false;
+        workshopViewer.autoRotate = false;
+        workshopViewer.renderer.setClearColor(0x000000, 0);
+        return true;
+    } catch (e) {
+        console.error('[Minecraft Hub] Ошибка мастерской:', e);
+        return false;
+    }
+}
+
+function syncWorkshopModel() {
+    if (!workshopViewer || !workshopTex) return;
+    const canvas = workshopViewer.skinCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(workshopTex, 0, 0);
+    const textures = [workshopViewer.skinTexture];
+    if (workshopViewer.playerObject && workshopViewer.playerObject.skin) textures.push(workshopViewer.playerObject.skin.map);
+    textures.forEach((texture) => {
+        if (texture) texture.needsUpdate = true;
+    });
+}
+
+function syncWorkshopControls() {
+    if (!workshopViewer) return;
+    workshopViewer.controls.enableRotate = workshopView === '3d' && workshopTool === 'move';
+}
+
+function setWorkshopView(view) {
+    workshopView = view === '2d' ? '2d' : '3d';
+    const is3d = workshopView === '3d';
+    if (ui.workshopStage) ui.workshopStage.hidden = !is3d;
+    if (ui.workshopScroll) ui.workshopScroll.hidden = is3d;
+    if (ui.workshopView3d) ui.workshopView3d.classList.toggle('is-active', is3d);
+    if (ui.workshopView2d) ui.workshopView2d.classList.toggle('is-active', !is3d);
+    if (ui.workshopZoomIn) ui.workshopZoomIn.hidden = is3d;
+    if (ui.workshopZoomOut) ui.workshopZoomOut.hidden = is3d;
+    if (ui.workshopMove) ui.workshopMove.disabled = !is3d;
+    syncWorkshopControls();
+    if (is3d) {
+        requestAnimationFrame(resizeWorkshopViewer);
+        setTimeout(resizeWorkshopViewer, 120);
+    } else {
+        drawWorkshop();
+    }
 }
 
 function closeWorkshop() {
@@ -4134,8 +4243,11 @@ async function loadWorkshopTexture() {
     }
 
     workshopTex = canvas;
+    workshopNick = nick;
     workshopUndoStack = [];
+    workshopRedoStack = [];
     drawWorkshop();
+    syncWorkshopModel();
     if (!ui.workshopOverlay.hidden) {
         ui.workshopSub.textContent = nick ? nick + ' · рисуй пиксели' : 'Рисуй пиксели';
     }
@@ -4191,13 +4303,24 @@ function renderWorkshopColors() {
 }
 
 function syncWorkshopTools() {
-    if (ui.workshopBrush) ui.workshopBrush.classList.toggle('is-active', workshopTool === 'brush');
-    if (ui.workshopEraser) ui.workshopEraser.classList.toggle('is-active', workshopTool === 'eraser');
+    const tools = [
+        ['move', ui.workshopMove],
+        ['brush', ui.workshopBrush],
+        ['eraser', ui.workshopEraser],
+        ['fill', ui.workshopFill],
+        ['pick', ui.workshopPick]
+    ];
+    tools.forEach((entry) => {
+        if (entry[1]) entry[1].classList.toggle('is-active', workshopTool === entry[0]);
+    });
     if (ui.workshopColors) {
         ui.workshopColors.querySelectorAll('.workshop-swatch').forEach((swatch) => {
             swatch.classList.toggle('is-active', workshopTool === 'brush' && swatch.dataset.color === workshopColor);
         });
     }
+    if (ui.workshopUndo) ui.workshopUndo.disabled = !workshopUndoStack.length;
+    if (ui.workshopRedo) ui.workshopRedo.disabled = !workshopRedoStack.length;
+    syncWorkshopControls();
 }
 
 function workshopSnapshot() {
@@ -4206,21 +4329,45 @@ function workshopSnapshot() {
     if (!ctx) return;
     workshopUndoStack.push(ctx.getImageData(0, 0, 64, 64));
     if (workshopUndoStack.length > 25) workshopUndoStack.shift();
+    workshopRedoStack = [];
+}
+
+function workshopApplyState(state) {
+    if (!workshopTex || !state) return;
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    ctx.putImageData(state, 0, 0);
+    if (workshopView === '2d') drawWorkshop();
+    syncWorkshopModel();
 }
 
 function workshopUndo() {
-    const state = workshopUndoStack.pop();
-    if (!state) {
+    if (!workshopUndoStack.length) {
         notify('↩️ Отменять нечего');
         return;
     }
     const ctx = workshopTex.getContext('2d');
     if (!ctx) return;
-    ctx.putImageData(state, 0, 0);
-    drawWorkshop();
+    workshopRedoStack.push(ctx.getImageData(0, 0, 64, 64));
+    if (workshopRedoStack.length > 25) workshopRedoStack.shift();
+    workshopApplyState(workshopUndoStack.pop());
+    syncWorkshopTools();
 }
 
-function workshopPoint(event) {
+function workshopRedo() {
+    if (!workshopRedoStack.length) {
+        notify('↪️ Возвращать нечего');
+        return;
+    }
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    workshopUndoStack.push(ctx.getImageData(0, 0, 64, 64));
+    workshopApplyState(workshopRedoStack.pop());
+    syncWorkshopTools();
+}
+
+function workshopTexelAt(event) {
+    if (workshopView === '3d') return pickModelTexel(workshopViewer, event);
     const canvas = ui.workshopCanvas;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
@@ -4231,19 +4378,252 @@ function workshopPoint(event) {
     return { x, y };
 }
 
-function workshopPaint(event) {
+function hexToRgba(hex) {
+    const value = String(hex || '').replace('#', '');
+    if (value.length !== 6) return [0, 0, 0, 255];
+    const num = parseInt(value, 16);
+    return [(num >> 16) & 255, (num >> 8) & 255, num & 255, 255];
+}
+
+function workshopFill(x, y) {
     if (!workshopTex) return;
-    const point = workshopPoint(event);
-    if (!point) return;
     const ctx = workshopTex.getContext('2d');
     if (!ctx) return;
-    if (workshopTool === 'eraser') {
-        ctx.clearRect(point.x, point.y, 1, 1);
-    } else {
+    const image = ctx.getImageData(0, 0, 64, 64);
+    const data = image.data;
+    const start = (y * 64 + x) * 4;
+    const target = [data[start], data[start + 1], data[start + 2], data[start + 3]];
+    const fill = workshopTool === 'eraser' ? [0, 0, 0, 0] : hexToRgba(workshopColor);
+    const same = target[3] === fill[3] && target[0] === fill[0] && target[1] === fill[1] && target[2] === fill[2];
+    if (same) return;
+    const seen = new Uint8Array(64 * 64);
+    const stack = [x, y];
+    while (stack.length) {
+        const py = stack.pop();
+        const px = stack.pop();
+        if (px < 0 || py < 0 || px > 63 || py > 63) continue;
+        const index = py * 64 + px;
+        if (seen[index]) continue;
+        const offset = index * 4;
+        const near = Math.abs(data[offset] - target[0]) < 32 &&
+            Math.abs(data[offset + 1] - target[1]) < 32 &&
+            Math.abs(data[offset + 2] - target[2]) < 32 &&
+            Math.abs(data[offset + 3] - target[3]) < 32;
+        if (!near) continue;
+        seen[index] = 1;
+        data[offset] = fill[0];
+        data[offset + 1] = fill[1];
+        data[offset + 2] = fill[2];
+        data[offset + 3] = fill[3];
+        stack.push(px + 1, py, px - 1, py, px, py + 1, px, py - 1);
+    }
+    ctx.putImageData(image, 0, 0);
+    if (workshopView === '2d') drawWorkshop();
+    syncWorkshopModel();
+}
+
+function workshopPaintTexel(point) {
+    if (!workshopTex || !point) return;
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    if (workshopTool === 'pick') {
+        const data = ctx.getImageData(point.x, point.y, 1, 1).data;
+        const hex = '#' + [data[0], data[1], data[2]].map((n) => n.toString(16).padStart(2, '0')).join('');
+        workshopColor = hex;
+        if (ui.workshopColor) ui.workshopColor.value = hex;
+        workshopTool = 'brush';
+        syncWorkshopTools();
+        notify('💧 Цвет ' + hex);
+        return;
+    }
+    if (workshopTool === 'fill') {
+        workshopFill(point.x, point.y);
+        return;
+    }
+    if (workshopTool === 'eraser') ctx.clearRect(point.x, point.y, 1, 1);
+    else {
         ctx.fillStyle = workshopColor;
         ctx.fillRect(point.x, point.y, 1, 1);
     }
-    drawWorkshop();
+    if (workshopView === '2d') drawWorkshop();
+    syncWorkshopModel();
+}
+
+function workshopPaintEvent(event, first) {
+    if (!first && (workshopTool === 'fill' || workshopTool === 'pick')) return;
+    const point = workshopTexelAt(event);
+    if (!point) return;
+    workshopPaintTexel(point);
+}
+
+function workshopPointerDown(event) {
+    if (!workshopTex) return;
+    if (workshopView === '3d' && workshopTool === 'move') return;
+    event.preventDefault();
+    const target = event.currentTarget;
+    if (target && target.setPointerCapture) {
+        try { target.setPointerCapture(event.pointerId); } catch (e) {  }
+    }
+    workshopDrawing = true;
+    workshopSnapshot();
+    syncWorkshopTools();
+    workshopPaintEvent(event, true);
+}
+
+function workshopPointerMove(event) {
+    if (!workshopDrawing) return;
+    event.preventDefault();
+    workshopPaintEvent(event, false);
+}
+
+function stopWorkshopDrawing() {
+    workshopDrawing = false;
+}
+
+function mat4Invert(m) {
+    const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3];
+    const a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7];
+    const a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11];
+    const a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+    const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10;
+    const b03 = a01 * a12 - a02 * a11, b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+    const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30, b08 = a20 * a33 - a23 * a30;
+    const b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+    let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (!det) return null;
+    det = 1 / det;
+    return [
+        (a11 * b11 - a12 * b10 + a13 * b09) * det,
+        (a02 * b10 - a01 * b11 - a03 * b09) * det,
+        (a31 * b05 - a32 * b04 + a33 * b03) * det,
+        (a22 * b04 - a21 * b05 - a23 * b03) * det,
+        (a12 * b08 - a10 * b11 - a13 * b07) * det,
+        (a00 * b11 - a02 * b08 + a03 * b07) * det,
+        (a32 * b02 - a30 * b05 - a33 * b01) * det,
+        (a20 * b05 - a22 * b02 + a23 * b01) * det,
+        (a10 * b10 - a11 * b08 + a13 * b06) * det,
+        (a01 * b08 - a00 * b10 - a03 * b06) * det,
+        (a30 * b04 - a31 * b02 + a33 * b00) * det,
+        (a21 * b02 - a20 * b04 - a23 * b00) * det,
+        (a11 * b07 - a10 * b09 - a12 * b06) * det,
+        (a00 * b09 - a01 * b07 + a02 * b06) * det,
+        (a31 * b01 - a30 * b03 - a32 * b00) * det,
+        (a20 * b03 - a21 * b01 + a22 * b00) * det
+    ];
+}
+
+function mat4Point(m, x, y, z) {
+    const w = m[3] * x + m[7] * y + m[11] * z + m[15] || 1;
+    return [
+        (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
+        (m[1] * x + m[5] * y + m[9] * z + m[13]) / w,
+        (m[2] * x + m[6] * y + m[10] * z + m[14]) / w
+    ];
+}
+
+function vecNormalize(x, y, z) {
+    const len = Math.sqrt(x * x + y * y + z * z);
+    if (!len) return null;
+    return [x / len, y / len, z / len];
+}
+
+function rayTriangle(ox, oy, oz, dx, dy, dz, ax, ay, az, bx, by, bz, cx, cy, cz) {
+    const e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+    const e2x = cx - ax, e2y = cy - ay, e2z = cz - az;
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (det > -1e-8 && det < 1e-8) return null;
+    const inv = 1 / det;
+    const tx = ox - ax, ty = oy - ay, tz = oz - az;
+    const u = (tx * px + ty * py + tz * pz) * inv;
+    if (u < -1e-4 || u > 1.0001) return null;
+    const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    const v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < -1e-4 || u + v > 1.0001) return null;
+    const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    if (t <= 0) return null;
+    return { t: t, u: u, v: v };
+}
+
+function pickModelTexel(viewer, event) {
+    if (!viewer || !ui.workshopCanvas3d) return null;
+    const canvas = ui.workshopCanvas3d;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const camera = viewer.camera;
+    const root = viewer.playerObject;
+    if (!camera || !root) return null;
+    const invProj = mat4Invert(camera.projectionMatrix.elements);
+    if (!invProj) return null;
+    const camWorld = camera.matrixWorld.elements;
+    const ndcX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    const nearLocal = mat4Point(invProj, ndcX, ndcY, -1);
+    const farLocal = mat4Point(invProj, ndcX, ndcY, 1);
+    const near = mat4Point(camWorld, nearLocal[0], nearLocal[1], nearLocal[2]);
+    const far = mat4Point(camWorld, farLocal[0], farLocal[1], farLocal[2]);
+    const dir = vecNormalize(far[0] - near[0], far[1] - near[1], far[2] - near[2]);
+    if (!dir) return null;
+
+    root.updateMatrixWorld(true);
+    const meshes = [];
+    root.traverse((obj) => {
+        if (obj.isMesh && obj.name === 'inner' && obj.visible) meshes.push(obj);
+    });
+
+    let best = null;
+    meshes.forEach((mesh) => {
+        const geometry = mesh.geometry;
+        if (!geometry || !geometry.attributes) return;
+        const position = geometry.attributes.position;
+        const uv = geometry.attributes.uv;
+        if (!position || !uv) return;
+        const world = mesh.matrixWorld.elements;
+        const invWorld = mat4Invert(world);
+        if (!invWorld) return;
+        const origin = mat4Point(invWorld, near[0], near[1], near[2]);
+        const localDir = vecNormalize(
+            invWorld[0] * dir[0] + invWorld[4] * dir[1] + invWorld[8] * dir[2],
+            invWorld[1] * dir[0] + invWorld[5] * dir[1] + invWorld[9] * dir[2],
+            invWorld[2] * dir[0] + invWorld[6] * dir[1] + invWorld[10] * dir[2]
+        );
+        if (!localDir) return;
+        const index = geometry.index ? geometry.index.array : null;
+        const count = index ? index.length : position.count;
+        for (let i = 0; i + 2 < count; i += 3) {
+            const ia = index ? index[i] : i;
+            const ib = index ? index[i + 1] : i + 1;
+            const ic = index ? index[i + 2] : i + 2;
+            const hit = rayTriangle(
+                origin[0], origin[1], origin[2], localDir[0], localDir[1], localDir[2],
+                position.getX(ia), position.getY(ia), position.getZ(ia),
+                position.getX(ib), position.getY(ib), position.getZ(ib),
+                position.getX(ic), position.getY(ic), position.getZ(ic)
+            );
+            if (!hit) continue;
+            const worldPoint = mat4Point(
+                world,
+                origin[0] + localDir[0] * hit.t,
+                origin[1] + localDir[1] * hit.t,
+                origin[2] + localDir[2] * hit.t
+            );
+            const dist = Math.pow(worldPoint[0] - near[0], 2) + Math.pow(worldPoint[1] - near[1], 2) + Math.pow(worldPoint[2] - near[2], 2);
+            if (best && dist >= best.dist) continue;
+            const uA = uv.getX(ia), vA = uv.getY(ia);
+            const uB = uv.getX(ib), vB = uv.getY(ib);
+            const uC = uv.getX(ic), vC = uv.getY(ic);
+            best = {
+                dist: dist,
+                u: uA + hit.u * (uB - uA) + hit.v * (uC - uA),
+                v: vA + hit.u * (vB - vA) + hit.v * (vC - vA)
+            };
+        }
+    });
+
+    if (!best) return null;
+    const x = Math.max(0, Math.min(63, Math.floor(best.u * 64)));
+    const y = Math.max(0, Math.min(63, Math.floor((1 - best.v) * 64)));
+    return { x: x, y: y };
 }
 
 function workshopZoom(delta) {
@@ -4345,11 +4725,20 @@ function cacheElements() {
     ui.workshopClose = $('workshopClose');
     ui.workshopSub = $('workshopSub');
     ui.workshopCanvas = $('workshopCanvas');
+    ui.workshopCanvas3d = $('workshopCanvas3d');
+    ui.workshopStage = $('workshopStage');
+    ui.workshopScroll = $('workshopScroll');
     ui.workshopColors = $('workshopColors');
     ui.workshopColor = $('workshopColor');
+    ui.workshopMove = $('workshopMove');
     ui.workshopBrush = $('workshopBrush');
     ui.workshopEraser = $('workshopEraser');
+    ui.workshopFill = $('workshopFill');
+    ui.workshopPick = $('workshopPick');
     ui.workshopUndo = $('workshopUndo');
+    ui.workshopRedo = $('workshopRedo');
+    ui.workshopView3d = $('workshopView3d');
+    ui.workshopView2d = $('workshopView2d');
     ui.workshopZoomIn = $('workshopZoomIn');
     ui.workshopZoomOut = $('workshopZoomOut');
     ui.workshopSave = $('workshopSave');
@@ -4425,15 +4814,19 @@ function bindEvents() {
     ui.workshopOverlay.addEventListener('click', (e) => {
         if (e.target === ui.workshopOverlay) closeWorkshop();
     });
-    ui.workshopBrush.addEventListener('click', () => {
-        workshopTool = 'brush';
+    const setWorkshopTool = (tool) => {
+        workshopTool = tool;
         syncWorkshopTools();
-    });
-    ui.workshopEraser.addEventListener('click', () => {
-        workshopTool = 'eraser';
-        syncWorkshopTools();
-    });
+    };
+    ui.workshopMove.addEventListener('click', () => setWorkshopTool('move'));
+    ui.workshopBrush.addEventListener('click', () => setWorkshopTool('brush'));
+    ui.workshopEraser.addEventListener('click', () => setWorkshopTool('eraser'));
+    ui.workshopFill.addEventListener('click', () => setWorkshopTool('fill'));
+    ui.workshopPick.addEventListener('click', () => setWorkshopTool('pick'));
     ui.workshopUndo.addEventListener('click', workshopUndo);
+    ui.workshopRedo.addEventListener('click', workshopRedo);
+    ui.workshopView3d.addEventListener('click', () => setWorkshopView('3d'));
+    ui.workshopView2d.addEventListener('click', () => setWorkshopView('2d'));
     ui.workshopZoomIn.addEventListener('click', () => workshopZoom(1));
     ui.workshopZoomOut.addEventListener('click', () => workshopZoom(-1));
     ui.workshopColor.addEventListener('input', () => {
@@ -4442,19 +4835,12 @@ function bindEvents() {
         syncWorkshopTools();
     });
     ui.workshopSave.addEventListener('click', saveWorkshopPng);
-    ui.workshopCanvas.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        workshopDrawing = true;
-        workshopSnapshot();
-        if (ui.workshopCanvas.setPointerCapture) ui.workshopCanvas.setPointerCapture(e.pointerId);
-        workshopPaint(e);
+    [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
+        canvas.addEventListener('pointerdown', workshopPointerDown);
+        canvas.addEventListener('pointermove', workshopPointerMove);
+        canvas.addEventListener('pointerup', stopWorkshopDrawing);
+        canvas.addEventListener('pointercancel', stopWorkshopDrawing);
     });
-    ui.workshopCanvas.addEventListener('pointermove', (e) => {
-        if (workshopDrawing) workshopPaint(e);
-    });
-    const stopPainting = () => { workshopDrawing = false; };
-    ui.workshopCanvas.addEventListener('pointerup', stopPainting);
-    ui.workshopCanvas.addEventListener('pointercancel', stopPainting);
     ui.avatarOverlay.addEventListener('click', (e) => {
         if (e.target === ui.avatarOverlay) closeAvatar();
     });
@@ -4487,6 +4873,7 @@ function bindEvents() {
         resizeViewer();
         resizeAvatarViewer();
         resizeStudioViewer();
+        resizeWorkshopViewer();
     });
     document.addEventListener('visibilitychange', syncRenderState);
 

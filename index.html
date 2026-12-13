@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="8.0">
+    <meta name="app-version" content="8.1">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -188,27 +188,40 @@
         <div class="passport-sheet workshop-sheet" role="dialog" aria-modal="true" aria-labelledby="workshopTitle">
             <button class="sheet-close" id="workshopClose" type="button" aria-label="Закрыть">✕</button>
             <h2 class="passport-title" id="workshopTitle">Мастерская</h2>
-            <div class="passport-sub" id="workshopSub">Раскрась скин по пикселям</div>
-            <div class="workshop-scroll" id="workshopScroll">
+            <div class="passport-sub" id="workshopSub">Рисуй прямо на модели</div>
+            <div class="workshop-stage" id="workshopStage">
+                <canvas id="workshopCanvas3d" role="img" aria-label="3D-модель скина для рисования"></canvas>
+            </div>
+            <div class="workshop-scroll" id="workshopScroll" hidden>
                 <canvas id="workshopCanvas" width="384" height="384" class="workshop-canvas" role="img" aria-label="Развёртка скина для рисования"></canvas>
             </div>
-            <div class="workshop-colors" id="workshopColors" role="group" aria-label="Цвет"></div>
-            <label class="workshop-pick">Свой цвет
-                <input type="color" id="workshopColor" value="#00e5ff">
-            </label>
-            <div class="workshop-tools">
-                <button class="studio-chip is-active" id="workshopBrush" type="button">🖌 Кисть</button>
-                <button class="studio-chip" id="workshopEraser" type="button">🧽 Ластик</button>
-                <button class="studio-chip" id="workshopUndo" type="button">↩️ Отмена</button>
-                <button class="studio-chip" id="workshopZoomOut" type="button" aria-label="Мельче">−</button>
-                <button class="studio-chip" id="workshopZoomIn" type="button" aria-label="Крупнее">＋</button>
+            <div class="workshop-bar">
+                <div class="workshop-tools" role="toolbar" aria-label="Инструменты">
+                    <button class="tool-btn" id="workshopMove" type="button" aria-label="Крутить модель" title="Крутить модель">✋</button>
+                    <button class="tool-btn is-active" id="workshopBrush" type="button" aria-label="Кисть" title="Кисть">✏️</button>
+                    <button class="tool-btn" id="workshopEraser" type="button" aria-label="Ластик" title="Ластик">🧽</button>
+                    <button class="tool-btn" id="workshopFill" type="button" aria-label="Заливка" title="Заливка">🪣</button>
+                    <button class="tool-btn" id="workshopPick" type="button" aria-label="Пипетка" title="Пипетка">💧</button>
+                    <button class="tool-btn" id="workshopUndo" type="button" aria-label="Отменить" title="Отменить">↩️</button>
+                    <button class="tool-btn" id="workshopRedo" type="button" aria-label="Вернуть" title="Вернуть">↪️</button>
+                </div>
+                <div class="workshop-views" role="group" aria-label="Вид">
+                    <button class="tool-btn is-active" id="workshopView3d" type="button" aria-label="Вид 3D" title="3D">🧊</button>
+                    <button class="tool-btn" id="workshopView2d" type="button" aria-label="Развёртка 2D" title="Развёртка">▦</button>
+                    <button class="tool-btn" id="workshopZoomOut" type="button" aria-label="Мельче" title="Мельче" hidden>−</button>
+                    <button class="tool-btn" id="workshopZoomIn" type="button" aria-label="Крупнее" title="Крупнее" hidden>＋</button>
+                </div>
+            </div>
+            <div class="workshop-palette">
+                <div class="workshop-colors" id="workshopColors" role="group" aria-label="Цвет"></div>
+                <input type="color" id="workshopColor" class="workshop-color" value="#00e5ff" aria-label="Свой цвет" title="Свой цвет">
             </div>
             <button class="main-btn" id="workshopSave" type="button">💾 Скачать скин 64×64</button>
             <p class="passport-note">Файл 64×64 подходит для игры. Это вся текстура скина, как в настройках игры.</p>
         </div>
     </div>
 
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.0">v8.0</button>
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.1">v8.0</button>
     <script>
         (() => {
             const version = document.querySelector('meta[name="app-version"]').content;
