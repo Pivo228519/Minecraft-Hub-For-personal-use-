@@ -2825,13 +2825,14 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         elytra: '🚫 Снять плащ'
     };
 
-    const APP_VERSION = '7.4';
+    const APP_VERSION = '7.5';
     const SEEN_KEY = 'mc_seen_version';
     const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY];
     const SKIN_CACHE_KEY = 'mc_skin_cache';
     const PASSPORT_CACHE_KEY = 'mc_passport_cache';
     const PASSPORT_CACHE_MAX = 10;
     const CHANGELOG = [
+        'Старый скин 64×32 теперь сохраняется как 64×64: такой файл принимает игра.',
         'Новая кнопка «Скачать развёртку скина»: файл сразу готов для игры.',
         'Жест «назад» теперь закрывает окна, а не приложение.',
         'Кнопка «Сохранить PNG» сохраняет скин в память телефона.',
@@ -4480,6 +4481,46 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         return skinUrl(nick);
     }
 
+    // Старый файл скина 64×32 телефоны могут не принять.
+    // Поэтому делаем современный 64×64: левые нога и рука — зеркало правых.
+    function legacySkinTo64x64(img) {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h || h * 2 !== w) return null;
+        const s = w / 64;
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = w;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(img, 0, 0);
+
+        const mirror = (sx, sy, sw, sh, dx, dy) => {
+            ctx.save();
+            ctx.translate((dx + sw) * s, dy * s);
+            ctx.scale(-1, 1);
+            ctx.drawImage(img, sx * s, sy * s, sw * s, sh * s, 0, 0, sw * s, sh * s);
+            ctx.restore();
+        };
+
+        // Левая нога: блок (16,48).
+        mirror(4, 16, 4, 4, 20, 48);
+        mirror(8, 16, 4, 4, 24, 48);
+        mirror(0, 20, 4, 12, 24, 52);
+        mirror(4, 20, 4, 12, 20, 52);
+        mirror(8, 20, 4, 12, 16, 52);
+        mirror(12, 20, 4, 12, 28, 52);
+        // Левая рука: блок (32,48).
+        mirror(44, 16, 4, 4, 36, 48);
+        mirror(48, 16, 4, 4, 40, 48);
+        mirror(40, 20, 4, 12, 40, 52);
+        mirror(44, 20, 4, 12, 36, 52);
+        mirror(48, 20, 4, 12, 32, 52);
+        mirror(52, 20, 4, 12, 44, 52);
+        return canvas;
+    }
+
     async function saveAvatarTexture() {
         const nick = ui.nickname.textContent.trim();
         if (!nick) return;
@@ -4491,6 +4532,42 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
         ui.avatarSaveTexture.textContent = '⏳ Готовим скин...';
 
         try {
+            const img = await loadImageSafe(url, 8000);
+            const fixed = img ? legacySkinTo64x64(img) : null;
+
+            if (fixed) {
+                const blob = await new Promise((resolve) => fixed.toBlob(resolve, 'image/png'));
+                if (!blob) throw new Error('blob');
+
+                if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+                    // Родное окно Telegram берёт только ссылку, поэтому даём data-ссылку.
+                    // Если Telegram её не принял, ниже сработает запасной путь.
+                    const dataUrl = fixed.toDataURL('image/png');
+                    const ok = await new Promise((resolve) => {
+                        let settled = false;
+                        const done = (value) => {
+                            if (settled) return;
+                            settled = true;
+                            resolve(!!value);
+                        };
+                        try {
+                            tg.downloadFile({ url: dataUrl, file_name: fileName }, done);
+                        } catch (e) {
+                            done(false);
+                        }
+                        setTimeout(() => done(false), 8000);
+                    });
+                    if (ok) {
+                        notify('📥 Скин уходит в память телефона');
+                        haptic('medium');
+                        return;
+                    }
+                }
+
+                await saveOrSharePng(blob, fileName, 'Скин ' + nick, 'Развёртка скина ' + nick + ' из Minecraft Hub');
+                return;
+            }
+
             if (inTelegram && tg && typeof tg.downloadFile === 'function') {
                 tg.downloadFile({ url: url, file_name: fileName }, (ok) => {
                     notify(ok ? '📥 Скин уходит в память телефона' : '⚠️ Скачивание отменено');
@@ -4499,7 +4576,7 @@ float contrastN=contrast(rgbaM,rgbaN);float contrastS=contrast(rgbaM,rgbaS);floa
                 return;
             }
 
-            // Скачиваем файл как есть, без перерисовки: так он точно подойдёт игре.
+            // Современный файл 64×64 скачиваем как есть, без перерисовки.
             let blob = null;
             try {
                 const response = await fetch(url, { cache: 'no-store' });
