@@ -2006,8 +2006,8 @@ const DEFAULT_SKIN = 'https://mc-heads.net/skin/Steve';
 const FORUM_URL = 'https://minecraft-inside.ru/forum/';
 const skinUrl = (nick) => 'https://mc-heads.net/skin/' + encodeURIComponent(nick);
 
-const THEMES = ['standard', 'light', 'dark'];
-const THEME_NAMES = { standard: 'стандартная', light: 'светлая', dark: 'тёмная' };
+const THEMES = ['standard', 'dark'];
+const THEME_NAMES = { standard: 'стандартная', dark: 'тёмная' };
 const THEME_KEY = 'mc_theme';
 const NICK_KEY = 'mc_nickname';
 const HISTORY_KEY = 'mc_history';
@@ -2026,10 +2026,9 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'Убрал гирлянду и цветные огни, кнопки стали прозрачнее.',
-    'Новый интерфейс в стиле стекла: полупрозрачные панели и мягкое размытие.',
-    'Галерея больше не прыгает вниз: новые скины появляются, а ты остаёшься на месте.',
-    'Превьюшки в галерее грузятся быстрее: первыми идут те, что видно на экране.',
+    'Убрал светлую тему. Остались стандартная и тёмная.',
+    'Оптимизировал приложение: работает быстрее, выглядит так же.',
+    'Тёмная тема теперь правда тёмная: фон почти чёрный.',
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -2051,6 +2050,26 @@ let passportNick = '';
 let passportTrigger = null;
 const passportCache = new Map();
 let avatarViewer = null;
+const viewerSizes = new WeakMap();
+function setViewerSizeIfChanged(instance, width, height) {
+    if (!instance || width <= 0 || height <= 0) return;
+    const prev = viewerSizes.get(instance);
+    if (prev && prev[0] === width && prev[1] === height) return;
+    viewerSizes.set(instance, [width, height]);
+    if (typeof instance.setSize === 'function') instance.setSize(width, height);
+    else {
+        instance.width = width;
+        instance.height = height;
+    }
+}
+function pauseViewerIfHidden(instance) {
+    if (!instance || !('renderPaused' in instance)) return;
+    try { instance.renderPaused = true; } catch (e) {  }
+}
+function resumeViewerIfVisible(instance) {
+    if (!instance || !('renderPaused' in instance)) return;
+    try { instance.renderPaused = document.hidden; } catch (e) {  }
+}
 let avatarMode = 'full';
 let avatarTexture = '';
 let avatarTrigger = null;
@@ -2168,7 +2187,7 @@ function applyTelegramTheme() {
         root.setProperty('--input', toRgba(p.secondary_bg_color, 0.9));
     }
     if (p.hint_color) root.setProperty('--border', toRgba(p.hint_color, 0.3));
-    document.body.dataset.tgScheme = tg.colorScheme === 'light' ? 'light' : 'dark';
+    document.body.dataset.tgScheme = 'dark';
 }
 
 function clearTelegramTheme() {
@@ -2180,6 +2199,7 @@ function clearTelegramTheme() {
 }
 
 function applyTheme(theme) {
+    if (theme === 'light') theme = 'standard';
     themeIndex = Math.max(0, THEMES.indexOf(theme));
     if (theme === 'standard') {
         document.body.removeAttribute('data-theme');
@@ -2190,7 +2210,7 @@ function applyTheme(theme) {
     }
     writeStorage(THEME_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'light' ? '#e0eafc' : theme === 'dark' ? '#020409' : '#0f0c29';
+    if (meta) meta.content = theme === 'dark' ? '#020409' : '#0f0c29';
 }
 
 function initTheme() {
@@ -2415,19 +2435,14 @@ function ensureViewer() {
 function resizeViewer() {
     if (!viewer) return;
     const rect = ui.viewerContainer.getBoundingClientRect();
-    const width = Math.round(rect.width);
-    const height = Math.round(rect.height);
-    if (width <= 0 || height <= 0) return;
-    if (typeof viewer.setSize === 'function') viewer.setSize(width, height);
-    else {
-        viewer.width = width;
-        viewer.height = height;
-    }
+    setViewerSizeIfChanged(viewer, Math.round(rect.width), Math.round(rect.height));
 }
 
 function syncRenderState() {
-    if (!viewer) return;
-    if ('renderPaused' in viewer) viewer.renderPaused = document.hidden;
+    [viewer, avatarViewer, studioViewer, workshopViewer].forEach((instance) => {
+        if (!instance || !('renderPaused' in instance)) return;
+        try { instance.renderPaused = document.hidden; } catch (e) {  }
+    });
 }
 
 function readModel() {
@@ -3223,6 +3238,7 @@ function openPassport() {
     renderPassportLoading(nick);
     pushSheet('passport');
     ui.passportOverlay.hidden = false;
+    pauseViewerIfHidden(viewer);
     document.body.classList.add('sheet-open');
     ui.passportClose.focus();
     updateBackButton();
@@ -3232,6 +3248,7 @@ function openPassport() {
 function closePassport() {
     if (ui.passportOverlay.hidden) return;
     ui.passportOverlay.hidden = true;
+    resumeViewerIfVisible(viewer);
     document.body.classList.remove('sheet-open');
     updateBackButton();
     dropSheet();
@@ -3549,12 +3566,7 @@ function resizeAvatarViewer() {
     const rect = ui.avatarCanvas.parentElement.getBoundingClientRect();
     const width = Math.round(rect.width);
     const height = Math.round(rect.height);
-    if (width <= 0 || height <= 0) return;
-    if (typeof avatarViewer.setSize === 'function') avatarViewer.setSize(width, height);
-    else {
-        avatarViewer.width = width;
-        avatarViewer.height = height;
-    }
+    setViewerSizeIfChanged(avatarViewer, width, height);
 }
 
 function ensureAvatarViewer() {
@@ -3613,6 +3625,8 @@ async function openAvatar() {
         notify('⚠️ 3D недоступно');
         return;
     }
+    resumeViewerIfVisible(avatarViewer);
+    pauseViewerIfHidden(viewer);
     requestAnimationFrame(resizeAvatarViewer);
     setTimeout(resizeAvatarViewer, 120);
 
@@ -3643,6 +3657,8 @@ async function openAvatar() {
 function closeAvatar() {
     if (!ui.avatarOverlay || ui.avatarOverlay.hidden) return;
     ui.avatarOverlay.hidden = true;
+    pauseViewerIfHidden(avatarViewer);
+    resumeViewerIfVisible(viewer);
     document.body.classList.remove('sheet-open');
     updateBackButton();
     dropSheet();
@@ -4123,6 +4139,7 @@ function openGallery() {
     galleryTrigger = document.activeElement;
     pushSheet('gallery');
     ui.galleryOverlay.hidden = false;
+    pauseViewerIfHidden(viewer);
     document.body.classList.add('sheet-open');
     updateBackButton();
     ui.galleryClose.focus();
@@ -4132,6 +4149,7 @@ function openGallery() {
 function closeGallery() {
     if (!ui.galleryOverlay || ui.galleryOverlay.hidden) return;
     ui.galleryOverlay.hidden = true;
+    resumeViewerIfVisible(viewer);
     syncSheetOpen();
     updateBackButton();
     dropSheet();
@@ -4324,12 +4342,7 @@ function resizeStudioViewer() {
     const rect = ui.studioCanvas.parentElement.getBoundingClientRect();
     const width = Math.round(rect.width);
     const height = Math.round(rect.height);
-    if (width <= 0 || height <= 0) return;
-    if (typeof studioViewer.setSize === 'function') studioViewer.setSize(width, height);
-    else {
-        studioViewer.width = width;
-        studioViewer.height = height;
-    }
+    setViewerSizeIfChanged(studioViewer, width, height);
 }
 
 function ensureStudioViewer() {
@@ -4400,6 +4413,8 @@ async function openStudio(options) {
         ui.studioSub.textContent = '3D недоступно';
         return;
     }
+    resumeViewerIfVisible(studioViewer);
+    pauseViewerIfHidden(viewer);
     requestAnimationFrame(resizeStudioViewer);
     setTimeout(resizeStudioViewer, 150);
     setStudioPose(studioPose);
@@ -4423,6 +4438,8 @@ async function openStudio(options) {
 function closeStudio() {
     if (!ui.studioOverlay || ui.studioOverlay.hidden) return;
     ui.studioOverlay.hidden = true;
+    pauseViewerIfHidden(studioViewer);
+    resumeViewerIfVisible(viewer);
     syncSheetOpen();
     updateBackButton();
     dropSheet();
@@ -4498,6 +4515,7 @@ async function openWorkshop() {
     workshopTrigger = document.activeElement;
     pushSheet('workshop');
     ui.workshopOverlay.hidden = false;
+    pauseViewerIfHidden(viewer);
     document.body.classList.add('sheet-open');
     updateBackButton();
     ui.workshopClose.focus();
@@ -4508,7 +4526,7 @@ async function openWorkshop() {
     workshopScale = WORKSHOP_SCALES.filter((scale) => 64 * scale <= boxWidth).pop() || 4;
     setWorkshopView(workshopView);
     const viewerOk = ensureWorkshopViewer();
-    if (viewerOk) resizeWorkshopViewer();
+    if (viewerOk) { resumeViewerIfVisible(workshopViewer); resizeWorkshopViewer(); }
     const nick = ui.nickname.textContent.trim();
     if (!workshopTex || workshopNick !== nick) await loadWorkshopTexture();
     else drawWorkshop();
@@ -4527,12 +4545,7 @@ function resizeWorkshopViewer() {
     const rect = ui.workshopCanvas3d.parentElement.getBoundingClientRect();
     const width = Math.round(rect.width);
     const height = Math.round(rect.height);
-    if (width <= 0 || height <= 0) return;
-    if (typeof workshopViewer.setSize === 'function') workshopViewer.setSize(width, height);
-    else {
-        workshopViewer.width = width;
-        workshopViewer.height = height;
-    }
+    setViewerSizeIfChanged(workshopViewer, width, height);
 }
 
 function ensureWorkshopViewer() {
@@ -4599,6 +4612,8 @@ function setWorkshopView(view) {
 function closeWorkshop() {
     if (!ui.workshopOverlay || ui.workshopOverlay.hidden) return;
     ui.workshopOverlay.hidden = true;
+    pauseViewerIfHidden(workshopViewer);
+    resumeViewerIfVisible(viewer);
     syncSheetOpen();
     updateBackButton();
     dropSheet();
@@ -5372,11 +5387,15 @@ function bindEvents() {
         if (e.key === 'Escape') closeTopSheet();
     });
 
+    let resizeTimer = 0;
     window.addEventListener('resize', () => {
-        resizeViewer();
-        resizeAvatarViewer();
-        resizeStudioViewer();
-        resizeWorkshopViewer();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            resizeViewer();
+            resizeAvatarViewer();
+            resizeStudioViewer();
+            resizeWorkshopViewer();
+        }, 120);
     });
     document.addEventListener('visibilitychange', syncRenderState);
 
