@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Скачивание модов идёт через загрузки Telegram, без перехода в браузер.',
     'Убрал кнопку «Обновить»: теперь приложение само открывает новую версию. Кнопка «Моды» одна на всю ширину сразу под кнопкой ходьбы.',
     'Справа внизу добавлена кнопка «Обновить»: она сама открывает новую версию. Кнопки «Сменить» и «Моды» теперь сразу под кнопкой ходьбы.',
     'На телефоне в Telegram новая версия теперь открывается сама, даже если там осталась старая копия.',
@@ -3382,19 +3383,31 @@ function modsCard(h) {
     return card;
 }
 async function downloadModFile(versionId, title) {
-    if (!versionId) { showToast('Файл не найден'); return; }
+    if (!versionId) { notify('Файл не найден'); return; }
     try {
         const res = await fetch('https://api.modrinth.com/v2/version/' + encodeURIComponent(versionId), { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION + '' } });
         if (!res.ok) throw new Error('bad');
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
-        if (!f || !f.url) { showToast('Файл не найден'); return; }
+        if (!f || !f.url) { notify('Файл не найден'); return; }
+        const fileName = f.filename || (title + '.jar');
+
+        if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+            notify('📥 Файл скачивается');
+            haptic('medium');
+            tg.downloadFile({ url: f.url, file_name: fileName }, (ok) => {
+                if (ok) notify('📥 Файл сохранён в загрузках Telegram');
+                else notify('Скачивание отменено');
+            });
+            return;
+        }
+
         const a = document.createElement('a');
-        a.href = f.url; a.download = f.filename || (title + '.jar');
+        a.href = f.url; a.download = fileName;
         a.target = '_blank'; a.rel = 'noopener';
         document.body.append(a); a.click(); a.remove();
-        showToast('Скачивание началось');
-    } catch (e) { showToast('Не удалось скачать'); }
+        notify('Скачивание началось');
+    } catch (e) { notify('Не удалось скачать'); }
 }
 async function loadMods(reset) {
     if (MODS.loading) return;
@@ -3667,7 +3680,7 @@ async function modTranslateDetail() {
         MOD_DETAIL.showRu = true;
         modRenderDetailBody();
     } catch (e) {
-        showToast('Перевод не загрузился. Проверь сеть.');
+        notify('Перевод не загрузился. Проверь сеть.');
         if (modsUi.detailTranslate) { modsUi.detailTranslate.disabled = false; modRenderDetailBody(); }
     }
 }
