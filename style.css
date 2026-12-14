@@ -1415,6 +1415,18 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
 .bedrock-card .mod-icon { border-radius: 12px; }
 .bedrock-card .mod-title { overflow-wrap: anywhere; white-space: normal; }
 .bedrock-card .mod-meta { margin-top: 8px; font-size: 12px; opacity: 0.8; }
+.bedrock-file {
+    display: flex; align-items: center; gap: 7px;
+    margin-top: 8px; padding: 7px 10px;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 12px; font-weight: 600; line-height: 1.3;
+}
+[data-theme="dark"] .bedrock-file { background: rgba(255, 255, 255, 0.04); }
+.bedrock-file .ic { flex: none; width: 13px; height: 13px; margin: 0; stroke-width: 2; opacity: 0.8; }
+.bedrock-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bedrock-file-size { flex: none; margin-left: auto; opacity: 0.75; font-weight: 700; }
+.bedrock-file.is-err { opacity: 0.6; font-weight: 400; }
 .bedrock-card .mod-actions .mod-page { text-decoration: none; }
 
 /* Кнопка «Скачать развёртку» в «Скинах» */
