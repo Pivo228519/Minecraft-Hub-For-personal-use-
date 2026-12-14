@@ -1417,15 +1417,16 @@ body.no-blur .app-container { animation: none; }
         #0b1019;
 }
 body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -webkit-backdrop-filter: none; }
-/* Без размытия окна и панели должны быть плотными, иначе видно текст под ними. */
-body.no-blur .passport-sheet, body.no-blur .app-container, body.no-blur .viewer-container {
-    background: rgba(18, 24, 38, 0.96);
-}
-body.no-blur[data-theme="dark"] .passport-sheet,
-body.no-blur[data-theme="dark"] .app-container,
-body.no-blur[data-theme="dark"] .viewer-container {
-    background: rgba(8, 10, 16, 0.98);
-}
+/* Без размытия: прозрачность ОСТАЁТСЯ (как просил пользователь).
+   Окна полупрозрачные, но плотнее обычных, чтобы текст под ними не спорил с верхним.
+   Тяжёлое размытие (backdrop-filter) по-прежнему выключено правилом выше — это и экономит батарею. */
+body.no-blur .passport-sheet { background: linear-gradient(165deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 42%, rgba(255,255,255,.10)), rgba(22,30,46,.62); }
+body.no-blur .app-container { background: linear-gradient(155deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 38%, rgba(255,255,255,.09)), rgba(22,30,46,.55); }
+body.no-blur .viewer-container.open, body.no-blur .viewer-container { background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(16,22,36,.55); }
+body.no-blur[data-theme="dark"] .passport-sheet { background: linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.01) 45%), rgba(7,10,17,.78); }
+body.no-blur[data-theme="dark"] .app-container { background: linear-gradient(155deg, rgba(255,255,255,.06), rgba(255,255,255,.01) 38%), rgba(8,12,20,.68); }
+body.no-blur[data-theme="dark"] .viewer-container { background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01)), rgba(6,8,13,.72); }
+body.no-blur .gallery-card, body.no-blur .gallery-tab, body.no-blur .small-btn { backdrop-filter: none; -webkit-backdrop-filter: none; }
 .mods-src { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .mods-list { display: flex; flex-direction: column; gap: 10px; }
 .mod-card { border: 1px solid var(--border, rgba(255,255,255,.14)); background: rgba(255,255,255,.04); border-radius: 14px; padding: 10px 12px; }
@@ -1569,3 +1570,12 @@ body.no-blur[data-theme="dark"] .viewer-container {
     background: linear-gradient(90deg, #38bdf8, #5eead4);
     transition: width .5s ease;
 }
+
+/* v9.24: недавние запросы поиска скинов */
+.gallery-recent { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.gallery-recent[hidden] { display: none; }
+.gallery-recent-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,.06); color: var(--text); font-size: 12px; font-family: inherit; cursor: pointer; }
+.gallery-recent-chip .rx { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; opacity: .7; }
+.gallery-recent-chip .rx:active { opacity: 1; }
+/* v9.24: бейдж совпадения на карточке результата поиска */
+.gallery-match { position: absolute; left: 6px; top: 6px; z-index: 2; padding: 2px 7px; border-radius: 999px; background: rgba(111,233,255,.22); border: 1px solid rgba(111,233,255,.55); color: #dff8ff; font-size: 10px; font-weight: 700; }

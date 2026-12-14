@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.23'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.24'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,9 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Поиск скинов исправлен: раньше каталог показывал просто популярные скины, теперь — только совпадения по запросу (например, по слову «кот» больше не будет чужих скинов).',
+    'В режиме для слабых устройств прозрачность стекол вернулась: окна снова полупрозрачные, тяжёлое размытие при этом выключено, как и раньше.',
+    'Новое: недавние запросы в поиске скинов. Искал «учитель» — он останется под поиском одной кнопкой, лишнее убирается крестиком.',
     'Большой словарь умного поиска (~1700 готовых фраз): животные, профессии, породы собак и кошек, аниме, супергерои, мифология, народы мира, одежда, динозавры, змеи, насекомые и ещё много тем — теперь поиск понимает почти любое описание скина своими словами.',
     'Умный поиск скинов: напиши своими словами, например «учитель» или «скин накачанного мужика», и приложение найдёт похожие скины в каталоге.',
     'В «Bedrock» исправлена кнопка скачивания: если в релизе нет файла .mcaddon, кнопка «Скачать» теперь неактивна и приглушена, а не выглядит рабочей.',
@@ -3365,11 +3368,49 @@ function gallerySearchMode() {
 }
 
 function galleryUrl(cat, page) {
-    let url = GALLERY_URL + '?sort=popular&size=64&per=' + GALLERY_LIMIT + '&page=' + (page || 1);
     const smart = gallerySmartQuery(gallerySmartSearchText());
-    if (smart) url += '&search=' + encodeURIComponent(smart);
-    else if (cat && cat !== 'popular') url += '&category=' + encodeURIComponent(cat);
+    // В поиске НЕ шлём sort=popular: иначе каталог отдаёт просто популярные скины,
+    // а не совпадения. Реальный параметр поиска у Mosaicary — q (все слова должны совпасть:
+    // в имени, тегах, имени автора). Без поиска — как раньше, популярные/категория.
+    let url = GALLERY_URL + '?size=64&per=' + GALLERY_LIMIT + '&page=' + (page || 1);
+    if (smart) url += '&q=' + encodeURIComponent(smart);
+    else {
+        url += '&sort=popular';
+        if (cat && cat !== 'popular') url += '&category=' + encodeURIComponent(cat);
+    }
     return url;
+}
+function gallerySearchWords() {
+    const q = gallerySmartQuery(gallerySmartSearchText());
+    return q ? q.toLowerCase().split(/\s+/).filter(Boolean) : [];
+}
+function galleryItemMatches(item) {
+    // Грубая проверка уже у себя: оставляем только скины, где слова запроса есть
+    // в имени или тегах. Так случайные популярные скины не проходят в выдачу.
+    const words = window.__gallerySearchWords || [];
+    if (!words.length) return true;
+    const name = String(item.name || '').toLowerCase();
+    const tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
+    const hay = name + ' ' + tags;
+    return words.some((w) => hay.indexOf(w) >= 0 || w.indexOf(hay.trim().split(/\s+/)[0] || ' ') >= 0 && w.length >= 3);
+}
+function gallerySortByMatch(items) {
+    const words = window.__gallerySearchWords || [];
+    if (!words.length) return items;
+    const score = (item) => {
+        const name = String(item.name || '').toLowerCase();
+        const tags = Array.isArray(item.tags) ? item.tags.join(' ').toLowerCase() : '';
+        const hay = name + ' ' + tags;
+        let sc = 0;
+        words.forEach((w) => {
+            if (name.indexOf(w) >= 0) sc += 3;
+            else if (tags.indexOf(w) >= 0) sc += 1;
+        });
+        return sc;
+    };
+    return items.map((item, idx) => ({ item, idx, sc: score(item) }))
+        .sort((a, b) => (b.sc - a.sc) || (a.idx - b.idx))
+        .map((x) => x.item);
 }
 function galleryEffectiveCat() {
     return gallerySmartSearchText() ? 'smart:' + gallerySmartQuery(gallerySmartSearchText()) : galleryCat;
@@ -3393,8 +3434,9 @@ function setGallerySubtitle() {
     if (raw) {
         const q = gallerySmartQuery(raw);
         const label = q ? ('«' + raw + '» → ' + q) : ('«' + raw + '»');
-        ui.gallerySub.textContent = galleryState.total
-            ? 'Поиск: ' + label + ' · ' + galleryNumber(galleryState.total) + ' скинов'
+        const shown = galleryState.items ? galleryState.items.length : 0;
+        ui.gallerySub.textContent = shown
+            ? 'Поиск: ' + label + ' · показано совпадений: ' + galleryNumber(shown) + (galleryState.page < galleryState.pages ? '+' : '')
             : 'Поиск: ' + label;
         return;
     }
@@ -3499,7 +3541,12 @@ function resetGalleryState(cat) {
 }
 
 function takeGalleryPage(data) {
-    const list = Array.isArray(data && data.skins) ? data.skins : [];
+    let list = Array.isArray(data && data.skins) ? data.skins : [];
+    if (gallerySearchMode()) {
+        // Не показываем случайные популярные скины: только совпадения по имени/тегам,
+        // точные совпадения — наверх.
+        list = gallerySortByMatch(list.filter(galleryItemMatches));
+    }
     const fresh = [];
     list.forEach((item) => {
         if (!item || !item.id || galleryState.seen.has(item.id)) return;
@@ -3530,6 +3577,7 @@ function openGallery() {
     document.body.classList.add('sheet-open');
     updateBackButton();
     ui.galleryClose.focus();
+    renderGalleryRecent();
     loadGallery(galleryCat);
 }
 
@@ -3566,6 +3614,50 @@ function renderGallerySkeleton(count) {
 }
 
 
+const GALLERY_RECENT_KEY = 'mc_gallery_recent';
+function galleryRecentList() {
+    try {
+        const v = JSON.parse(readStorage(GALLERY_RECENT_KEY) || '[]');
+        return Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).slice(0, 6) : [];
+    } catch (e) { return []; }
+}
+function galleryPushRecent(raw) {
+    const t = String(raw || '').trim();
+    if (!t) return;
+    let list = galleryRecentList().filter((x) => x.toLowerCase() !== t.toLowerCase());
+    list.unshift(t);
+    list = list.slice(0, 6);
+    writeStorage(GALLERY_RECENT_KEY, JSON.stringify(list));
+    renderGalleryRecent();
+}
+function renderGalleryRecent() {
+    const box = ui.galleryRecent;
+    if (!box) return;
+    const list = galleryRecentList();
+    box.textContent = '';
+    box.hidden = !list.length;
+    list.forEach((text) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'gallery-recent-chip';
+        chip.textContent = text;
+        const x = document.createElement('span');
+        x.className = 'rx';
+        x.textContent = '×';
+        x.setAttribute('aria-label', 'Убрать «' + text + '» из недавних');
+        x.addEventListener('click', (e) => {
+            e.stopPropagation();
+            writeStorage(GALLERY_RECENT_KEY, JSON.stringify(galleryRecentList().filter((y) => y !== text)));
+            renderGalleryRecent();
+        });
+        chip.appendChild(x);
+        chip.addEventListener('click', () => {
+            if (ui.galleryQuery) ui.galleryQuery.value = text;
+            runGallerySmartSearch();
+        });
+        box.appendChild(chip);
+    });
+}
 function runGallerySmartSearch() {
     const raw = gallerySmartSearchText();
     if (!raw) {
@@ -3580,6 +3672,7 @@ function runGallerySmartSearch() {
         return;
     }
     gallerySetSmartHint('Ищем «' + raw + '» как ' + q + ' в каталоге…');
+    galleryPushRecent(raw);
     loadGallery('smart');
 }
 function clearGallerySmartSearch() {
@@ -3589,6 +3682,7 @@ function clearGallerySmartSearch() {
 
 async function loadGallery(cat) {
     galleryCat = cat || 'popular';
+    window.__gallerySearchWords = gallerySearchWords();
     const effectiveCat = galleryEffectiveCat();
     const token = ++galleryState.token;
     const tabs = ui.galleryTabs ? ui.galleryTabs.querySelectorAll('.gallery-tab') : [];
@@ -3804,6 +3898,16 @@ function renderGalleryCards(list, replace) {
         by.className = 'gallery-by';
         by.textContent = item.by || '';
 
+        if (gallerySearchMode()) {
+            const words = window.__gallerySearchWords || [];
+            const hay = String(item.name || '').toLowerCase() + ' ' + (Array.isArray(item.tags) ? item.tags.join(' ') : '').toLowerCase();
+            if (words.some((w) => hay.indexOf(w) >= 0)) {
+                const badge = document.createElement('span');
+                badge.className = 'gallery-match';
+                badge.textContent = 'совпадение';
+                card.appendChild(badge);
+            }
+        }
         const download = document.createElement('button');
         download.type = 'button';
         download.className = 'gallery-dl';
@@ -5065,6 +5169,7 @@ function cacheElements() {
     ui.galleryQuery = $('galleryQuery');
     ui.gallerySearchBtn = $('gallerySearchBtn');
     ui.gallerySmartHint = $('gallerySmartHint');
+    ui.galleryRecent = $('galleryRecent');
     ui.galleryGrid = $('galleryGrid');
     ui.galleryStatus = $('galleryStatus');
     ui.gallerySub = $('gallerySub');
