@@ -1309,6 +1309,47 @@ body.no-blur .app-container { animation: none; }
 .mod-md-table th { background: rgba(255, 255, 255, 0.08); }
 .mod-detail-translate:disabled { opacity: 0.6; }
 
+/* Кнопка обновления и ряд «Сменить» / «Моды» под кнопкой ходьбы */
+.version-bar {
+    position: fixed;
+    bottom: 12px;
+    right: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    z-index: 20;
+}
+.version-bar .version-marker {
+    position: static;
+}
+.update-btn {
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04)),
+        var(--glass-soft);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 900;
+    font-family: inherit;
+    cursor: pointer;
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.update-btn:active { transform: scale(0.96); }
+.update-btn:disabled { opacity: 0.55; }
+.profile-top-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    margin-top: 10px;
+}
+.profile-top-actions .small-btn { padding: 14px 6px; font-size: 13px; }
+
+
 /* Моды (Modrinth) */
 .mods-sheet { max-width: 560px; }
 .mods-search { display: flex; gap: 8px; margin: 12px 0 10px; }

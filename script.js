@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Справа внизу добавлена кнопка «Обновить»: она сама открывает новую версию. Кнопки «Сменить» и «Моды» теперь сразу под кнопкой ходьбы.',
     'На телефоне в Telegram новая версия теперь открывается сама, даже если там осталась старая копия.',
     'Исправил кнопку перевода в карточке мода и сделал описание читаемым: заголовки, списки, картинки и ссылки вместо сырого текста.',
     'Исправил обновления в Telegram: новая версия подхватывается сразу. «Моды» в стеклянном стиле, как всё остальное. Карточка мода открывается целиком, описание можно перевести на русский.',
@@ -5900,6 +5901,8 @@ if (modsUi.overlay) modsUi.overlay.addEventListener('click', (e) => { if (e.targ
         if (e.target === ui.whatsNewOverlay) closeWhatsNew();
     });
     ui.versionBtn.addEventListener('click', openWhatsNew);
+    const forceBtn = document.getElementById('forceUpdateBtn');
+    if (forceBtn) forceBtn.addEventListener('click', () => forceUpdate(forceBtn));
     window.addEventListener('popstate', () => closeTopSheet(true));
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeTopSheet();
@@ -5924,6 +5927,41 @@ if (modsUi.overlay) modsUi.overlay.addEventListener('click', (e) => { if (e.targ
     window.addEventListener('error', (e) => {
         console.error('[Minecraft Hub] JS Error:', e.error || e.message);
     });
+}
+
+async function forceUpdate(btn) {
+    if (forceUpdate.running) return;
+    forceUpdate.running = true;
+    if (btn) { btn.disabled = true; btn.textContent = '🔄 Проверяем…'; }
+    const snap = pickVersionFromDom() || APP_VERSION;
+    try {
+        const res = await fetch('index.html?__force=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('bad');
+        const html = await res.text();
+        const m = html.match(/name="app-version"\s+content="([^"]+)"/);
+        const fresh = (m && m[1]) || snap;
+        if (fresh && fresh !== snap) {
+            try { localStorage.removeItem('mc_seen_version'); sessionStorage.clear(); } catch (e) {}
+            const u = new URL(window.location.href);
+            u.searchParams.set('v', fresh);
+            u.searchParams.delete('__force');
+            window.location.replace(u.toString());
+            return;
+        }
+        if (btn) { btn.textContent = '✅ Уже свежая'; }
+        showToast('У тебя уже самая новая версия v' + snap);
+        setTimeout(() => { if (btn) { btn.disabled = false; btn.textContent = '🔄 Обновить'; } forceUpdate.running = false; }, 1600);
+    } catch (e) {
+        if (btn) { btn.disabled = false; btn.textContent = '🔄 Обновить'; }
+        forceUpdate.running = false;
+        showToast('Не удалось проверить обновление. Проверь сеть.');
+    }
+}
+function pickVersionFromDom() {
+    const b = document.querySelector('.version-marker');
+    if (!b) return null;
+    const t = (b.textContent || '').replace(/^v/, '').trim();
+    return /^\d+\.\d+$/.test(t) ? t : null;
 }
 
 function init() {
