@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Все файлы скачиваются через встроенные загрузки Telegram. В «Скинах» кнопка 💾 сохраняет готовую развёртку PNG.',
     'Скачивание модов идёт через загрузки Telegram, без перехода в браузер.',
     'Раздел «Моды»: поиск по Modrinth, кнопки CurseForge и Minecraft Inside, фильтры и скачивание .jar. Описание мода можно перевести на русский.',
     'В Telegram новая версия открывается сама.',
@@ -4037,7 +4038,32 @@ async function sharePassportImage() {
     await saveOrSharePng(blob, fileName, 'Паспорт ' + safeName, text);
 }
 
+function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('read'));
+        reader.readAsDataURL(blob);
+    });
+}
+
 async function saveOrSharePng(blob, fileName, title, text) {
+    // В Telegram все файлы идут через встроенную загрузку, без браузера.
+    if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+        try {
+            const dataUrl = await blobToDataUrl(blob);
+            if (!dataUrl) throw new Error('dataurl');
+            notify('📥 Файл скачивается');
+            haptic('medium');
+            tg.downloadFile({ url: dataUrl, file_name: fileName }, (ok) => {
+                notify(ok ? '📥 Файл сохранён в загрузках Telegram' : 'Скачивание отменено');
+            });
+        } catch (e) {
+            notify('Не удалось скачать');
+        }
+        return;
+    }
+
     const touchDevice = navigator.maxTouchPoints > 0;
     if (touchDevice && typeof File === 'function' && navigator.canShare) {
         const file = new File([blob], fileName, { type: 'image/png' });
@@ -4795,15 +4821,63 @@ function trimGalleryItems() {
     }
 }
 
+async function downloadGalleryTexture(item, btn) {
+    const url = item && item.png;
+    if (!url) { notify('Развёртка не найдена'); return; }
+    const safe = String(item.name || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
+    const fileName = safe + '-skin.png';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    try {
+        const res = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+        if (!res.ok) throw new Error('fetch');
+        let blob = await res.blob();
+        const w = Number(item.width) || 0;
+        const h = Number(item.height) || 0;
+        const legacy = item.legacy === true || (w > 0 && h > 0 && w === h * 2);
+        const hd = w > 64;
+
+        if (legacy || hd) {
+            const objUrl = URL.createObjectURL(blob);
+            try {
+                const img = await loadImageSafe(objUrl, 8000);
+                let canvas = legacy && img ? legacySkinTo64x64(img) : null;
+                if (!canvas && img && hd) {
+                    canvas = document.createElement('canvas');
+                    canvas.width = 64;
+                    canvas.height = 64;
+                    const ctx = canvas.getContext('2d');
+                    if (ctx) {
+                        ctx.imageSmoothingEnabled = false;
+                        ctx.drawImage(img, 0, 0, 64, 64);
+                    }
+                }
+                if (canvas) {
+                    const converted = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    if (converted) blob = converted;
+                }
+            } finally {
+                URL.revokeObjectURL(objUrl);
+            }
+        }
+
+        await saveOrSharePng(blob, fileName, 'Скин ' + safe, 'Развёртка скина из Minecraft Hub');
+    } catch (e) {
+        notify('Не удалось скачать');
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾'; }
+    }
+}
+
 function renderGalleryCards(list, replace) {
     if (!ui.galleryGrid) return;
     if (replace) ui.galleryGrid.textContent = '';
     else trimGalleryCards(ui.galleryGrid.children.length + list.length - GALLERY_KEEP);
     list.forEach((item) => {
         if (!item || !item.id) return;
-        const card = document.createElement('button');
-        card.type = 'button';
+        const card = document.createElement('div');
         card.className = 'gallery-card';
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
         card.setAttribute('aria-label', 'Открыть скин «' + (item.name || 'Скин') + '» в фотостудии');
 
         const img = document.createElement('img');
@@ -4830,10 +4904,29 @@ function renderGalleryCards(list, replace) {
         by.className = 'gallery-by';
         by.textContent = item.by || '';
 
+        const download = document.createElement('button');
+        download.type = 'button';
+        download.className = 'gallery-dl';
+        download.textContent = '💾';
+        download.setAttribute('aria-label', 'Скачать развёртку скина «' + (item.name || 'Скин') + '»');
+        download.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadGalleryTexture(item, download);
+        });
+
         card.appendChild(img);
         card.appendChild(name);
         card.appendChild(by);
+        card.appendChild(download);
         card.addEventListener('click', () => {
+            openStudio({
+                url: item.png || '',
+                label: (item.name || 'Скин') + (item.by ? ' · ' + item.by : '')
+            });
+        });
+        card.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
             openStudio({
                 url: item.png || '',
                 label: (item.name || 'Скин') + (item.by ? ' · ' + item.by : '')
