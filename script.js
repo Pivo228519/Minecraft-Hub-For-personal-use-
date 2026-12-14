@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.10'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.11'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,9 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
+    'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
+    'Эмодзи из описаний аддонов больше не вырезаются.',
     '«Bedrock» работает без GitHub: список берётся из кэша или из готового набора аддонов.',
     'В карточке аддона есть окно «Подробнее»: описание с GitHub, файл и кнопка скачивания.',
     'Шапка Telegram меняет цвет вместе с темой приложения.',
@@ -130,9 +133,9 @@ const bedrockDetailUi = {
     title: $('bedrockDetailTitle'), author: $('bedrockDetailAuthor'), icon: $('bedrockDetailIcon'),
     meta: $('bedrockDetailMeta'), tags: $('bedrockDetailTags'), file: $('bedrockDetailFile'),
     body: $('bedrockDetailBody'), download: $('bedrockDetailDownload'), page: $('bedrockDetailPage'),
-    error: $('bedrockDetailError')
+    translate: $('bedrockDetailTranslate'), error: $('bedrockDetailError')
 };
-const BEDROCK_DETAIL = { repo: null, trigger: null };
+const BEDROCK_DETAIL = { repo: null, trigger: null, text: '', translated: '', showRu: false };
 const GITHUB_API = 'https://api.github.com';
 const BEDROCK_PAGE = 10;
 const BEDROCK = { page: 1, total: 0, loading: false, fetched: false, seen: new Set() };
@@ -1636,9 +1639,10 @@ function bedrockSearchUrl() {
     if (sort !== 'best') url += '&sort=' + encodeURIComponent(sort) + '&order=desc';
     return url;
 }
+// только служебные невидимые знаки: эмоции в описаниях оставляем как есть
 function bedrockClean(text) {
     return String(text || '')
-        .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+        .replace(/[\u200B-\u200D\uFE0F]/g, '')
         .replace(/\s{2,}/g, ' ')
         .trim();
 }
@@ -1881,9 +1885,50 @@ function bedrockReadmeText(md) {
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
+function bedrockRenderDetailBody() {
+    if (!bedrockDetailUi.body) return;
+    const original = BEDROCK_DETAIL.text;
+    const text = (BEDROCK_DETAIL.showRu && BEDROCK_DETAIL.translated)
+        ? BEDROCK_DETAIL.translated
+        : (original || bedrockClean((BEDROCK_DETAIL.repo || {}).description) || 'Описание не указано.');
+    bedrockDetailUi.body.textContent = text;
+    if (bedrockDetailUi.translate) {
+        const canTranslate = !!original && !modHasCyrillic(original);
+        bedrockDetailUi.translate.hidden = !canTranslate;
+        bedrockDetailUi.translate.disabled = false;
+        bedrockDetailUi.translate.innerHTML = BEDROCK_DETAIL.showRu
+            ? 'Показать оригинал'
+            : icon('translate') + 'Перевести на русский';
+    }
+}
+async function bedrockTranslateDetail() {
+    if (!BEDROCK_DETAIL.text) return;
+    if (BEDROCK_DETAIL.showRu) { BEDROCK_DETAIL.showRu = false; bedrockRenderDetailBody(); return; }
+    if (BEDROCK_DETAIL.translated) { BEDROCK_DETAIL.showRu = true; bedrockRenderDetailBody(); return; }
+    const btn = bedrockDetailUi.translate;
+    if (btn) { btn.disabled = true; btn.textContent = 'Переводим…'; }
+    const src = BEDROCK_DETAIL.text;
+    try {
+        const parts = [];
+        for (let i = 0; i < src.length; i += 1500) {
+            const chunk = src.slice(i, i + 1500);
+            const url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ru&dt=t&q=' + encodeURIComponent(chunk);
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('bad');
+            const data = await res.json();
+            parts.push(((data && data[0]) || []).map(part => part[0] || '').join(''));
+        }
+        BEDROCK_DETAIL.translated = parts.join(' ').trim();
+        BEDROCK_DETAIL.showRu = true;
+        bedrockRenderDetailBody();
+    } catch (e) {
+        notify('Перевод не загрузился. Проверь сеть.');
+        if (btn) btn.disabled = false;
+        bedrockRenderDetailBody();
+    }
+}
 async function loadBedrockReadme(repo) {
     if (!bedrockDetailUi.body) return;
-    const body = bedrockDetailUi.body;
     let text = null;
     for (const file of ['README.md', 'readme.md']) {
         try {
@@ -1894,18 +1939,18 @@ async function loadBedrockReadme(repo) {
         } catch (e) {  }
     }
     if (BEDROCK_DETAIL.repo !== repo) return;
-    if (text) {
-        body.textContent = text.length > 3000 ? (text.slice(0, 3000).trim() + '…') : text;
-        if (bedrockDetailUi.error) bedrockDetailUi.error.hidden = true;
-    } else {
-        body.textContent = bedrockClean(repo.description) || 'Описание не указано.';
-        if (bedrockDetailUi.error) bedrockDetailUi.error.hidden = false;
-    }
+    BEDROCK_DETAIL.text = text ? (text.length > 3000 ? (text.slice(0, 3000).trim() + '…') : text) : '';
+    if (bedrockDetailUi.error) bedrockDetailUi.error.hidden = !!BEDROCK_DETAIL.text;
+    bedrockRenderDetailBody();
 }
 function openBedrockDetail(repo, trigger) {
     if (!bedrockDetailUi.overlay || !repo || !repo.full_name) return;
     BEDROCK_DETAIL.repo = repo;
     BEDROCK_DETAIL.trigger = trigger || document.activeElement;
+    BEDROCK_DETAIL.text = '';
+    BEDROCK_DETAIL.translated = '';
+    BEDROCK_DETAIL.showRu = false;
+    if (bedrockDetailUi.translate) bedrockDetailUi.translate.hidden = true;
     const name = bedrockClean(repo.name || repo.full_name) || 'Аддон';
     if (bedrockDetailUi.title) bedrockDetailUi.title.textContent = name;
     if (bedrockDetailUi.author) bedrockDetailUi.author.textContent = 'GitHub · ' + (bedrockClean(repo.owner && repo.owner.login) || repo.full_name);
@@ -4678,6 +4723,7 @@ if (bedrockUi.more) bedrockUi.more.addEventListener('click', () => loadBedrock(f
 if (bedrockUi.retry) bedrockUi.retry.addEventListener('click', () => loadBedrock(true));
 if (bedrockUi.overlay) bedrockUi.overlay.addEventListener('click', (e) => { if (e.target === bedrockUi.overlay) closeBedrock(); });
 if (bedrockDetailUi.close) bedrockDetailUi.close.addEventListener('click', closeBedrockDetail);
+if (bedrockDetailUi.translate) bedrockDetailUi.translate.addEventListener('click', bedrockTranslateDetail);
 if (bedrockDetailUi.retry) bedrockDetailUi.retry.addEventListener('click', () => { if (BEDROCK_DETAIL.repo) loadBedrockReadme(BEDROCK_DETAIL.repo); });
 if (bedrockDetailUi.overlay) bedrockDetailUi.overlay.addEventListener('click', (e) => { if (e.target === bedrockDetailUi.overlay) closeBedrockDetail(); });
 
