@@ -1521,3 +1521,41 @@ body.no-blur[data-theme="dark"] .viewer-container {
 .nick-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 .nick-dot.bad { background: #ff5b6e; }
 .nick-dot.good { background: #42e68a; }
+
+/* Экран загрузки при входе */
+#bootSplash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: linear-gradient(180deg, #0f0c29 0%, #24204d 55%, #0d1e30 100%);
+    transition: opacity .45s ease;
+}
+#bootSplash.boot-done { opacity: 0; pointer-events: none; }
+.boot-gif {
+    width: min(78vw, 300px);
+    height: auto;
+    border-radius: 18px;
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 18px 50px rgba(0,0,0,.5);
+}
+.boot-text { margin: 0; font-size: 13px; font-weight: 700; color: #dfe8ff; text-align: center; }
+.boot-bar {
+    width: min(70vw, 260px);
+    height: 8px;
+    border-radius: 99px;
+    background: rgba(255,255,255,.14);
+    overflow: hidden;
+}
+.boot-bar span {
+    display: block;
+    height: 100%;
+    width: 20%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #38bdf8, #5eead4);
+    transition: width .5s ease;
+}

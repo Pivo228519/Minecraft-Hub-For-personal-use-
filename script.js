@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.11'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.12'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'При входе теперь экран загрузки с анимированным Стивом: пока грузится приложение и текстуры, он идёт на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
     'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
     'Эмодзи из описаний аддонов больше не вырезаются.',
@@ -865,9 +866,12 @@ async function showProfile(nick) {
     setTimeout(resizeViewer, 400);
 
     if (await ensureViewer()) {
+        bootSetStep(3);
         try { viewer.loadCape(null); } catch (e) {  }
         await loadSkin(nick);
+        hideBootSplash(bootSteps.length - 1);
     } else {
+        hideBootSplash(bootSteps.length - 1);
         showViewerSkeleton(false);
         ui.skinStatus.textContent = ' 3D недоступно';
         showProfileError('3D не запустилось', 'Браузер не дал показать модель. Обнови приложение или открой его в Telegram.');
@@ -880,6 +884,7 @@ function checkProfile() {
         showProfile(saved);
     } else {
         setLoginVisible(true);
+        hideBootSplash(bootSteps.length - 1);
     }
 }
 
@@ -4766,7 +4771,42 @@ if (bedrockDetailUi.overlay) bedrockDetailUi.overlay.addEventListener('click', (
     });
 }
 
+const bootSplash = document.getElementById('bootSplash');
+const bootText = document.getElementById('bootText');
+const bootBarFill = document.getElementById('bootBarFill');
+const bootSteps = [
+    'Загружаем приложение…',
+    'Подготавливаем интерфейс…',
+    'Загружаем 3D-модель…',
+    'Подгружаем текстуры скина…',
+    'Почти готово…'
+];
+let bootStepTimer = 0;
+function bootSetStep(step) {
+    const i = Math.max(0, Math.min(step, bootSteps.length - 1));
+    if (bootText) bootText.textContent = bootSteps[i];
+    if (bootBarFill) bootBarFill.style.width = ((i + 1) / bootSteps.length * 100) + '%';
+}
+function hideBootSplash(step) {
+    if (step != null) bootSetStep(step);
+    const splash = document.getElementById('bootSplash');
+    if (!splash || splash.classList.contains('boot-done')) return;
+    clearInterval(bootStepTimer);
+    splash.classList.add('boot-done');
+    setTimeout(() => { splash.remove(); }, 600);
+}
+function startBootSplash() {
+    if (!bootSplash) return;
+    let step = 0;
+    bootSetStep(0);
+    bootStepTimer = setInterval(() => {
+        step = Math.min(step + 1, bootSteps.length - 2);
+        bootSetStep(step);
+    }, 1800);
+}
+
 function init() {
+    startBootSplash();
     cacheElements();
     initTheme();
     initTelegram();
