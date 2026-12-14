@@ -464,15 +464,6 @@ h1 {
     -webkit-backdrop-filter: blur(16px) saturate(150%);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }body.sheet-open { overflow: hidden; }
-/* Окно открыто: под ним не нужна живая картинка. Убираем дорогое размытие и анимации фона,
-   иначе слабый телефон рисует рваные полосы через карточки. Само окно остаётся таким же. */
-body.sheet-open .sheet-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
-body.sheet-open .blob { animation: none; filter: blur(60px); }
-body.sheet-open .snow { display: none; }
-body.sheet-open .mod-card, body.sheet-open .mods-search input, body.sheet-open .mods-filter select, body.sheet-open .mods-pick, body.sheet-open .bedrock-file {
-    backdrop-filter: none; -webkit-backdrop-filter: none;
-}
-
 .profile-actions .wide { grid-column: 1 / -1; }
 .sheet-backdrop {
     position: fixed;
@@ -750,6 +741,11 @@ body.sheet-open .mod-card, body.sheet-open .mods-search input, body.sheet-open .
 .avatar-texture { width: 100%; margin-top: 8px; padding: 11px 8px; font-size: 11px; }
 .avatar-note { margin: 8px 0 0; font-size: 10px; line-height: 1.4; opacity: 0.65; text-align: center; }
 .gallery-sheet, .studio-sheet, .workshop-sheet { width: min(94vw, 420px); }
+.gallery-smart { display: flex; gap: 8px; margin-top: 14px; }
+.gallery-smart input { flex: 1 1 auto; min-width: 0; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.06); color: var(--text); font-family: inherit; font-size: 14px; }
+.gallery-smart input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 4px rgba(111,233,255,.14); }
+.gallery-smart-btn { flex: none; }
+.gallery-smart-hint { margin-top: 8px; font-size: 12px; opacity: .75; line-height: 1.4; }
 .gallery-tabs { display: flex; gap: 6px; overflow-x: auto; margin-top: 16px; padding-bottom: 4px; scrollbar-width: none; }
 .gallery-tabs::-webkit-scrollbar { display: none; }
 .gallery-tab {

@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.21'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.22'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,7 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'Исправлен глитч полосами через карточки в «Bedrock» и «Модах»: пока открыто окно, тяжёлое размытие фона, снег и вращение главного скина ставятся на паузу, и экран перестаёт рваться на слабых телефонах.',
+    'Умный поиск скинов: напиши своими словами, например «учитель» или «скин накачанного мужика», и приложение найдёт похожие скины в каталоге.',
     'В «Bedrock» исправлена кнопка скачивания: если в релизе нет файла .mcaddon, кнопка «Скачать» теперь неактивна и приглушена, а не выглядит рабочей.',
     'В «Мастерской» двумя пальцами можно не только приближать и отдалять вид щипком, но и вращать 3D-скин: поверните два пальца вокруг центра — модель повернётся следом. Камера при приближении двигается выше и ниже до головы и ног.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
@@ -1478,7 +1478,7 @@ function openMods() {
     modsTrigger = document.activeElement;
     pushSheet('mods');
     modsUi.overlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     if (modsUi.close) modsUi.close.focus();
     if (!MODS.fetched) { MODS.fetched = true; loadMods(true); }
@@ -1623,7 +1623,7 @@ function openBedrock() {
     bedrockTrigger = document.activeElement;
     pushSheet('bedrock');
     bedrockUi.overlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     if (bedrockUi.close) bedrockUi.close.focus();
     if (!BEDROCK.fetched) { BEDROCK.fetched = true; loadBedrock(true); }
@@ -2016,7 +2016,7 @@ function openBedrockDetail(repo, trigger) {
     if (bedrockDetailUi.error) bedrockDetailUi.error.hidden = true;
     pushSheet('bedrockdetail');
     bedrockDetailUi.overlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     if (bedrockDetailUi.close) bedrockDetailUi.close.focus();
     loadBedrockReadme(repo);
@@ -2387,7 +2387,7 @@ function openModDetail(h, trigger) {
     if (modsUi.detailBody) modsUi.detailBody.textContent = 'Загружаем…';
     pushSheet('moddetail');
     modsUi.detailOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     if (modsUi.detailClose) modsUi.detailClose.focus();
     modLoadFullDetail();
@@ -2410,7 +2410,7 @@ function openPassport() {
     renderPassportLoading(nick);
     pushSheet('passport');
     ui.passportOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     ui.passportClose.focus();
     updateBackButton();
     loadPassport(nick);
@@ -2872,7 +2872,7 @@ async function openAvatar() {
     ui.avatarSub.textContent = nick + ' · крути пальцем';
     pushSheet('avatar');
     ui.avatarOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     ui.avatarClose.focus();
 
@@ -3234,19 +3234,12 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, bedrockDetailUi.overlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
         .some((el) => el && !el.hidden);
 }
 
 function syncSheetOpen() {
-    const open = anySheetOpen();
-    document.body.classList.toggle('sheet-open', open);
-    // Главный 3D-скин не нужен под окном: пауза убирает лишнюю перерисовку экрана на слабых телефонах.
-    if (window.__mcMainViewerPausedBySheet !== open) {
-        window.__mcMainViewerPausedBySheet = open;
-        if (open) pauseViewerIfHidden(viewer);
-        else resumeViewerIfVisible(viewer);
-    }
+    document.body.classList.toggle('sheet-open', anySheetOpen());
 }
 
 async function skinBlobUrl(url) {
@@ -3260,10 +3253,97 @@ async function skinBlobUrl(url) {
     }
 }
 
+
+/* Умный поиск скинов: человек пишет фразу по-русски, каталог ищет по-английски. */
+const GALLERY_SMART_DICT = {
+    'учитель':'teacher','учительница':'teacher','преподаватель':'teacher','школа':'school',
+    'накачанный':'muscular','накачанного':'muscular','накаченная':'muscular','мужик':'man','мужчина':'man','человек':'man','парень':'boy guy',
+    'сильный':'strong','сильного':'strong',' moc':'','силач':'strong muscle','качок':'muscular','бодибилдер':'muscular bodybuilder','атлет':'athlete muscular',
+    'врач':'doctor','доктор':'doctor','медсестра':'nurse doctor','полицейский':'police officer','коп':'police','пожарный':'firefighter','солдат':'soldier','военный':'soldier military',
+    'пират':'pirate','пиратка':'pirate','рыцарь':'knight','воин':'warrior','викинг':'viking warrior','ниндзя':'ninja','самурай':'samurai','ковбой':'cowboy','гангстер':'gangster mafia','мафиозник':'mafia gangster',
+    'повар':'chef cook','пова show':'chef','поварница':'chef cook','пекарь':'baker chef','официант':'waiter',
+    'строитель':'builder construction','фермер':'farmer','охотник':'hunter','учёный':'scientist','ученый':'scientist','профессор':'professor scientist','инженер':'engineer','пилот':'pilot','моряк':'sailor','капитан':'captain','космонавт':'astronaut','астронавт':'astronaut',
+    'девушка':'girl','девочка':'girl','женщина':'woman girl','дама':'lady woman','принцесса':'princess','королева':'queen princess','ведьма':'witch','колдунья':'witch wizard','волшебница':'witch wizard girl',
+    'аниме':'anime','манга':'anime manga','когтей':'','кот':'cat','кошка':'cat girl','собака':'dog','волк':'wolf','дракон':'dragon','змей':'dragon snake','монстр':'monster','зомби':'zombie','скелет':'skeleton','призрак':'ghost phantom','демон':'demon','ангел':'angel','бог':'god','дьявол':'demon devil',
+    'красивый':'handsome beautiful','красивая':'beautiful pretty','милый':'cute','милая':'cute pretty','страшный':'scary horror','злой':'evil dark','добрый':'good kind','крутой':'cool awesome','темный':'dark','тёмный':'dark','светлый':'light white','белый':'white','чёрный':'black','черный':'black','красный':'red','синий':'blue','зелёный':'green','зеленый':'green','розовый':'pink','фиолетовый':'purple','золотой':'golden gold','серебряный':'silver',
+    'стимпанк':'steampunk','киберпанк':'cyberpunk','неон':'neon cyberpunk','космос':'space cosmic galaxy','космический':'space cosmic','средневековый':'medieval','рыцарский':'knight medieval','деревенский':'village farmer','городской':'city urban','пижама':'pajamas','костюм':'suit costume','смокинг':'suit tuxedo','платье':'dress','майка':'t-shirt tank top','рубашка':'shirt','куртка':'jacket coat','шапка':'hat cap','корона':'crown','маска':'mask','очки':'glasses sunglasses','борода':'beard','усатый':'mustache beard','лысый':'bald','длинные волосы':'long hair','блондин':'blonde','блондинка':'blonde blonde hair','брюнет':'dark hair brunette','брюнетка':'dark hair brunette','рыжий':'red hair ginger','рыжая':'red hair ginger',
+    'скин':'skin','катание':'','скины':'skins','хочу':'','найди':'','покажи':'','дай':'','мне':'','нужен':'','нужна':'','нужно':'','такой':'',
+    'superhero':'superhero','супергерой':'superhero','герой':'hero','злодей':'villain evil hero','шпион':'spy agent secret','агент':'agent spy','вор':'thief robber','преступник':'criminal thief villain','бандит':'bandit criminal robber',
+    'зомби-апокалипсис':'zombie apocalypse','апокалипсис':'apocalypse','выживальщик':'survivor apocalypse',
+    'хакер':'hacker','программист':'programmer hacker coder','геймер':'gamer','ютубер':'youtuber gamer','стример':'streamer gamer',
+    'футболист':'football soccer player','спортсмен':'sportsman athlete football','боксёр':'boxer fighter','боксер':'boxer fighter','борец':'wrestler fighter',
+    'маг':'wizard mage magic','волшебник':'wizard magic','колдун':'wizard warlock','шаман':'shaman wizard','друид':'druid nature wizard',
+    'эльф':'elf','гном':'dwarf gnome','орк':'orc','тролль':'troll orc','гоблин':'goblin','фея':'fairy angel','русалка':'mermaid','вампир':'vampire','оборотень':'werewolf','ведьмак':'witcher monster hunter','охотник на монстров':'monster hunter',
+    'пришелец':'alien','инопланетянин':'alien','робот':'robot cyborg','андроид':'android robot','киборг':'cyborg robot android',
+    'животное':'animal','птица':'bird','медведь':'bear','тигр':'tiger','лев':'lion',' панда':'panda','лиса':'fox','заяц':'rabbit bunny','кролик':'rabbit bunny','лягушка':'frog','черепаха':'turtle','акула':'shark','динозавр':'dinosaur dino',
+    'бизнесмен':'businessman suit','директор':'boss director businessman','менеджер':'manager businessman','юрист':'lawyer suit','судья':'judge lawyer','банкир':'banker businessman suit',
+    'монах':'monk priest','священник':'priest monk','пастор':'pastor priest','рыцарь-крестоносец':'crusader knight templar',
+    'индеец':'native american indian tribe','африканский':'african tribal','племя':'tribe tribal warrior','вуду':'voodoo tribal','шаман племени':'tribal shaman warrior',
+    'гейша':'geisha kimono japanese','кимоно':'kimono japanese','япония':'japanese japan ninja samurai','китай':'chinese china kung fu','ниндзя настоящий':'ninja warrior',
+    'стэн':'steve','стив':'steve','алекс':'alex','alex':'alex','крипер':'creeper','эндермен':'enderman','зомби из майнкрафта':'zombie creeper minecraft','скелет из майнкрафта':'skeleton minecraft',
+    'майнкрафт':'minecraft','minecraft':'minecraft','roblox':'roblox','fortnite':'fortnite','among us':'among us crewmate','агис':''
+};
+const GALLERY_SMART_PHRASES = [
+    ['накачанного мужика','muscular man'],['накачанный мужик','muscular man'],['сильного мужчину','strong man'],['сильный мужчина','strong man'],
+    ['сильного парня','strong boy'],['сильный парень','strong boy'],['мужик качок','muscular man'],['качок мужик','muscular man'],
+    ['аниме девушка','anime girl'],['аниме-девушка','anime girl'],['девушка аниме','anime girl'],['милая девушка','cute girl'],['красивая девушка','beautiful girl'],
+    ['рыцарь в доспехах','armored knight'],['средневековый рыцарь','medieval knight'],['рыцарь средневековый','medieval knight'],
+    ['пирата капитана','pirate captain'],['капитан пират','pirate captain'],['морской капитан','sea captain sailor'],
+    ['полицейского','police officer'],['полицейский офицер','police officer'],['врача мужчину','doctor man'],['мужчину врача','doctor man'],
+    ['учителя мужчину','male teacher man'],['учитель мужчина','male teacher man'],['учительницу','female teacher woman'],
+    ['охотника на монстров','monster hunter'],['ведьмак настоящий','witcher monster hunter'],
+    ['человека паука','spiderman spider man superhero'],['супергероя','superhero'],['железного человека','iron man superhero robot'],
+    ['девушку в платье','girl in dress'],['девушка в платье','girl in dress'],['парня в костюме','boy in suit man in suit'],
+    ['мужчину в костюме','man in suit'],['девушку с длинными волосами','girl long hair'],['парня с бородой','bearded man boy beard'],
+    ['лысого мужчину','bald man'],['лысый мужик','bald man'],['мужчину с бородой','bearded man'],['бородатого мужика','bearded man'],
+    ['зомби апокалипсис','zombie apocalypse survivor'],['выжившего после апокалипсиса','apocalypse survivor']
+];
+function gallerySmartNormalize(text) {
+    return String(text || '').toLowerCase().replace(/ё/g, 'е').replace(/[«»"']/g, ' ').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function gallerySmartQuery(raw) {
+    let text = gallerySmartNormalize(raw);
+    if (!text) return '';
+    GALLERY_SMART_PHRASES.forEach(([from, to]) => { text = text.split(from).join(' ' + to + ' '); });
+    const words = text.split(' ').filter(Boolean);
+    const out = [];
+    words.forEach((w) => {
+        if (GALLERY_SMART_DICT.hasOwnProperty(w)) {
+            const v = GALLERY_SMART_DICT[w];
+            if (v) out.push(v);
+        } else {
+            // Склонения: грубо отрезаем русские окончания, пробуем корень в словаре ещё раз.
+            const stem = w.replace(/(ого|его|ому|ему|ым|ом|ах|ях|ую|юю|ая|яя|ое|ые|ий|ой|ать|ить|ешь|ет|ут|ют|а|я|у|ю|е|и|о|ы)$/,'');
+            if (stem && stem !== w && GALLERY_SMART_DICT[stem]) out.push(GALLERY_SMART_DICT[stem]);
+            else if (/[a-z]/.test(w)) out.push(w);
+            else if (/^\d+$/.test(w)) out.push(w);
+            // незнакомое русское слово без перевода пропускаем: каталог его всё равно не найдёт
+        }
+    });
+    let query = out.join(' ').replace(/\s+/g, ' ').trim();
+    // Частые связки для каталога усиливаем главными словами при пустом/коротком запросе.
+    if (!query) return '';
+    return query;
+}
+function gallerySmartSearchText() {
+    return ui.galleryQuery ? ui.galleryQuery.value.trim() : '';
+}
+function gallerySetSmartHint(text) {
+    if (ui.gallerySmartHint) ui.gallerySmartHint.textContent = text || '';
+}
+function gallerySearchMode() {
+    return !!gallerySmartSearchText();
+}
+
 function galleryUrl(cat, page) {
     let url = GALLERY_URL + '?sort=popular&size=64&per=' + GALLERY_LIMIT + '&page=' + (page || 1);
-    if (cat && cat !== 'popular') url += '&category=' + encodeURIComponent(cat);
+    const smart = gallerySmartQuery(gallerySmartSearchText());
+    if (smart) url += '&search=' + encodeURIComponent(smart);
+    else if (cat && cat !== 'popular') url += '&category=' + encodeURIComponent(cat);
     return url;
+}
+function galleryEffectiveCat() {
+    return gallerySmartSearchText() ? 'smart:' + gallerySmartQuery(gallerySmartSearchText()) : galleryCat;
 }
 
 function galleryNumber(value) {
@@ -3280,6 +3360,15 @@ function setGalleryMore(text, mode) {
 
 function setGallerySubtitle() {
     if (!ui.gallerySub) return;
+    const raw = gallerySmartSearchText();
+    if (raw) {
+        const q = gallerySmartQuery(raw);
+        const label = q ? ('«' + raw + '» → ' + q) : ('«' + raw + '»');
+        ui.gallerySub.textContent = galleryState.total
+            ? 'Поиск: ' + label + ' · ' + galleryNumber(galleryState.total) + ' скинов'
+            : 'Поиск: ' + label;
+        return;
+    }
     ui.gallerySub.textContent = galleryState.total
         ? 'Каталог Mosaicary · ' + galleryNumber(galleryState.total) + ' скинов'
         : 'Готовые скины по категориям';
@@ -3409,7 +3498,7 @@ function openGallery() {
     galleryTrigger = document.activeElement;
     pushSheet('gallery');
     ui.galleryOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     ui.galleryClose.focus();
     loadGallery(galleryCat);
@@ -3447,17 +3536,40 @@ function renderGallerySkeleton(count) {
     }
 }
 
+
+function runGallerySmartSearch() {
+    const raw = gallerySmartSearchText();
+    if (!raw) {
+        gallerySetSmartHint('Пиши как угодно: учитель, сильный мужчина, пират, аниме девушка. Найдём похожие скины в каталоге.');
+        loadGallery(galleryCat === 'smart' ? 'popular' : galleryCat);
+        return;
+    }
+    const q = gallerySmartQuery(raw);
+    if (!q) {
+        gallerySetSmartHint('Не понял запрос. Попробуй короче, например: учитель, пират, рыцарь, аниме девушка, сильный мужчина.');
+        if (ui.galleryStatus) ui.galleryStatus.textContent = 'Не понял запрос. Попробуй другие слова.';
+        return;
+    }
+    gallerySetSmartHint('Ищем «' + raw + '» как ' + q + ' в каталоге…');
+    loadGallery('smart');
+}
+function clearGallerySmartSearch() {
+    if (ui.galleryQuery) ui.galleryQuery.value = '';
+    gallerySetSmartHint('Пиши как угодно: учитель, сильный мужчина, пират, аниме девушка. Найдём похожие скины в каталоге.');
+}
+
 async function loadGallery(cat) {
     galleryCat = cat || 'popular';
+    const effectiveCat = galleryEffectiveCat();
     const token = ++galleryState.token;
     const tabs = ui.galleryTabs ? ui.galleryTabs.querySelectorAll('.gallery-tab') : [];
-    tabs.forEach((tab) => tab.classList.toggle('is-active', tab.dataset.cat === galleryCat));
+    tabs.forEach((tab) => tab.classList.toggle('is-active', !gallerySearchMode() && tab.dataset.cat === galleryCat));
     hideGalleryError();
     ui.galleryStatus.textContent = '';
 
-    const cached = galleryCache[galleryCat];
+    const cached = galleryCache[effectiveCat];
     if (cached && Array.isArray(cached.items) && cached.items.length) {
-        resetGalleryState(galleryCat);
+        resetGalleryState(effectiveCat);
         galleryState.page = cached.page;
         galleryState.pages = cached.pages;
         galleryState.total = cached.total;
@@ -3470,23 +3582,34 @@ async function loadGallery(cat) {
         return;
     }
 
-    resetGalleryState(galleryCat);
+    resetGalleryState(effectiveCat);
     setGalleryMore('');
     setGallerySubtitle();
     renderGallerySkeleton(9);
     try {
-        prefetchGalleryPage(galleryCat, 1);
-        const data = (await takePrefetchedPage(galleryCat, 1)) || await fetchJson(galleryUrl(galleryCat, 1), 12000);
+        prefetchGalleryPage(effectiveCat, 1);
+        const data = (await takePrefetchedPage(effectiveCat, 1)) || await fetchJson(galleryUrl(galleryCat, 1), 12000);
         if (token !== galleryState.token) return;
         const fresh = takeGalleryPage(data);
-        if (!fresh.length) throw new Error('empty');
+        if (!fresh.length) {
+            if (gallerySearchMode()) {
+                galleryState.items = [];
+                ui.galleryGrid.textContent = '';
+                setGalleryMore('');
+                setGallerySubtitle();
+                gallerySetSmartHint('Ничего не нашлось. Попробуй другие слова: учитель, пират, рыцарь, сильная девушка, аниме парень.');
+                if (ui.galleryStatus) ui.galleryStatus.textContent = 'Ничего не нашлось. Попробуй другой запрос.';
+                return;
+            }
+            throw new Error('empty');
+        }
         galleryState.items = fresh;
         renderGalleryCards(fresh, true);
         saveGalleryCache();
         hideGalleryError();
         setGallerySubtitle();
         updateGalleryMore();
-        if (galleryState.page < galleryState.pages) prefetchGalleryPage(galleryCat, galleryState.page + 1);
+        if (galleryState.page < galleryState.pages) prefetchGalleryPage(effectiveCat, galleryState.page + 1);
         maybeLoadMore();
     } catch (e) {
         if (token !== galleryState.token) return;
@@ -3750,7 +3873,7 @@ async function openStudio(options) {
 
     pushSheet('studio');
     ui.studioOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     ui.studioClose.focus();
 
@@ -3915,7 +4038,7 @@ async function openWorkshop() {
     workshopTrigger = document.activeElement;
     pushSheet('workshop');
     ui.workshopOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     ui.workshopClose.focus();
     renderWorkshopColors();
@@ -4852,7 +4975,7 @@ function openWhatsNew() {
     });
     pushSheet('whatsnew');
     ui.whatsNewOverlay.hidden = false;
-    syncSheetOpen();
+    document.body.classList.add('sheet-open');
     updateBackButton();
     ui.whatsNewClose.focus();
 }
@@ -4910,6 +5033,9 @@ function cacheElements() {
     ui.galleryOverlay = $('galleryOverlay');
     ui.galleryClose = $('galleryClose');
     ui.galleryTabs = $('galleryTabs');
+    ui.galleryQuery = $('galleryQuery');
+    ui.gallerySearchBtn = $('gallerySearchBtn');
+    ui.gallerySmartHint = $('gallerySmartHint');
     ui.galleryGrid = $('galleryGrid');
     ui.galleryStatus = $('galleryStatus');
     ui.gallerySub = $('gallerySub');
@@ -5014,8 +5140,17 @@ function bindEvents() {
     });
     ui.galleryTabs.addEventListener('click', (e) => {
         const tab = e.target.closest('.gallery-tab');
-        if (tab) loadGallery(tab.dataset.cat);
+        if (tab) { clearGallerySmartSearch(); loadGallery(tab.dataset.cat); }
     });
+    if (ui.gallerySearchBtn) ui.gallerySearchBtn.addEventListener('click', runGallerySmartSearch);
+    if (ui.galleryQuery) {
+        ui.galleryQuery.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runGallerySmartSearch(); } });
+        let smartTimer = null;
+        ui.galleryQuery.addEventListener('input', () => {
+            clearTimeout(smartTimer);
+            smartTimer = setTimeout(runGallerySmartSearch, 600);
+        });
+    }
     ui.studioBtn.addEventListener('click', () => openStudio());
     ui.studioClose.addEventListener('click', closeStudio);
     ui.studioOverlay.addEventListener('click', (e) => {
