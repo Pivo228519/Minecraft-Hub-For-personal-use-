@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.05">
-    <link rel="stylesheet" href="style.css?v=9.05" id="appCss">
+    <meta name="app-version" content="9.06">
+    <link rel="stylesheet" href="style.css?v=9.06" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.05';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.06';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -88,6 +88,7 @@
         <symbol id="i-wings" viewBox="0 0 24 24"><path d="M12 7.4C9.2 4.6 5 4.8 3.4 8.2 1.8 11.6 3 16 5 18.2c1.8-1.2 3.6-3.4 4.6-6"/><path d="M12 7.4c2.8-2.8 7-2.6 8.6.8 1.6 3.4.4 7.8-1.6 10-1.8-1.2-3.6-3.4-4.6-6"/></symbol>
         <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 18.4L18.4 5.6"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.8l4.6 4.6L19 6.4"/></symbol>
+        <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.4l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8z"/></symbol>
     </svg>
 
     <div class="bg-blobs" aria-hidden="true">
@@ -147,6 +148,7 @@
                 </div>
                 <button class="animation-btn" id="animationBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-walk"></use></svg> Включить ходьбу</button>
                 <button class="small-btn wide mods-main-btn" id="modsBtn" type="button" aria-label="Моды для Minecraft"><svg class="ic" aria-hidden="true"><use href="#i-bolt"></use></svg> Моды</button>
+                <button class="small-btn wide mods-main-btn bedrock-btn" id="bedrockBtn" type="button" aria-label="Аддоны для Bedrock Edition"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg> Bedrock</button>
                 <div class="profile-actions">
                     <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока"><svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg> Сменить</button>
                     <button class="small-btn" id="copyBtn" type="button" aria-label="Скопировать ник"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Ник</button>
@@ -442,6 +444,46 @@
         </div>
     </div>
 
+    <div class="sheet-backdrop" id="bedrockOverlay" hidden>
+        <div class="passport-sheet mods-sheet bedrock-sheet" role="dialog" aria-modal="true" aria-labelledby="bedrockTitle">
+            <button class="sheet-close" id="bedrockClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="bedrockTitle"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg> Bedrock</h2>
+            <div class="passport-sub" id="bedrockSub">Аддоны для Bedrock Edition с GitHub</div>
+            <div class="mods-search">
+                <label class="sr-only" for="bedrockQuery">Поиск аддона</label>
+                <input type="text" id="bedrockQuery" placeholder="Название аддона…" maxlength="60" autocomplete="off" spellcheck="false">
+                <button class="main-btn mods-go" id="bedrockSearchBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> Найти</button>
+            </div>
+            <div class="mods-filters">
+                <div class="mods-filter">
+                    <button class="mods-pick" type="button" id="bedrockPickSort" aria-expanded="false" aria-controls="bedrockMenuSort">
+                        <span class="mods-pick-title">Сортировка</span>
+                        <span class="mods-pick-value" id="bedrockPickValueSort">По звёздам</span>
+                        <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
+                    </button>
+                    <select id="bedrockSort" class="mods-native" tabindex="-1" aria-hidden="true">
+                        <option value="stars">По звёздам</option>
+                        <option value="updated">Сначала обновлённые</option>
+                        <option value="best">По совпадению</option>
+                    </select>
+                    <div class="mods-menu" id="bedrockMenuSort" aria-hidden="true">
+                        <div class="mods-menu-list" role="listbox" aria-label="Сортировка"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="mods-list" id="bedrockList"></div>
+            <button class="gallery-more" id="bedrockMore" type="button" hidden>Показать ещё</button>
+            <div class="gallery-status" id="bedrockStatus" role="status" aria-live="polite"></div>
+            <div class="gallery-error" id="bedrockError" hidden>
+                <div class="gallery-error-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cloud-off"></use></svg></div>
+                <div class="gallery-error-title" id="bedrockErrorTitle">Аддоны не загрузились</div>
+                <div class="gallery-error-text" id="bedrockErrorText">Нет связи с GitHub.</div>
+                <button class="small-btn" id="bedrockRetry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Ещё раз</button>
+            </div>
+            <p class="passport-note">Поиск идёт по сайту GitHub. Кнопка «Скачать» берёт файл .mcaddon из последнего релиза проекта. В игре открой файл — аддон установится сам.</p>
+        </div>
+    </div>
+
     <div class="sheet-backdrop" id="modDetailOverlay" hidden>
         <div class="passport-sheet mods-sheet mod-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="modDetailTitle">
             <button class="sheet-close" id="modDetailClose" type="button" aria-label="Закрыть карточку мода"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
@@ -475,11 +517,11 @@
         </div>
     </div>
 
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.05">v9.05</button>
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.06">v9.06</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.05');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.06');
             document.body.appendChild(app);
         })();
     </script>

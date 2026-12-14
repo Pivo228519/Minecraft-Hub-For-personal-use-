@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Новый раздел «Bedrock»: поиск аддонов на GitHub, карточки и кнопка «Скачать» с файлом .mcaddon из релиза.',
     'Старые снежинки на фоне вернулись.',
     'Все эмодзи в оформлении заменены на нарисованные иконки.',
     'Фильтры в «Модах» открываются закруглённым окном поверх списка и выглядят как остальные кнопки.',
@@ -2104,6 +2105,17 @@ const modsUi = {
 const MOD_DETAIL = { hit: null, full: null, translated: null, showRu: false, trigger: null };
 const MODS = { source: 'modrinth', query: '', offset: 0, total: 0, loading: false, fetched: false, seen: new Set() };
 let modsTrigger = null;
+
+const bedrockUi = {
+    btn: $('bedrockBtn'), overlay: $('bedrockOverlay'), close: $('bedrockClose'),
+    query: $('bedrockQuery'), searchBtn: $('bedrockSearchBtn'), sort: $('bedrockSort'),
+    list: $('bedrockList'), more: $('bedrockMore'), status: $('bedrockStatus'),
+    error: $('bedrockError'), errorTitle: $('bedrockErrorTitle'), errorText: $('bedrockErrorText'), retry: $('bedrockRetry')
+};
+const GITHUB_API = 'https://api.github.com';
+const BEDROCK_PAGE = 10;
+const BEDROCK = { page: 1, total: 0, loading: false, fetched: false, seen: new Set() };
+let bedrockTrigger = null;
 
 const ui = {};
 
@@ -2324,7 +2336,8 @@ function updateBackButton() {
             (ui.studioOverlay && !ui.studioOverlay.hidden) ||
             (ui.workshopOverlay && !ui.workshopOverlay.hidden) ||
             (modsUi.overlay && !modsUi.overlay.hidden) ||
-            (modsUi.detailOverlay && !modsUi.detailOverlay.hidden);
+            (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) ||
+            (bedrockUi.overlay && !bedrockUi.overlay.hidden);
         if (open) tg.BackButton.show();
         else tg.BackButton.hide();
     } catch (e) {  }
@@ -2332,6 +2345,7 @@ function updateBackButton() {
 
 function openSheetKind() {
     if (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) return 'moddetail';
+    if (bedrockUi.overlay && !bedrockUi.overlay.hidden) return 'bedrock';
     if (modsUi.overlay && !modsUi.overlay.hidden) return 'mods';
     if (ui.workshopOverlay && !ui.workshopOverlay.hidden) return 'workshop';
     if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
@@ -2375,6 +2389,7 @@ function closeTopSheet(fromPop) {
         else if (kind === 'passport') closePassport();
         else if (kind === 'mods') closeMods();
         else if (kind === 'moddetail') closeModDetail();
+        else if (kind === 'bedrock') closeBedrock();
     } finally {
         closingFromPop = false;
     }
@@ -3346,7 +3361,8 @@ function setupModsFilters() {
         ['modsCategory', 'modsPickCategory', 'modsPickValueCategory', 'modsMenuCategory'],
         ['modsLoader', 'modsPickLoader', 'modsPickValueLoader', 'modsMenuLoader'],
         ['modsVersion', 'modsPickVersion', 'modsPickValueVersion', 'modsMenuVersion'],
-        ['modsSort', 'modsPickSort', 'modsPickValueSort', 'modsMenuSort']
+        ['modsSort', 'modsPickSort', 'modsPickValueSort', 'modsMenuSort'],
+        ['bedrockSort', 'bedrockPickSort', 'bedrockPickValueSort', 'bedrockMenuSort']
     ];
     map.forEach(ids => {
         const sel = $(ids[0]), pick = $(ids[1]), valueEl = $(ids[2]), menu = $(ids[3]);
@@ -3477,6 +3493,22 @@ function modsCard(h) {
     card.append(head, d, tags, meta, actions);
     return card;
 }
+function saveDownload(url, fileName) {
+    if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+        notify('Файл скачивается');
+        haptic('medium');
+        tg.downloadFile({ url: url, file_name: fileName }, (ok) => {
+            if (ok) notify('Файл сохранён в загрузках Telegram');
+            else notify('Скачивание отменено');
+        });
+        return;
+    }
+    const a = document.createElement('a');
+    a.href = url; a.download = fileName;
+    a.target = '_blank'; a.rel = 'noopener';
+    document.body.append(a); a.click(); a.remove();
+    notify('Скачивание началось');
+}
 async function downloadModFile(versionId, title) {
     if (!versionId) { notify('Файл не найден'); return; }
     try {
@@ -3485,23 +3517,7 @@ async function downloadModFile(versionId, title) {
         const v = await res.json();
         const f = (v.files || []).find(x => x.primary) || (v.files || [])[0];
         if (!f || !f.url) { notify('Файл не найден'); return; }
-        const fileName = f.filename || (title + '.jar');
-
-        if (inTelegram && tg && typeof tg.downloadFile === 'function') {
-            notify('Файл скачивается');
-            haptic('medium');
-            tg.downloadFile({ url: f.url, file_name: fileName }, (ok) => {
-                if (ok) notify('Файл сохранён в загрузках Telegram');
-                else notify('Скачивание отменено');
-            });
-            return;
-        }
-
-        const a = document.createElement('a');
-        a.href = f.url; a.download = fileName;
-        a.target = '_blank'; a.rel = 'noopener';
-        document.body.append(a); a.click(); a.remove();
-        notify('Скачивание началось');
+        saveDownload(f.url, f.filename || (title + '.jar'));
     } catch (e) { notify('Не удалось скачать'); }
 }
 async function loadMods(reset) {
@@ -3535,6 +3551,157 @@ async function loadMods(reset) {
         modsUi.errorTitle.textContent = 'Моды не загрузились';
         modsUi.errorText.textContent = 'Нет связи с Modrinth. Проверь сеть и попробуй ещё раз.';
     } finally { MODS.loading = false; }
+}
+
+/* Bedrock: поиск аддонов на GitHub и файлы .mcaddon из релизов */
+function openBedrock() {
+    if (!bedrockUi.overlay) return;
+    bedrockTrigger = document.activeElement;
+    pushSheet('bedrock');
+    bedrockUi.overlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (bedrockUi.close) bedrockUi.close.focus();
+    if (!BEDROCK.fetched) { BEDROCK.fetched = true; loadBedrock(true); }
+    setTimeout(() => bedrockUi.query && bedrockUi.query.focus({ preventScroll: true }), 60);
+}
+function closeBedrock() {
+    if (!bedrockUi.overlay || bedrockUi.overlay.hidden) return;
+    bedrockUi.overlay.hidden = true;
+    closeAllModsFilters();
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    if (bedrockTrigger && bedrockTrigger.focus) bedrockTrigger.focus();
+}
+function bedrockSearchUrl() {
+    const typed = (bedrockUi.query.value || '').trim();
+    const words = typed ? typed + ' bedrock' : 'minecraft bedrock addon';
+    let url = GITHUB_API + '/search/repositories?q=' + encodeURIComponent(words) +
+        '&per_page=' + BEDROCK_PAGE + '&page=' + BEDROCK.page;
+    const sort = bedrockUi.sort ? bedrockUi.sort.value : 'stars';
+    if (sort !== 'best') url += '&sort=' + encodeURIComponent(sort) + '&order=desc';
+    return url;
+}
+function bedrockClean(text) {
+    return String(text || '')
+        .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
+function bedrockCard(repo) {
+    const card = document.createElement('article');
+    card.className = 'mod-card bedrock-card';
+    const head = document.createElement('div'); head.className = 'mod-card-head';
+    const owner = (repo.owner && repo.owner.login) || '';
+    if (repo.owner && repo.owner.avatar_url) {
+        const img = document.createElement('img');
+        img.className = 'mod-icon'; img.loading = 'lazy'; img.alt = '';
+        img.src = repo.owner.avatar_url;
+        head.append(img);
+    }
+    const titles = document.createElement('div'); titles.className = 'mod-titles';
+    const title = document.createElement('div'); title.className = 'mod-title';
+    title.textContent = bedrockClean(repo.name || repo.full_name) || 'Аддон';
+    const author = document.createElement('div'); author.className = 'mod-author';
+    author.textContent = 'GitHub · ' + bedrockClean(owner);
+    titles.append(title, author);
+    head.append(titles);
+
+    const desc = document.createElement('p'); desc.className = 'mod-desc';
+    desc.textContent = bedrockClean(repo.description) || 'Описание не указано.';
+
+    const tags = document.createElement('div'); tags.className = 'mod-tags';
+    const tag = document.createElement('span'); tag.className = 'mod-tag mod-tag-loader';
+    tag.textContent = 'Bedrock';
+    tags.append(tag);
+    (repo.topics || []).slice(0, 3).forEach(name => {
+        const t = document.createElement('span'); t.className = 'mod-tag';
+        t.textContent = bedrockClean(name); tags.append(t);
+    });
+
+    const meta = document.createElement('div'); meta.className = 'mod-meta';
+    meta.innerHTML = icon('star') + modsFmt(repo.stargazers_count) + ' · обновлён ' + modsFmtDate(repo.pushed_at);
+
+    const actions = document.createElement('div'); actions.className = 'mod-actions';
+    const dl = document.createElement('button');
+    dl.type = 'button'; dl.className = 'small-btn mod-dl';
+    dl.innerHTML = icon('download') + 'Скачать .mcaddon';
+    dl.addEventListener('click', () => bedrockDownload(repo, dl));
+    const page = document.createElement('a');
+    page.className = 'small-btn mod-page'; page.target = '_blank'; page.rel = 'noopener';
+    page.href = repo.html_url || ('https://github.com/' + (repo.full_name || ''));
+    page.innerHTML = 'На GitHub ' + icon('external');
+    actions.append(dl, page);
+
+    card.append(head, desc, tags, meta, actions);
+    return card;
+}
+async function bedrockDownload(repo, btn) {
+    if (!repo || !repo.full_name) { notify('Проект не найден'); return; }
+    const label = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Ищем файл…';
+    try {
+        const res = await fetch(GITHUB_API + '/repos/' + repo.full_name + '/releases/latest', {
+            headers: { 'Accept': 'application/vnd.github+json' }
+        });
+        if (res.status === 404) { notify('В проекте нет релиза с файлом'); return; }
+        if (res.status === 403 || res.status === 429) { notify('GitHub: лимит запросов, попробуй позже'); return; }
+        if (!res.ok) throw new Error('bad');
+        const rel = await res.json();
+        const assets = (rel.assets || []).filter(a => /\.(mcaddon|mcpack|mcworld)$/i.test(a.name || ''));
+        if (!assets.length) { notify('В релизе нет файла .mcaddon'); return; }
+        saveDownload(assets[0].browser_download_url, assets[0].name);
+    } catch (e) {
+        notify('Не удалось скачать');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = label;
+    }
+}
+async function loadBedrock(reset) {
+    if (BEDROCK.loading || !bedrockUi.list) return;
+    if (reset) {
+        BEDROCK.page = 1; BEDROCK.total = 0; BEDROCK.seen = new Set();
+        bedrockUi.list.textContent = '';
+    }
+    BEDROCK.loading = true;
+    if (bedrockUi.error) bedrockUi.error.hidden = true;
+    if (bedrockUi.more) bedrockUi.more.hidden = true;
+    if (bedrockUi.status) bedrockUi.status.textContent = 'Ищем аддоны на GitHub…';
+    try {
+        const res = await fetch(bedrockSearchUrl(), { headers: { 'Accept': 'application/vnd.github+json' } });
+        if (!res.ok) throw new Error(res.status === 403 || res.status === 429 ? 'rate' : 'bad');
+        const data = await res.json();
+        BEDROCK.total = data.total_count || 0;
+        let added = 0;
+        (data.items || []).forEach(repo => {
+            if (BEDROCK.seen.has(repo.full_name)) return;
+            BEDROCK.seen.add(repo.full_name);
+            bedrockUi.list.append(bedrockCard(repo));
+            added++;
+        });
+        BEDROCK.page += 1;
+        if (bedrockUi.more) bedrockUi.more.hidden = !(added > 0 && BEDROCK.seen.size < 100);
+        if (bedrockUi.status) {
+            bedrockUi.status.textContent = BEDROCK.seen.size
+                ? ('Показано ' + BEDROCK.seen.size + ' · всего найдено ' + modsFmt(BEDROCK.total))
+                : 'Ничего не нашлось. Попробуй другое слово.';
+        }
+    } catch (e) {
+        const rate = e && e.message === 'rate';
+        if (bedrockUi.error) bedrockUi.error.hidden = false;
+        if (bedrockUi.errorTitle) bedrockUi.errorTitle.textContent = 'Аддоны не загрузились';
+        if (bedrockUi.errorText) {
+            bedrockUi.errorText.textContent = rate
+                ? 'GitHub больше не даёт запросы: лимит 60 в час. Попробуй позже.'
+                : 'Нет связи с GitHub. Проверь сеть и попробуй ещё раз.';
+        }
+        if (bedrockUi.status) bedrockUi.status.textContent = '';
+    } finally {
+        BEDROCK.loading = false;
+    }
 }
 
 function modHasCyrillic(text) { return /[А-Яа-яЁё]/.test(String(text || '')); }
@@ -4633,7 +4800,7 @@ let workshopRedoStack = [];
 let workshopDrawing = false;
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -6179,6 +6346,14 @@ if (modsUi.detailTranslate) modsUi.detailTranslate.addEventListener('click', () 
 if (modsUi.detailOverlay) modsUi.detailOverlay.addEventListener('click', (e) => { if (e.target === modsUi.detailOverlay) closeModDetail(); });
 if (modsUi.retry) modsUi.retry.addEventListener('click', () => loadMods(true));
 if (modsUi.overlay) modsUi.overlay.addEventListener('click', (e) => { if (e.target === modsUi.overlay) closeMods(); });
+if (bedrockUi.btn) bedrockUi.btn.addEventListener('click', openBedrock);
+if (bedrockUi.close) bedrockUi.close.addEventListener('click', closeBedrock);
+if (bedrockUi.searchBtn) bedrockUi.searchBtn.addEventListener('click', () => loadBedrock(true));
+if (bedrockUi.query) bedrockUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadBedrock(true); } });
+if (bedrockUi.sort) bedrockUi.sort.addEventListener('change', () => loadBedrock(true));
+if (bedrockUi.more) bedrockUi.more.addEventListener('click', () => loadBedrock(false));
+if (bedrockUi.retry) bedrockUi.retry.addEventListener('click', () => loadBedrock(true));
+if (bedrockUi.overlay) bedrockUi.overlay.addEventListener('click', (e) => { if (e.target === bedrockUi.overlay) closeBedrock(); });
 
     ui.passportClose.addEventListener('click', closePassport);
     ui.passportCopyUuid.addEventListener('click', copyPassportUuid);

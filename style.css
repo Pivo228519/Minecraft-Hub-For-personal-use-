@@ -1409,6 +1409,14 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
 .mod-actions .small-btn { text-decoration: none; }
 .mods-open-link { justify-content: center; text-decoration: none; }
 
+/* Bedrock (GitHub) */
+.bedrock-btn { margin-top: 8px; }
+.bedrock-sheet { max-width: 560px; }
+.bedrock-card .mod-icon { border-radius: 12px; }
+.bedrock-card .mod-title { overflow-wrap: anywhere; white-space: normal; }
+.bedrock-card .mod-meta { margin-top: 8px; font-size: 12px; opacity: 0.8; }
+.bedrock-card .mod-actions .mod-page { text-decoration: none; }
+
 /* Кнопка «Скачать развёртку» в «Скинах» */
 .gallery-card { position: relative; display: block; text-align: left; }
 .gallery-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
