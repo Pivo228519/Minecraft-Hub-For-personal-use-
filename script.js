@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.16'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.17'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,7 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'В «Мастерской» кнопка «Скачать скин» теперь надёжно сохраняет скин 64×64 через загрузки Telegram, при приближении 3D-модели камеру можно двигать вверх и вниз к голове и ногам, каждый пиксель на модели и в развёртке обведён чёрной рамкой.',
+    'В «Мастерской» скин 64×64 теперь сохраняется через менеджер загрузок Telegram по-настоящему: приложение отправляет файл в интернет и Telegram качает его по прямой ссылке. Камера при приближении двигается выше и ниже до головы и ног, а приближать и отдалять можно ещё и жестом двумя пальцами — свести и развести.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
     'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
@@ -3214,6 +3214,8 @@ let workshopDrawing = false;
 let workshopZoom3d = 1;
 let workshopGridTemplate = null;
 let workshopPanY = 0;
+let workshopPinch = null;
+const workshopPointers = new Map();
 
 function anySheetOpen() {
     return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
@@ -4373,13 +4375,54 @@ function workshopPaintEvent(event, first) {
     workshopPaintTexel(point);
 }
 
+function workshopPinchDist() {
+    const pts = Array.from(workshopPointers.values());
+    if (pts.length < 2) return 0;
+    const dx = pts[0].x - pts[1].x;
+    const dy = pts[0].y - pts[1].y;
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+function workshopApplyPinch() {
+    if (!workshopPinch) return;
+    const dist = workshopPinchDist();
+    if (!dist || !workshopPinch.dist) return;
+    const ratio = dist / workshopPinch.dist;
+    workshopPinch.dist = dist;
+    if (ratio <= 0.65 || ratio >= 1.45) return;
+    if (workshopView === '3d') {
+        const next = Math.min(4, Math.max(0.5, workshopZoom3d * ratio));
+        if (Math.abs(next - workshopZoom3d) > 0.001) {
+            workshopZoom3d = Math.round(next * 100) / 100;
+            applyWorkshop3dZoom();
+        }
+        return;
+    }
+    const step = workshopPinch.step + Math.log(ratio);
+    if (step > 0.18) {
+        workshopPinch.step = step - 0.18;
+        workshopScaleStep(1, false);
+    } else if (step < -0.18) {
+        workshopPinch.step = step + 0.18;
+        workshopScaleStep(-1, false);
+    } else {
+        workshopPinch.step = step;
+    }
+}
+
 function workshopPointerDown(event) {
     if (!workshopTex) return;
-    if (workshopView === '3d' && workshopTool === 'move') return;
+    if (workshopView === '3d' && workshopTool === 'move' && !workshopPointers.size) return;
     event.preventDefault();
     const target = event.currentTarget;
     if (target && target.setPointerCapture) {
         try { target.setPointerCapture(event.pointerId); } catch (e) {  }
+    }
+    workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (workshopPointers.size >= 2) {
+        workshopPinch = { dist: workshopPinchDist(), step: 0 };
+        workshopDrawing = false;
+        return;
     }
     workshopDrawing = true;
     workshopSnapshot();
@@ -4388,13 +4431,23 @@ function workshopPointerDown(event) {
 }
 
 function workshopPointerMove(event) {
+    if (workshopPointers.has(event.pointerId)) {
+        workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (workshopPinch && workshopPointers.size >= 2) {
+        event.preventDefault();
+        workshopApplyPinch();
+        return;
+    }
     if (!workshopDrawing) return;
     event.preventDefault();
     workshopPaintEvent(event, false);
 }
 
-function stopWorkshopDrawing() {
-    workshopDrawing = false;
+function stopWorkshopDrawing(event) {
+    if (event && event.pointerId !== undefined) workshopPointers.delete(event.pointerId);
+    if (workshopPointers.size < 2) workshopPinch = null;
+    if (workshopPointers.size === 0) workshopDrawing = false;
 }
 
 function mat4Invert(m) {
@@ -4544,7 +4597,7 @@ function pickModelTexel(viewer, event) {
 }
 
 function workshopPanLimit() {
-    return 0.6 + Math.max(0, workshopZoom3d - 1) * 1.1;
+    return 1.1 + Math.max(0, workshopZoom3d - 1) * 1.8 + (workshopZoom3d < 1 ? (1 - workshopZoom3d) * 0.6 : 0);
 }
 
 function applyWorkshop3dPan() {
@@ -4572,22 +4625,65 @@ function applyWorkshop3dZoom() {
     applyWorkshop3dPan();
 }
 
-function workshopZoom(delta) {
-    if (workshopView === '3d') {
-        const step = 0.25;
-        workshopZoom3d = Math.min(3, Math.max(0.6, Math.round((workshopZoom3d + delta * step) * 100) / 100));
-        applyWorkshop3dZoom();
-        return;
-    }
+function workshopScaleStep(delta, center) {
     const index = WORKSHOP_SCALES.indexOf(workshopScale);
     const next = WORKSHOP_SCALES[Math.min(WORKSHOP_SCALES.length - 1, Math.max(0, index + delta))];
     if (!next || next === workshopScale) return;
     workshopScale = next;
     drawWorkshop();
-    if (ui.workshopScroll) {
+    if (center && ui.workshopScroll) {
         ui.workshopScroll.scrollLeft = Math.max(0, (64 * next - ui.workshopScroll.clientWidth) / 2);
         ui.workshopScroll.scrollTop = Math.max(0, (64 * next - ui.workshopScroll.clientHeight) / 2);
     }
+}
+
+function workshopZoom(delta) {
+    if (workshopView === '3d') {
+        const step = 0.25;
+        workshopZoom3d = Math.min(4, Math.max(0.6, Math.round((workshopZoom3d + delta * step) * 100) / 100));
+        applyWorkshop3dZoom();
+        return;
+    }
+    workshopScaleStep(delta, true);
+}
+
+async function uploadBlobForTelegram(blob, fileName) {
+    // Telegram качает файлы только по HTTPS-ссылке. Отправляем готовый файл
+    // на сервис с прямой ссылкой и отдаём эту ссылку менеджеру загрузок Telegram.
+    // Пробуем несколько сервисов: нужна именно прямая ссылка на файл, а не страница.
+    const hosts = [
+        async () => {
+            const fd = new FormData();
+            fd.append('files[]', blob, fileName);
+            const res = await fetch('https://pyon.eu.org/upload.php', { method: 'POST', body: fd });
+            if (!res.ok) return '';
+            const data = await res.json().catch(() => null);
+            const rel = data && data.files && data.files[0] && data.files[0].url;
+            if (typeof rel !== 'string' || !rel) return '';
+            return /^https:\/\//i.test(rel) ? rel : 'https://pyon.eu.org' + (rel.charAt(0) === '/' ? rel : '/' + rel);
+        },
+        async () => {
+            const fd = new FormData();
+            fd.append('file', blob, fileName);
+            const res = await fetch('https://transfr.one/', { method: 'POST', body: fd });
+            if (!res.ok) return '';
+            const text = (await res.text()).trim();
+            const match = text.match(/https:\/\/transfr\.one\/\S+/);
+            return match ? match[0] : '';
+        }
+    ];
+    for (const host of hosts) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+            const url = await host();
+            clearTimeout(timer);
+            if (url) return url;
+        } catch (e) {
+            clearTimeout(timer);
+        }
+    }
+    return '';
 }
 
 async function saveWorkshopPng() {
@@ -4610,8 +4706,15 @@ async function saveWorkshopPng() {
         const safe = String(workshopNick || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
         const fileName = safe + '-skin-64x64.png';
 
-        // 1) Встроенные загрузки Telegram.
-        const tgState = await tgSaveBlob(blob, fileName);
+        // 1) Прямая HTTPS-ссылка на файл, затем менеджер загрузок Telegram по этой ссылке.
+        let tgState = 'no';
+        if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+            btn.textContent = '⏳ Отправляем файл в Telegram...';
+            const linkUrl = await uploadBlobForTelegram(blob, fileName);
+            if (linkUrl) {
+                tgState = await tgDownloadFile(linkUrl, fileName);
+            }
+        }
         if (tgState === 'ok') {
             notify('Скин сохранён в загрузках Telegram');
             haptic('medium');
