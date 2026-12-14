@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Тёмная тема: панели и кнопки стали плотными, текст и кнопки видно чётко.',
     'В карточках «Bedrock» заранее видно имя файла и его вес.',
     'Новый раздел «Bedrock»: поиск аддонов на GitHub, карточки и кнопка «Скачать» с файлом .mcaddon из релиза.',
     'Старые снежинки на фоне вернулись.',
