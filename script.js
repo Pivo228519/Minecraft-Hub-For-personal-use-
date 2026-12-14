@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Фильтры в «Модах» открываются закруглённым окном поверх списка и выглядят как остальные кнопки.',
     'Фильтры в «Модах» теперь как в приложении: нажал — список плавно выезжает вниз.',
     'Скачивание скинов починили: если Telegram не принял файл, он сохраняется другим способом.',
     'В фотостудии новая кнопка «Скачать развёртку скина» — готовый PNG 64×64.',
@@ -3293,22 +3294,37 @@ function renderPassport(data, staleTs) {
 
 /* Фильтры «Модов»: кнопка + плавно выезжающий список */
 const MODS_FILTERS = [];
+function modsFilterHeight(filter) { return Math.min(filter.list.scrollHeight, 252); }
 function modsFilterClose(filter) {
     if (!filter || filter.pick.getAttribute('aria-expanded') !== 'true') return;
     filter.pick.setAttribute('aria-expanded', 'false');
     filter.pick.classList.remove('is-open');
     filter.filter.classList.remove('is-open');
     filter.menu.setAttribute('aria-hidden', 'true');
-    filter.menu.style.maxHeight = Math.min(filter.list.scrollHeight, 236) + 'px';
+    filter.menu.style.maxHeight = filter.menu.getBoundingClientRect().height + 'px';
     requestAnimationFrame(() => { filter.menu.style.maxHeight = '0px'; });
+    clearTimeout(filter.upTimer);
+    filter.upTimer = setTimeout(() => { filter.filter.classList.remove('is-up'); }, 300);
 }
 function modsFilterOpen(filter) {
     MODS_FILTERS.forEach(f => { if (f !== filter) modsFilterClose(f); });
+    const listH = modsFilterHeight(filter);
+    const sheet = filter.pick.closest('.passport-sheet');
+    let up = false;
+    if (sheet) {
+        const sr = sheet.getBoundingClientRect();
+        const pr = filter.pick.getBoundingClientRect();
+        const below = sr.bottom - pr.bottom;
+        up = below < listH + 16 && (pr.top - sr.top) > listH + 16;
+    }
+    clearTimeout(filter.upTimer);
+    filter.filter.classList.toggle('is-up', up);
     filter.pick.setAttribute('aria-expanded', 'true');
     filter.pick.classList.add('is-open');
     filter.filter.classList.add('is-open');
     filter.menu.setAttribute('aria-hidden', 'false');
-    filter.menu.style.maxHeight = Math.min(filter.list.scrollHeight, 236) + 'px';
+    filter.menu.style.maxHeight = '0px';
+    requestAnimationFrame(() => { filter.menu.style.maxHeight = listH + 'px'; });
 }
 function closeAllModsFilters() { MODS_FILTERS.forEach(modsFilterClose); }
 function modsFilterSync(filter) {
