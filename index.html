@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="8.25">
-    <link rel="stylesheet" href="style.css?v=8.25" id="appCss">
+    <meta name="app-version" content="8.26">
+    <link rel="stylesheet" href="style.css?v=8.26" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '8.25';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '8.26';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -29,22 +29,18 @@
                 history.replaceState(null, '', u.toString());
             }
             try {
-                const k = 'mc_update_checked';
-                if (!sessionStorage.getItem(k)) {
-                    sessionStorage.setItem(k, '1');
-                    fetch('index.html?__cb=' + Date.now(), { cache: 'no-store' })
-                        .then(r => r.ok ? r.text() : '')
-                        .then(html => {
-                            const m = html.match(/name="app-version"\s+content="([^"]+)"/);
-                            const fresh = m && m[1];
-                            if (fresh && fresh !== v) {
-                                sessionStorage.removeItem(k);
-                                const u = new URL(location.href);
-                                u.searchParams.set('v', fresh);
-                                location.replace(u.toString());
-                            }
-                        }).catch(() => {});
-                }
+                fetch('index.html?__cb=' + Date.now(), { cache: 'no-store' })
+                    .then(r => r.ok ? r.text() : '')
+                    .then(html => {
+                        const m = html.match(/name="app-version"\s+content="([^"]+)"/);
+                        const fresh = m && m[1];
+                        if (fresh && fresh !== v) {
+                            try { localStorage.removeItem('mc_seen_version'); sessionStorage.clear(); } catch (e) {}
+                            const u = new URL(location.href);
+                            u.searchParams.set('v', fresh);
+                            location.replace(u.toString());
+                        }
+                    }).catch(() => {});
             } catch (e) {}
         })();
     </script>
@@ -107,11 +103,9 @@
                     </div>
                 </div>
                 <button class="animation-btn" id="animationBtn" type="button">🚶 Включить ходьбу</button>
-                <div class="profile-top-actions">
-                    <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
-                    <button class="small-btn wide" id="modsBtn" type="button" aria-label="Моды для Minecraft">⚡ Моды</button>
-                </div>
+                <button class="small-btn wide mods-main-btn" id="modsBtn" type="button" aria-label="Моды для Minecraft">⚡ Моды</button>
                 <div class="profile-actions">
+                    <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
                     <button class="small-btn" id="copyBtn" type="button" aria-label="Скопировать ник">📋 Ник</button>
                     <button class="small-btn" id="shareBtn" type="button" aria-label="Поделиться скином">📤 Поделиться</button>
                     <button class="small-btn" id="capeBtn" type="button" aria-label="Надеть плащ или элитры">🧣 Надеть плащ</button>
@@ -401,14 +395,11 @@
         </div>
     </div>
 
-    <div class="version-bar">
-        <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.25">v8.0</button>
-        <button class="update-btn" id="forceUpdateBtn" type="button" aria-label="Обновить приложение">🔄 Обновить</button>
-    </div>
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 8.26">v8.0</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '8.24');
+            app.src = 'script.js?v=' + (window.__appVersion || '8.26');
             document.body.appendChild(app);
         })();
     </script>
