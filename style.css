@@ -382,16 +382,17 @@ h1 {
     margin-top: 5px;
 }
 .small-btn {
-    padding: 12px 6px;
+    padding: 12px 8px;
     border: 1px solid var(--border);
     border-radius: 14px;
     background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)),
         var(--glass-soft);
     color: var(--text);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     font-family: inherit;
+    line-height: 1.35;
     cursor: pointer;
     backdrop-filter: blur(16px) saturate(150%);
     -webkit-backdrop-filter: blur(16px) saturate(150%);
@@ -1404,6 +1405,15 @@ body.no-blur .app-container { animation: none; }
         #0b1019;
 }
 body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Без размытия окна и панели должны быть плотными, иначе видно текст под ними. */
+body.no-blur .passport-sheet, body.no-blur .app-container, body.no-blur .viewer-container {
+    background: rgba(18, 24, 38, 0.96);
+}
+body.no-blur[data-theme="dark"] .passport-sheet,
+body.no-blur[data-theme="dark"] .app-container,
+body.no-blur[data-theme="dark"] .viewer-container {
+    background: rgba(8, 10, 16, 0.98);
+}
 .mods-src { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .mods-list { display: flex; flex-direction: column; gap: 10px; }
 .mod-card { border: 1px solid var(--border, rgba(255,255,255,.14)); background: rgba(255,255,255,.04); border-radius: 14px; padding: 10px 12px; }
@@ -1441,6 +1451,11 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
 .bedrock-file.is-err { opacity: 0.6; font-weight: 400; }
 .bedrock-card .mod-actions .small-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .bedrock-card .mod-actions .mod-page { text-decoration: none; }
+.bedrock-detail-file { margin: 10px 0 4px; }
+.bedrock-detail-file[hidden] { display: none; }
+#bedrockDetailBody { white-space: pre-line; overflow-wrap: anywhere; }
+#bedrockDetailBody:empty { display: none; }
+[data-theme="dark"] .bedrock-detail .mod-detail-body { backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Тихая загрузка: надпись и размер кнопки те же, крутится только иконка. */
 .mod-dl.is-busy { cursor: progress; }
 .mod-dl.is-busy .ic { animation: mod-dl-spin 0.9s linear infinite; }
@@ -1457,11 +1472,11 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
 
 .gallery-dl {
     position: absolute;
-    top: 5px;
-    right: 5px;
+    top: 4px;
+    right: 4px;
     z-index: 2;
-    width: 26px;
-    height: 26px;
+    width: 34px;
+    height: 34px;
     padding: 0;
     display: flex;
     align-items: center;
@@ -1478,6 +1493,7 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
     -webkit-backdrop-filter: blur(8px) saturate(150%);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
+.gallery-dl .ic { width: 17px; height: 17px; margin: 0; }
 .gallery-dl:active { transform: scale(0.92); }
 .gallery-dl:disabled { opacity: 0.7; cursor: default; }
 
