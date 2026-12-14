@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.13'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.14'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'В «Мастерской» скин можно приближать и отдалять кнопками + и −, каждый пиксель в развёртке в чёрной рамке, а кнопка «Скачать скин» сохраняет готовый файл 64×64 в загрузки Telegram.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
     'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
@@ -3132,7 +3133,7 @@ const WORKSHOP_HUES = (() => {
     return list;
 })();
 const WORKSHOP_COLORS = WORKSHOP_NEUTRALS.concat(WORKSHOP_EARTH, WORKSHOP_HUES);
-const WORKSHOP_SCALES = [3, 4, 5, 6, 8, 10, 12];
+const WORKSHOP_SCALES = [4, 6, 8, 10, 14, 18, 24, 32];
 
 let skipNextBack = false;
 let closingFromPop = false;
@@ -3171,6 +3172,7 @@ let workshopColor = '#00e5ff';
 let workshopUndoStack = [];
 let workshopRedoStack = [];
 let workshopDrawing = false;
+let workshopZoom3d = 1;
 
 function anySheetOpen() {
     return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
@@ -3857,7 +3859,7 @@ async function openWorkshop() {
     workshopScale = WORKSHOP_SCALES.filter((scale) => 64 * scale <= boxWidth).pop() || 4;
     setWorkshopView(workshopView);
     const viewerOk = ensureWorkshopViewer();
-    if (viewerOk) { resumeViewerIfVisible(workshopViewer); resizeWorkshopViewer(); }
+    if (viewerOk) { applyWorkshop3dZoom(); resumeViewerIfVisible(workshopViewer); resizeWorkshopViewer(); }
     const nick = ui.nickname.textContent.trim();
     if (!workshopTex || workshopNick !== nick) await loadWorkshopTexture();
     else drawWorkshop();
@@ -3893,6 +3895,7 @@ function ensureWorkshopViewer() {
         workshopViewer.controls.enablePan = false;
         workshopViewer.autoRotate = false;
         workshopViewer.renderer.setClearColor(0x000000, 0);
+        if (workshopViewer.camera && typeof workshopViewer.camera.zoom === 'number') workshopViewer.camera.zoom = workshopZoom3d;
         return true;
     } catch (e) {
         console.error('[Minecraft Hub] Ошибка мастерской:', e);
@@ -3928,8 +3931,8 @@ function setWorkshopView(view) {
     if (ui.workshopScroll) ui.workshopScroll.hidden = is3d;
     if (ui.workshopView3d) ui.workshopView3d.classList.toggle('is-active', is3d);
     if (ui.workshopView2d) ui.workshopView2d.classList.toggle('is-active', !is3d);
-    if (ui.workshopZoomIn) ui.workshopZoomIn.hidden = is3d;
-    if (ui.workshopZoomOut) ui.workshopZoomOut.hidden = is3d;
+    if (ui.workshopZoomIn) ui.workshopZoomIn.hidden = false;
+    if (ui.workshopZoomOut) ui.workshopZoomOut.hidden = false;
     if (ui.workshopMove) ui.workshopMove.disabled = !is3d;
     syncWorkshopControls();
     if (is3d) {
@@ -4001,19 +4004,31 @@ function drawWorkshop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(workshopTex, 0, 0, canvas.width, canvas.height);
 
-    const step = scale * 8;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    // Чёрная рамка вокруг каждого пикселя: пользователь видит, где он рисует.
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.lineWidth = 1;
-    for (let i = step; i < canvas.width; i += step) {
-        ctx.beginPath();
-        ctx.moveTo(i + 0.5, 0);
-        ctx.lineTo(i + 0.5, canvas.height);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, i + 0.5);
-        ctx.lineTo(canvas.width, i + 0.5);
-        ctx.stroke();
+    ctx.beginPath();
+    for (let x = 0; x <= 64; x++) {
+        ctx.moveTo(x * scale + 0.5, 0);
+        ctx.lineTo(x * scale + 0.5, canvas.height);
     }
+    for (let y = 0; y <= 64; y++) {
+        ctx.moveTo(0, y * scale + 0.5);
+        ctx.lineTo(canvas.width, y * scale + 0.5);
+    }
+    ctx.stroke();
+    // Границы блоков 8x8 - чуть жирнее, те же чёрные.
+    const step = scale * 8;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.95)';
+    ctx.lineWidth = Math.max(2, Math.round(scale / 4));
+    ctx.beginPath();
+    for (let i = step; i < canvas.width; i += step) {
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.moveTo(0, i);
+        ctx.lineTo(canvas.width, i);
+    }
+    ctx.stroke();
 }
 
 function skinPaletteColors(limit) {
@@ -4449,12 +4464,28 @@ function pickModelTexel(viewer, event) {
     return { x: x, y: y };
 }
 
+function applyWorkshop3dZoom() {
+    if (!workshopViewer || !workshopViewer.camera) return;
+    workshopViewer.camera.zoom = workshopZoom3d;
+    if (typeof workshopViewer.camera.updateProjectionMatrix === 'function') workshopViewer.camera.updateProjectionMatrix();
+}
+
 function workshopZoom(delta) {
+    if (workshopView === '3d') {
+        const step = 0.25;
+        workshopZoom3d = Math.min(3, Math.max(0.6, Math.round((workshopZoom3d + delta * step) * 100) / 100));
+        applyWorkshop3dZoom();
+        return;
+    }
     const index = WORKSHOP_SCALES.indexOf(workshopScale);
     const next = WORKSHOP_SCALES[Math.min(WORKSHOP_SCALES.length - 1, Math.max(0, index + delta))];
     if (!next || next === workshopScale) return;
     workshopScale = next;
     drawWorkshop();
+    if (ui.workshopScroll) {
+        ui.workshopScroll.scrollLeft = Math.max(0, (64 * next - ui.workshopScroll.clientWidth) / 2);
+        ui.workshopScroll.scrollTop = Math.max(0, (64 * next - ui.workshopScroll.clientHeight) / 2);
+    }
 }
 
 async function saveWorkshopPng() {
@@ -4462,14 +4493,30 @@ async function saveWorkshopPng() {
     ui.workshopSave.disabled = true;
     ui.workshopSave.textContent = '⏳ Готовим файл...';
     try {
+        // workshopTex - чистый холст 64x64 без сетки: готовая развёртка для игры и для Telegram.
         const blob = await new Promise((resolve) => workshopTex.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('blob');
-        await saveOrSharePng(blob, 'my-skin-64x64.png', 'Мой скин', 'Скин 64×64 из Minecraft Hub');
+        const safe = String(workshopNick || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
+        const fileName = safe + '-skin-64x64.png';
+        if (inTelegram && tg && typeof tg.downloadFile === 'function') {
+            const dataUrl = await blobToDataUrl(blob);
+            if (dataUrl) {
+                const state = await tgDownloadFile(dataUrl, fileName);
+                if (state === 'ok') {
+                    notify('Скин сохранён в загрузках Telegram');
+                    haptic('medium');
+                    return;
+                }
+                if (state === 'wait') return;
+            }
+        }
+        await saveOrSharePng(blob, fileName, 'Скин ' + safe, 'Развёртка скина 64x64 из Minecraft Hub');
+        notify('Скин 64x64 сохранён');
     } catch (e) {
         notify(' Файл не сохранился. Попробуй ещё раз.');
     } finally {
         ui.workshopSave.disabled = false;
-        ui.workshopSave.innerHTML = icon('download') + 'Скачать скин 64×64';
+        ui.workshopSave.innerHTML = icon('download') + 'Скачать скин 64x64';
     }
 }
 
