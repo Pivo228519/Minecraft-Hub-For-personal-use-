@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Старые снежинки на фоне вернулись.',
     'Все эмодзи в оформлении заменены на нарисованные иконки.',
     'Фильтры в «Модах» открываются закруглённым окном поверх списка и выглядят как остальные кнопки.',
     'Фильтры в «Модах» теперь как в приложении: нажал — список плавно выезжает вниз.',
@@ -2410,13 +2411,13 @@ function createSnow() {
     if (!container) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const flakeSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/></svg>';
+    const glyphs = ['❄', '❅', '❆', '✻', '✼'];
     const count = snowCount();
 
     for (let i = 0; i < count; i++) {
         const flake = document.createElement('span');
         flake.className = 'snowflake';
-        flake.innerHTML = flakeSvg;
+        flake.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
         flake.style.left = (Math.random() * 100).toFixed(2) + '%';
         flake.style.fontSize = (8 + Math.random() * 16).toFixed(2) + 'px';
         flake.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
