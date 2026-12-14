@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.20'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.21'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Исправлен глитч полосами через карточки в «Bedrock» и «Модах»: пока открыто окно, тяжёлое размытие фона, снег и вращение главного скина ставятся на паузу, и экран перестаёт рваться на слабых телефонах.',
     'В «Bedrock» исправлена кнопка скачивания: если в релизе нет файла .mcaddon, кнопка «Скачать» теперь неактивна и приглушена, а не выглядит рабочей.',
     'В «Мастерской» двумя пальцами можно не только приближать и отдалять вид щипком, но и вращать 3D-скин: поверните два пальца вокруг центра — модель повернётся следом. Камера при приближении двигается выше и ниже до головы и ног.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
@@ -1477,7 +1478,7 @@ function openMods() {
     modsTrigger = document.activeElement;
     pushSheet('mods');
     modsUi.overlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     if (modsUi.close) modsUi.close.focus();
     if (!MODS.fetched) { MODS.fetched = true; loadMods(true); }
@@ -1622,7 +1623,7 @@ function openBedrock() {
     bedrockTrigger = document.activeElement;
     pushSheet('bedrock');
     bedrockUi.overlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     if (bedrockUi.close) bedrockUi.close.focus();
     if (!BEDROCK.fetched) { BEDROCK.fetched = true; loadBedrock(true); }
@@ -2015,7 +2016,7 @@ function openBedrockDetail(repo, trigger) {
     if (bedrockDetailUi.error) bedrockDetailUi.error.hidden = true;
     pushSheet('bedrockdetail');
     bedrockDetailUi.overlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     if (bedrockDetailUi.close) bedrockDetailUi.close.focus();
     loadBedrockReadme(repo);
@@ -2386,7 +2387,7 @@ function openModDetail(h, trigger) {
     if (modsUi.detailBody) modsUi.detailBody.textContent = 'Загружаем…';
     pushSheet('moddetail');
     modsUi.detailOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     if (modsUi.detailClose) modsUi.detailClose.focus();
     modLoadFullDetail();
@@ -2409,7 +2410,7 @@ function openPassport() {
     renderPassportLoading(nick);
     pushSheet('passport');
     ui.passportOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     ui.passportClose.focus();
     updateBackButton();
     loadPassport(nick);
@@ -2871,7 +2872,7 @@ async function openAvatar() {
     ui.avatarSub.textContent = nick + ' · крути пальцем';
     pushSheet('avatar');
     ui.avatarOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     ui.avatarClose.focus();
 
@@ -3233,12 +3234,19 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, bedrockDetailUi.overlay]
         .some((el) => el && !el.hidden);
 }
 
 function syncSheetOpen() {
-    document.body.classList.toggle('sheet-open', anySheetOpen());
+    const open = anySheetOpen();
+    document.body.classList.toggle('sheet-open', open);
+    // Главный 3D-скин не нужен под окном: пауза убирает лишнюю перерисовку экрана на слабых телефонах.
+    if (window.__mcMainViewerPausedBySheet !== open) {
+        window.__mcMainViewerPausedBySheet = open;
+        if (open) pauseViewerIfHidden(viewer);
+        else resumeViewerIfVisible(viewer);
+    }
 }
 
 async function skinBlobUrl(url) {
@@ -3401,7 +3409,7 @@ function openGallery() {
     galleryTrigger = document.activeElement;
     pushSheet('gallery');
     ui.galleryOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     ui.galleryClose.focus();
     loadGallery(galleryCat);
@@ -3742,7 +3750,7 @@ async function openStudio(options) {
 
     pushSheet('studio');
     ui.studioOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     ui.studioClose.focus();
 
@@ -3907,7 +3915,7 @@ async function openWorkshop() {
     workshopTrigger = document.activeElement;
     pushSheet('workshop');
     ui.workshopOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     ui.workshopClose.focus();
     renderWorkshopColors();
@@ -4844,7 +4852,7 @@ function openWhatsNew() {
     });
     pushSheet('whatsnew');
     ui.whatsNewOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
+    syncSheetOpen();
     updateBackButton();
     ui.whatsNewClose.focus();
 }
