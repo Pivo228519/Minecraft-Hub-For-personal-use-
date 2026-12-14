@@ -5661,7 +5661,7 @@ async function saveWorkshopPng() {
 function openWhatsNew() {
     if (!ui.whatsNewOverlay) return;
     ui.whatsNewList.textContent = '';
-    CHANGELOG.forEach((text) => {
+    CHANGELOG.slice(0, 4).forEach((text) => {
         const item = document.createElement('li');
         item.textContent = text;
         ui.whatsNewList.appendChild(item);
