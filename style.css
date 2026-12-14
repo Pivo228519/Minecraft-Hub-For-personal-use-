@@ -1464,6 +1464,8 @@ body.no-blur[data-theme="dark"] .viewer-container {
 #bedrockDetailBody:empty { display: none; }
 [data-theme="dark"] .bedrock-detail .mod-detail-body { backdrop-filter: none; -webkit-backdrop-filter: none; }
 /* Тихая загрузка: надпись и размер кнопки те же, крутится только иконка. */
+.mod-dl.is-no-file, .mod-detail-download.is-no-file { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+.mod-dl:disabled, .mod-detail-download:disabled { opacity: 0.45; cursor: not-allowed; }
 .mod-dl.is-busy { cursor: progress; }
 .mod-dl.is-busy .ic { animation: mod-dl-spin 0.9s linear infinite; }
 @keyframes mod-dl-spin { to { transform: rotate(360deg); } }

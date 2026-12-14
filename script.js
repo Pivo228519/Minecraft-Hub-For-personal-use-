@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.19'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.20'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'В «Bedrock» исправлена кнопка скачивания: если в релизе нет файла .mcaddon, кнопка «Скачать» теперь неактивна и приглушена, а не выглядит рабочей.',
     'В «Мастерской» двумя пальцами можно не только приближать и отдалять вид щипком, но и вращать 3D-скин: поверните два пальца вокруг центра — модель повернётся следом. Камера при приближении двигается выше и ниже до головы и ног.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
@@ -1720,7 +1721,7 @@ function bedrockSizeLabel(bytes) {
     if (n >= 1048576) return (n / 1048576).toFixed(1).replace('.', ',') + ' МБ';
     return Math.max(1, Math.round(n / 1024)) + ' КБ';
 }
-function bedrockPaintFile(el, info, text) {
+function bedrockPaintFile(el, info, text, btn) {
     if (!el) return;
     el.textContent = '';
     if (info) {
@@ -1735,29 +1736,37 @@ function bedrockPaintFile(el, info, text) {
         el.classList.add('is-err');
         el.textContent = text || 'Файл не проверить';
     }
+    if (btn) {
+        const noFile = !info && /нет файла/i.test(text || '');
+        btn.disabled = noFile;
+        btn.classList.toggle('is-no-file', noFile);
+        btn.setAttribute('aria-disabled', noFile ? 'true' : 'false');
+        if (noFile) btn.title = 'В релизе нет файла для скачивания';
+        else btn.removeAttribute('title');
+    }
 }
-async function bedrockLoadFile(repo, el) {
+async function bedrockLoadFile(repo, el, btn) {
     const key = repo.full_name;
     if (!key) return;
     const saved = BEDROCK_FILES.get(key);
-    if (saved) { bedrockPaintFile(el, saved); return; }
+    if (saved) { bedrockPaintFile(el, saved, '', btn); return; }
     try {
         const res = await fetch(GITHUB_API + '/repos/' + key + '/releases/latest', {
             headers: { 'Accept': 'application/vnd.github+json' }
         });
-        if (res.status === 404) { bedrockPaintFile(el, null, 'В релизе нет файла'); return; }
-        if (res.status === 403 || res.status === 429) { bedrockPaintFile(el, null, 'Не проверить: лимит GitHub'); return; }
-        if (!res.ok) { bedrockPaintFile(el, null, 'Файл не проверить'); return; }
+        if (res.status === 404) { bedrockPaintFile(el, null, 'В релизе нет файла', btn); return; }
+        if (res.status === 403 || res.status === 429) { bedrockPaintFile(el, null, 'Не проверить: лимит GitHub', btn); return; }
+        if (!res.ok) { bedrockPaintFile(el, null, 'Файл не проверить', btn); return; }
         const rel = await res.json();
         const assets = (rel.assets || []).filter(a => /\.(mcaddon|mcpack|mcworld)$/i.test(a.name || ''));
-        if (!assets.length) { bedrockPaintFile(el, null, 'В релизе нет файла'); return; }
+        if (!assets.length) { bedrockPaintFile(el, null, 'В релизе нет файла', btn); return; }
         const asset = assets[0];
         const info = { name: asset.name, size: asset.size || 0, url: asset.browser_download_url, ts: Date.now() };
         BEDROCK_FILES.set(key, info);
         bedrockWriteFiles();
-        bedrockPaintFile(el, info);
+        bedrockPaintFile(el, info, '', btn);
     } catch (e) {
-        bedrockPaintFile(el, null, 'Файл не проверить');
+        bedrockPaintFile(el, null, 'Файл не проверить', btn);
     }
 }
 async function bedrockRunFileQueue() {
@@ -1765,12 +1774,12 @@ async function bedrockRunFileQueue() {
     bedrockFileBusy = true;
     while (bedrockFileQueue.length) {
         const job = bedrockFileQueue.shift();
-        await bedrockLoadFile(job.repo, job.el);
+        await bedrockLoadFile(job.repo, job.el, job.btn);
     }
     bedrockFileBusy = false;
 }
-function bedrockWatchFile(repo, el) {
-    const start = () => { bedrockFileQueue.push({ repo, el }); bedrockRunFileQueue(); };
+function bedrockWatchFile(repo, el, btn) {
+    const start = () => { bedrockFileQueue.push({ repo, el, btn }); bedrockRunFileQueue(); };
     if (typeof IntersectionObserver === 'undefined') { start(); return; }
     const io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -1822,16 +1831,16 @@ function bedrockCard(repo) {
     const meta = document.createElement('div'); meta.className = 'mod-meta';
     meta.innerHTML = icon('star') + modsFmt(repo.stargazers_count) + ' · обновлён ' + modsFmtDate(repo.pushed_at);
 
-    const file = document.createElement('div'); file.className = 'bedrock-file';
-    const savedFile = BEDROCK_FILES.get(repo.full_name);
-    if (savedFile) bedrockPaintFile(file, savedFile);
-    else { file.textContent = 'Смотрим файл…'; bedrockWatchFile(repo, file); }
-
     const actions = document.createElement('div'); actions.className = 'mod-actions';
     const dl = document.createElement('button');
     dl.type = 'button'; dl.className = 'small-btn mod-dl';
     dl.innerHTML = icon('download') + 'Скачать .mcaddon';
     dl.addEventListener('click', (e) => { e.stopPropagation(); bedrockDownload(repo, dl); });
+
+    const file = document.createElement('div'); file.className = 'bedrock-file';
+    const savedFile = BEDROCK_FILES.get(repo.full_name);
+    if (savedFile) bedrockPaintFile(file, savedFile, '', dl);
+    else { file.textContent = 'Смотрим файл…'; bedrockWatchFile(repo, file, dl); }
     const page = document.createElement('a');
     page.className = 'small-btn mod-page'; page.target = '_blank'; page.rel = 'noopener';
     page.href = repo.html_url || ('https://github.com/' + (repo.full_name || ''));
@@ -1857,15 +1866,16 @@ async function bedrockDownload(repo, btn) {
         const res = await fetch(GITHUB_API + '/repos/' + repo.full_name + '/releases/latest', {
             headers: { 'Accept': 'application/vnd.github+json' }
         });
-        if (res.status === 404) { notify('В проекте нет релиза с файлом'); return; }
+        if (res.status === 404) { if (btn) { btn.disabled = true; btn.classList.add('is-no-file'); btn.setAttribute('aria-disabled','true'); } notify('В проекте нет релиза с файлом'); return; }
         if (res.status === 403 || res.status === 429) { notify('GitHub: лимит запросов, попробуй позже'); return; }
         if (!res.ok) throw new Error('bad');
         const rel = await res.json();
         const assets = (rel.assets || []).filter(a => /\.(mcaddon|mcpack|mcworld)$/i.test(a.name || ''));
-        if (!assets.length) { notify('В релизе нет файла .mcaddon'); return; }
+        if (!assets.length) { if (btn) { btn.disabled = true; btn.classList.add('is-no-file'); btn.setAttribute('aria-disabled','true'); } notify('В релизе нет файла .mcaddon'); return; }
         const asset = assets[0];
         BEDROCK_FILES.set(repo.full_name, { name: asset.name, size: asset.size || 0, url: asset.browser_download_url, ts: Date.now() });
         bedrockWriteFiles();
+        if (btn) { btn.disabled = false; btn.classList.remove('is-no-file'); btn.setAttribute('aria-disabled','false'); }
         saveDownload(asset.browser_download_url, asset.name);
     } catch (e) {
         notify('Не удалось скачать');
@@ -1986,14 +1996,18 @@ function openBedrockDetail(repo, trigger) {
     if (bedrockDetailUi.file) {
         bedrockDetailUi.file.classList.remove('is-err');
         const saved = BEDROCK_FILES.get(repo.full_name);
-        if (saved) bedrockPaintFile(bedrockDetailUi.file, saved);
+        if (saved) bedrockPaintFile(bedrockDetailUi.file, saved, '', bedrockDetailUi.download);
         else {
             bedrockDetailUi.file.textContent = 'Смотрим файл…';
-            bedrockLoadFile(repo, bedrockDetailUi.file);
+            bedrockLoadFile(repo, bedrockDetailUi.file, bedrockDetailUi.download);
         }
     }
     if (bedrockDetailUi.download) {
-        bedrockDetailUi.download.disabled = false;
+        const savedNow = BEDROCK_FILES.get(repo.full_name);
+        const noFileNow = !!bedrockDetailUi.file && bedrockDetailUi.file.classList.contains('is-err') && /нет файла/i.test(bedrockDetailUi.file.textContent || '');
+        bedrockDetailUi.download.disabled = noFileNow;
+        bedrockDetailUi.download.classList.toggle('is-no-file', noFileNow);
+        bedrockDetailUi.download.setAttribute('aria-disabled', noFileNow ? 'true' : 'false');
         bedrockDetailUi.download.onclick = () => bedrockDownload(repo, bedrockDetailUi.download);
     }
     if (bedrockDetailUi.page) bedrockDetailUi.page.href = repo.html_url || ('https://github.com/' + repo.full_name);
