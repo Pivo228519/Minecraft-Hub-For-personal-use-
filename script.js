@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.15'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.16'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,7 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'В «Мастерской» каждый пиксель обведён чёрной рамкой и на 3D-модели, скин можно приближать кнопками + и −, а кнопка «Скачать скин» сохраняет готовый файл 64×64 в загрузки Telegram.',
+    'В «Мастерской» кнопка «Скачать скин» теперь надёжно сохраняет скин 64×64 через загрузки Telegram, при приближении 3D-модели камеру можно двигать вверх и вниз к голове и ногам, каждый пиксель на модели и в развёртке обведён чёрной рамкой.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
     'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
@@ -2687,21 +2687,60 @@ async function sharePassportImage() {
 
 function tgDownloadFile(url, fileName) {
     if (!inTelegram || !tg || typeof tg.downloadFile !== 'function') return Promise.resolve('no');
+    try {
+        if (typeof tg.isVersionAtLeast === 'function' && !tg.isVersionAtLeast('8.0')) return Promise.resolve('no');
+    } catch (e) {  }
     return new Promise((resolve) => {
         let settled = false;
+        let eventHandler = null;
+        const cleanup = () => {
+            if (eventHandler && typeof tg.offEvent === 'function') {
+                try { tg.offEvent('fileDownloadRequested', eventHandler); } catch (e) {  }
+            }
+        };
         const done = (state) => {
             if (settled) return;
             settled = true;
+            cleanup();
             resolve(state);
         };
+        try {
+            if (typeof tg.onEvent === 'function') {
+                eventHandler = (event) => {
+                    const status = event && (event.status || (event.detail && event.detail.status));
+                    if (status === 'downloading') done('ok');
+                    else if (status === 'cancelled') done('no');
+                };
+                tg.onEvent('fileDownloadRequested', eventHandler);
+            }
+        } catch (e) {  }
         try {
             tg.downloadFile({ url: url, file_name: fileName }, (ok) => done(ok ? 'ok' : 'no'));
         } catch (e) {
             done('no');
             return;
         }
-        setTimeout(() => done('wait'), 15000);
+        // Окно Telegram могла подтвердить не сразу - ждём дольше и не шлём второй запрос поверх.
+        setTimeout(() => done('wait'), 30000);
     });
+}
+
+async function tgSaveBlob(blob, fileName) {
+    // Встроенные загрузки Telegram: сначала blob-ссылка, потом data-ссылка.
+    if (!inTelegram || !tg || typeof tg.downloadFile !== 'function') return 'no';
+    const blobUrl = URL.createObjectURL(blob);
+    try {
+        let state = await tgDownloadFile(blobUrl, fileName);
+        if (state === 'ok' || state === 'wait') return state;
+        const dataUrl = await blobToDataUrl(blob);
+        if (dataUrl) {
+            state = await tgDownloadFile(dataUrl, fileName);
+            if (state === 'ok' || state === 'wait') return state;
+        }
+        return 'no';
+    } finally {
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
 }
 
 function blobToDataUrl(blob) {
@@ -3174,6 +3213,7 @@ let workshopRedoStack = [];
 let workshopDrawing = false;
 let workshopZoom3d = 1;
 let workshopGridTemplate = null;
+let workshopPanY = 0;
 
 function anySheetOpen() {
     return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
@@ -3970,6 +4010,8 @@ function setWorkshopView(view) {
     if (ui.workshopView2d) ui.workshopView2d.classList.toggle('is-active', !is3d);
     if (ui.workshopZoomIn) ui.workshopZoomIn.hidden = false;
     if (ui.workshopZoomOut) ui.workshopZoomOut.hidden = false;
+    if (ui.workshopPanUp) ui.workshopPanUp.hidden = !is3d;
+    if (ui.workshopPanDown) ui.workshopPanDown.hidden = !is3d;
     if (ui.workshopMove) ui.workshopMove.disabled = !is3d;
     syncWorkshopControls();
     if (is3d) {
@@ -4501,10 +4543,33 @@ function pickModelTexel(viewer, event) {
     return { x: x, y: y };
 }
 
+function workshopPanLimit() {
+    return 0.6 + Math.max(0, workshopZoom3d - 1) * 1.1;
+}
+
+function applyWorkshop3dPan() {
+    if (!workshopViewer) return;
+    const limit = workshopPanLimit();
+    workshopPanY = Math.max(-limit, Math.min(limit, workshopPanY));
+    const wrapper = workshopViewer.playerWrapper;
+    if (wrapper && wrapper.position && typeof wrapper.position.y === 'number') {
+        // Сдвигаем саму модель: камера смотрит в центр, так видны голова и ноги при приближении.
+        // Луч выбора пикселя считается по матрицам мира, поэтому рисование не ломается.
+        wrapper.position.y = workshopPanY;
+    }
+}
+
+function workshopPan(delta) {
+    if (workshopView !== '3d') return;
+    workshopPanY += delta;
+    applyWorkshop3dPan();
+}
+
 function applyWorkshop3dZoom() {
     if (!workshopViewer || !workshopViewer.camera) return;
     workshopViewer.camera.zoom = workshopZoom3d;
     if (typeof workshopViewer.camera.updateProjectionMatrix === 'function') workshopViewer.camera.updateProjectionMatrix();
+    applyWorkshop3dPan();
 }
 
 function workshopZoom(delta) {
@@ -4527,36 +4592,72 @@ function workshopZoom(delta) {
 
 async function saveWorkshopPng() {
     if (!workshopTex) return;
-    ui.workshopSave.disabled = true;
-    ui.workshopSave.textContent = '⏳ Готовим файл...';
+    const btn = ui.workshopSave;
+    btn.disabled = true;
+    const oldHtml = btn.innerHTML;
+    btn.textContent = '⏳ Готовим файл...';
     try {
-        // workshopTex - чистый холст 64x64 без сетки: готовая развёртка для игры и для Telegram.
-        const blob = await new Promise((resolve) => workshopTex.toBlob(resolve, 'image/png'));
+        // Чистый холст 64x64 без сетки: готовая развёртка для игры.
+        const clean = document.createElement('canvas');
+        clean.width = 64;
+        clean.height = 64;
+        const cctx = clean.getContext('2d');
+        if (!cctx) throw new Error('ctx');
+        cctx.imageSmoothingEnabled = false;
+        cctx.drawImage(workshopTex, 0, 0, 64, 64);
+        const blob = await new Promise((resolve) => clean.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('blob');
         const safe = String(workshopNick || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
         const fileName = safe + '-skin-64x64.png';
-        if (inTelegram && tg && typeof tg.downloadFile === 'function') {
-            const dataUrl = await blobToDataUrl(blob);
-            if (dataUrl) {
-                const state = await tgDownloadFile(dataUrl, fileName);
-                if (state === 'ok') {
-                    notify('Скин сохранён в загрузках Telegram');
+
+        // 1) Встроенные загрузки Telegram.
+        const tgState = await tgSaveBlob(blob, fileName);
+        if (tgState === 'ok') {
+            notify('Скин сохранён в загрузках Telegram');
+            haptic('medium');
+            return;
+        }
+        if (tgState === 'wait') {
+            notify('Telegram показывает загрузку файла');
+            return;
+        }
+
+        // 2) Telegram отклонил прямую загрузку - окно «Поделиться» телефона.
+        if (typeof File === 'function' && navigator.canShare) {
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: 'Скин ' + safe, text: 'Развёртка скина 64x64 из Minecraft Hub' });
+                    notify('Скин отправлен через окно «Поделиться»');
                     haptic('medium');
                     return;
+                } catch (e) {
+                    if (e && e.name === 'AbortError') {
+                        notify('Сохранение отменено');
+                        return;
+                    }
                 }
-                if (state === 'wait') return;
             }
         }
-        await saveOrSharePng(blob, fileName, 'Скин ' + safe, 'Развёртка скина 64x64 из Minecraft Hub');
-        notify('Скин 64x64 сохранён');
+
+        // 3) Обычная браузерная загрузка (работает вне Telegram).
+        const objUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = objUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+        notify('Скин сохранён');
+        haptic('medium');
     } catch (e) {
-        notify(' Файл не сохранился. Попробуй ещё раз.');
+        notify('Файл не сохранился. Попробуй ещё раз.');
     } finally {
-        ui.workshopSave.disabled = false;
-        ui.workshopSave.innerHTML = icon('download') + 'Скачать скин 64x64';
+        btn.disabled = false;
+        btn.innerHTML = oldHtml;
     }
 }
-
 function openWhatsNew() {
     if (!ui.whatsNewOverlay) return;
     ui.whatsNewList.textContent = '';
@@ -4662,6 +4763,8 @@ function cacheElements() {
     ui.workshopZoomIn = $('workshopZoomIn');
     ui.workshopZoomOut = $('workshopZoomOut');
     ui.workshopSave = $('workshopSave');
+    ui.workshopPanUp = $('workshopPanUp');
+    ui.workshopPanDown = $('workshopPanDown');
     ui.copyBtn = $('copyBtn');
     ui.shareBtn = $('shareBtn');
     ui.capeBtn = $('capeBtn');
@@ -4763,6 +4866,8 @@ function bindEvents() {
     ui.workshopView3d.addEventListener('click', () => setWorkshopView('3d'));
     ui.workshopView2d.addEventListener('click', () => setWorkshopView('2d'));
     ui.workshopZoomIn.addEventListener('click', () => workshopZoom(1));
+    if (ui.workshopPanUp) ui.workshopPanUp.addEventListener('click', () => workshopPan(-0.45));
+    if (ui.workshopPanDown) ui.workshopPanDown.addEventListener('click', () => workshopPan(0.45));
     ui.workshopZoomOut.addEventListener('click', () => workshopZoom(-1));
     ui.workshopColor.addEventListener('input', () => {
         workshopColor = ui.workshopColor.value;
