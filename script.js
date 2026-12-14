@@ -2027,6 +2027,8 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Скачивание скинов починили: если Telegram не принял файл, он сохраняется другим способом.',
+    'В фотостудии новая кнопка «Скачать развёртку скина» — готовый PNG 64×64.',
     'Все файлы скачиваются через встроенные загрузки Telegram. В «Скинах» кнопка 💾 сохраняет готовую развёртку PNG.',
     'Скачивание модов идёт через загрузки Telegram, без перехода в браузер.',
     'Раздел «Моды»: поиск по Modrinth, кнопки CurseForge и Minecraft Inside, фильтры и скачивание .jar. Описание мода можно перевести на русский.',
@@ -4038,6 +4040,25 @@ async function sharePassportImage() {
     await saveOrSharePng(blob, fileName, 'Паспорт ' + safeName, text);
 }
 
+function tgDownloadFile(url, fileName) {
+    if (!inTelegram || !tg || typeof tg.downloadFile !== 'function') return Promise.resolve('no');
+    return new Promise((resolve) => {
+        let settled = false;
+        const done = (state) => {
+            if (settled) return;
+            settled = true;
+            resolve(state);
+        };
+        try {
+            tg.downloadFile({ url: url, file_name: fileName }, (ok) => done(ok ? 'ok' : 'no'));
+        } catch (e) {
+            done('no');
+            return;
+        }
+        setTimeout(() => done('wait'), 15000);
+    });
+}
+
 function blobToDataUrl(blob) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -4052,16 +4073,18 @@ async function saveOrSharePng(blob, fileName, title, text) {
     if (inTelegram && tg && typeof tg.downloadFile === 'function') {
         try {
             const dataUrl = await blobToDataUrl(blob);
-            if (!dataUrl) throw new Error('dataurl');
-            notify('📥 Файл скачивается');
-            haptic('medium');
-            tg.downloadFile({ url: dataUrl, file_name: fileName }, (ok) => {
-                notify(ok ? '📥 Файл сохранён в загрузках Telegram' : 'Скачивание отменено');
-            });
-        } catch (e) {
-            notify('Не удалось скачать');
-        }
-        return;
+            if (dataUrl) {
+                notify('📥 Готовим файл для Telegram');
+                haptic('medium');
+                const state = await tgDownloadFile(dataUrl, fileName);
+                if (state === 'ok') {
+                    notify('📥 Файл сохранён в загрузках Telegram');
+                    return;
+                }
+                if (state === 'wait') return;
+            }
+        } catch (e) {  }
+        // Telegram не принял файл — ниже сохраняем другим способом.
     }
 
     const touchDevice = navigator.maxTouchPoints > 0;
@@ -4491,6 +4514,8 @@ let studioBg = 'night';
 let studioPose = 'idle';
 let studioTrigger = null;
 let studioBlobUrl = '';
+let studioSkinUrl = '';
+let studioLabel = '';
 let workshopTrigger = null;
 let workshopViewer = null;
 let workshopTex = null;
@@ -4836,6 +4861,17 @@ async function downloadGalleryTexture(item, btn) {
         const legacy = item.legacy === true || (w > 0 && h > 0 && w === h * 2);
         const hd = w > 64;
 
+        // Готовый PNG 64×64 отдаём Telegram по прямой ссылке, без пересохранения.
+        if (!legacy && !hd && /^https?:/i.test(url)) {
+            const state = await tgDownloadFile(url, fileName);
+            if (state === 'ok') {
+                notify('📥 Файл сохранён в загрузках Telegram');
+                haptic('medium');
+                return;
+            }
+            if (state === 'wait') return;
+        }
+
         if (legacy || hd) {
             const objUrl = URL.createObjectURL(blob);
             try {
@@ -5030,6 +5066,8 @@ async function openStudio(options) {
     if (ui.studioOverlay.hidden) return;
     if (studioBlobUrl && studioBlobUrl !== blobUrl) URL.revokeObjectURL(studioBlobUrl);
     studioBlobUrl = blobUrl.indexOf('blob:') === 0 ? blobUrl : '';
+    studioSkinUrl = blobUrl;
+    studioLabel = label;
     ui.studioSub.textContent = loaded ? label : '⚠️ Скин не загрузился';
 }
 
@@ -5042,6 +5080,58 @@ function closeStudio() {
     updateBackButton();
     dropSheet();
     if (studioTrigger && studioTrigger.focus) studioTrigger.focus();
+}
+
+async function saveStudioTexture() {
+    const url = studioSkinUrl;
+    if (!url) {
+        notify('⚠️ Скин ещё не готов. Подожди секунду.');
+        return;
+    }
+    if (!ui.studioTexture) return;
+    ui.studioTexture.disabled = true;
+    ui.studioTexture.textContent = '⏳ Готовим PNG...';
+    try {
+        const img = await loadImageSafe(url, 8000);
+        if (!img) throw new Error('image');
+        const w = img.naturalWidth || 64;
+        const h = img.naturalHeight || 64;
+        let canvas = null;
+
+        if (w === 64 && h === 64) {
+            canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(img, 0, 0);
+            }
+        } else if (h * 2 === w) {
+            canvas = legacySkinTo64x64(img);
+        }
+
+        if (!canvas) {
+            canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(img, 0, 0, 64, 64);
+            }
+        }
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('blob');
+        const safe = String(studioLabel || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
+        await saveOrSharePng(blob, safe + '-skin.png', 'Скин ' + safe, 'Развёртка скина из Minecraft Hub');
+    } catch (e) {
+        notify('⚠️ Скин не скачался. Попробуй ещё раз.');
+    } finally {
+        ui.studioTexture.disabled = false;
+        ui.studioTexture.textContent = '🧩 Скачать развёртку скина';
+    }
 }
 
 async function saveStudioImage() {
@@ -5820,6 +5910,7 @@ function cacheElements() {
     ui.studioBgs = $('studioBgs');
     ui.studioPoses = $('studioPoses');
     ui.studioSave = $('studioSave');
+    ui.studioTexture = $('studioTexture');
     ui.workshopBtn = $('workshopBtn');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
@@ -5924,6 +6015,7 @@ function bindEvents() {
         if (chip) setStudioPose(chip.dataset.pose);
     });
     ui.studioSave.addEventListener('click', saveStudioImage);
+    if (ui.studioTexture) ui.studioTexture.addEventListener('click', saveStudioTexture);
     ui.workshopBtn.addEventListener('click', openWorkshop);
     ui.workshopClose.addEventListener('click', closeWorkshop);
     ui.workshopOverlay.addEventListener('click', (e) => {
