@@ -398,9 +398,10 @@ h1 {
     box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.3),
         0 4px 14px rgba(0, 0, 0, 0.14);
-    transition: transform 0.15s, background 0.2s;
+    transition: transform 0.15s, filter 0.15s;
 }
-.small-btn:active { transform: scale(0.97); background: var(--border); }
+/* Нажатие меняет только яркость: фон не мигает. */
+.small-btn:active { transform: scale(0.97); filter: brightness(1.14); }
 .btn-glass {
     width: 100%;
     padding: 16px;
@@ -1438,7 +1439,12 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
 .bedrock-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bedrock-file-size { flex: none; margin-left: auto; opacity: 0.75; font-weight: 700; }
 .bedrock-file.is-err { opacity: 0.6; font-weight: 400; }
+.bedrock-card .mod-actions .small-btn { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .bedrock-card .mod-actions .mod-page { text-decoration: none; }
+/* Тихая загрузка: надпись и размер кнопки те же, крутится только иконка. */
+.mod-dl.is-busy { cursor: progress; }
+.mod-dl.is-busy .ic { animation: mod-dl-spin 0.9s linear infinite; }
+@keyframes mod-dl-spin { to { transform: rotate(360deg); } }
 
 /* Кнопка «Скачать развёртку» в «Скинах» */
 .gallery-card { position: relative; display: block; text-align: left; }

@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Кнопка «Скачать» в «Bedrock» больше не дёргает карточку при нажатии.',
     'Тёмная тема: панели и кнопки стали плотными, текст и кнопки видно чётко.',
     'В карточках «Bedrock» заранее видно имя файла и его вес.',
     'Новый раздел «Bedrock»: поиск аддонов на GitHub, карточки и кнопка «Скачать» с файлом .mcaddon из релиза.',
@@ -3736,11 +3737,15 @@ function bedrockCard(repo) {
 }
 async function bedrockDownload(repo, btn) {
     if (!repo || !repo.full_name) { notify('Проект не найден'); return; }
-    const label = btn.innerHTML;
+    if (btn && btn.dataset.busy === '1') return;
     const known = BEDROCK_FILES.get(repo.full_name);
     if (known && known.url) { saveDownload(known.url, known.name); return; }
-    btn.disabled = true;
-    btn.textContent = 'Ищем файл…';
+    // Надпись и размер кнопки не меняем: иначе карточка дёргается.
+    if (btn) {
+        btn.dataset.busy = '1';
+        btn.classList.add('is-busy');
+        btn.setAttribute('aria-busy', 'true');
+    }
     try {
         const res = await fetch(GITHUB_API + '/repos/' + repo.full_name + '/releases/latest', {
             headers: { 'Accept': 'application/vnd.github+json' }
@@ -3758,8 +3763,11 @@ async function bedrockDownload(repo, btn) {
     } catch (e) {
         notify('Не удалось скачать');
     } finally {
-        btn.disabled = false;
-        btn.innerHTML = label;
+        if (btn) {
+            btn.dataset.busy = '';
+            btn.classList.remove('is-busy');
+            btn.removeAttribute('aria-busy');
+        }
     }
 }
 async function loadBedrock(reset) {
