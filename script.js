@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.14'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.15'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,7 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'В «Мастерской» скин можно приближать и отдалять кнопками + и −, каждый пиксель в развёртке в чёрной рамке, а кнопка «Скачать скин» сохраняет готовый файл 64×64 в загрузки Telegram.',
+    'В «Мастерской» каждый пиксель обведён чёрной рамкой и на 3D-модели, скин можно приближать кнопками + и −, а кнопка «Скачать скин» сохраняет готовый файл 64×64 в загрузки Telegram.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
     'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
@@ -3173,6 +3173,7 @@ let workshopUndoStack = [];
 let workshopRedoStack = [];
 let workshopDrawing = false;
 let workshopZoom3d = 1;
+let workshopGridTemplate = null;
 
 function anySheetOpen() {
     return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
@@ -3903,15 +3904,51 @@ function ensureWorkshopViewer() {
     }
 }
 
+function workshopGridTemplateCanvas() {
+    // Шаблон чёрной сетки 512x512: 8 px на каждый пиксель скина 64x64.
+    if (workshopGridTemplate) return workshopGridTemplate;
+    const grid = document.createElement('canvas');
+    grid.width = 512;
+    grid.height = 512;
+    const ctx = grid.getContext('2d');
+    if (!ctx) return null;
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 64; i++) {
+        ctx.moveTo(i * 8, 0);
+        ctx.lineTo(i * 8, 512);
+        ctx.moveTo(0, i * 8);
+        ctx.lineTo(512, i * 8);
+    }
+    ctx.stroke();
+    workshopGridTemplate = grid;
+    return grid;
+}
+
 function syncWorkshopModel() {
     if (!workshopViewer || !workshopTex) return;
     const canvas = workshopViewer.skinCanvas;
     if (!canvas) return;
+    // Текстура для 3D крупнее (512 вместо 64): на ней видна чёрная рамка каждого пикселя.
+    // В файл для игры и в Telegram уходит чистый workshopTex 64x64 без сетки.
+    if (canvas.width !== 512 || canvas.height !== 512) {
+        canvas.width = 512;
+        canvas.height = 512;
+    }
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(workshopTex, 0, 0);
+    ctx.clearRect(0, 0, 512, 512);
+    ctx.drawImage(workshopTex, 0, 0, 512, 512);
+    const template = workshopGridTemplateCanvas();
+    if (template) {
+        // Сетку режем по прозрачным местам скина: линии только там, где есть рисунок.
+        ctx.save();
+        ctx.globalCompositeOperation = 'source-atop';
+        ctx.drawImage(template, 0, 0);
+        ctx.restore();
+    }
     const textures = [workshopViewer.skinTexture];
     if (workshopViewer.playerObject && workshopViewer.playerObject.skin) textures.push(workshopViewer.playerObject.skin.map);
     textures.forEach((texture) => {
