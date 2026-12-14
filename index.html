@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.03">
-    <link rel="stylesheet" href="style.css?v=9.03" id="appCss">
+    <meta name="app-version" content="9.04">
+    <link rel="stylesheet" href="style.css?v=9.04" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.03';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.04';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -47,6 +47,49 @@
 </head>
 <body>
 
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.7 8.7 0 0 1 9.5 4 8.6 8.6 0 1 0 20 14.5z"/></symbol>
+        <symbol id="i-blur" viewBox="0 0 24 24"><path d="M3 7.5h9a3 3 0 1 0-3-3"/><path d="M3 12h13a3 3 0 1 1-3 3"/><path d="M3 16.5h7a2.5 2.5 0 1 1-2.5 2.5"/></symbol>
+        <symbol id="i-gamepad" viewBox="0 0 24 24"><path d="M7 8h10a4.6 4.6 0 0 1 4.5 5.5l-.8 3.7a2.7 2.7 0 0 1-4.6 1.2L14.5 17h-5l-1.6 1.4a2.7 2.7 0 0 1-4.6-1.2l-.8-3.7A4.6 4.6 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="15.8" cy="11.8" r=".95" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13.6" r=".95" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L20 20"/></symbol>
+        <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4.2h-4.2"/><path d="M6 21v-4.2h4.2"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></symbol>
+        <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.2" r="2"/><path d="M12.6 8.2l-.4 4.4 3 3.2"/><path d="M16 16l-1.4 5"/><path d="M9.4 8.6L7.6 13l-2.2 1.2"/><path d="M12.2 12.6l-1.6 3.4-2.2 4.4"/></symbol>
+        <symbol id="i-run" viewBox="0 0 24 24"><circle cx="15" cy="4.4" r="2"/><path d="M13.4 8.4l-3 3.2 3.4 3"/><path d="M17 9.5l3 1.5"/><path d="M13.8 14.6l-1.4 6"/><path d="M8.6 9.4L6 13l-2.4.6"/></symbol>
+        <symbol id="i-stand" viewBox="0 0 24 24"><circle cx="12" cy="4.4" r="2"/><path d="M12 7.2v7"/><path d="M8.6 10.2L12 8.6l3.4 1.6"/><path d="M10 21l2-6.8 2 6.8"/></symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2.5L5 13.5h5.2L9.5 21.5 19 10.5h-5.4z"/></symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L16 4.8a2.2 2.2 0 0 1 3.2 3.2L8.4 19z"/><path d="M14.2 6.6l3.2 3.2"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M15 6.2V5.6A2.6 2.6 0 0 0 12.4 3H5.6A2.6 2.6 0 0 0 3 5.6v6.8A2.6 2.6 0 0 0 5.6 15h.6"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V3.5"/><path d="M7.8 7.7L12 3.5l4.2 4.2"/><path d="M4 14v4.6A2.4 2.4 0 0 0 6.4 21h11.2A2.4 2.4 0 0 0 20 18.6V14"/></symbol>
+        <symbol id="i-cape" viewBox="0 0 24 24"><path d="M8 3.5h8l2 17.5-6-4.2-6 4.2z"/><path d="M8.4 7.6h7.2"/></symbol>
+        <symbol id="i-id" viewBox="0 0 24 24"><rect x="2.6" y="5" width="18.8" height="14" rx="2.4"/><circle cx="8.6" cy="11" r="2"/><path d="M5.6 16.2c.6-1.5 1.7-2.3 3-2.3s2.4.8 3 2.3"/><path d="M14.2 10h4.4M14.2 14h4.4"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.4"/><circle cx="8.6" cy="10" r="1.6"/><path d="M4 18.2l4.8-4.6 3.4 3.2L16 13.2l4 3.8"/></symbol>
+        <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M10.2 4.2a1.8 1.8 0 0 1 3.6 0v.9h3a1 1 0 0 1 1 1v2.8h.9a1.8 1.8 0 0 1 0 3.6h-.9v3a1 1 0 0 1-1 1h-2.8v-.9a1.8 1.8 0 0 0-3.6 0v.9H7.6a1 1 0 0 1-1-1v-3h-.9a1.8 1.8 0 0 1 0-3.6h.9V6.1a1 1 0 0 1 1-1h2.6z"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.2h2.8L8.4 6h7.2l1.6 2.2H20a1.2 1.2 0 0 1 1.2 1.2v9.2A1.2 1.2 0 0 1 20 19.8H4a1.2 1.2 0 0 1-1.2-1.2V9.4A1.2 1.2 0 0 1 4 8.2z"/><circle cx="12" cy="13.8" r="3.4"/></symbol>
+        <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2 2 0 0 0 1.6-3.2 2 2 0 0 1 1.6-3.2H18a3 3 0 0 0 3-3A9 9 0 0 0 12 3z"/><circle cx="8.2" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1" fill="currentColor" stroke="none"/><circle cx="15.8" cy="9.6" r="1" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.4 3.6 5.4 3.6 9s-1.2 6.6-3.6 9c-2.4-2.4-3.6-5.4-3.6-9S9.6 5.4 12 3z"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.8" r="3.8"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></symbol>
+        <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.4 14.4a4.2 4.2 0 0 0 7.2 0"/><circle cx="9.2" cy="10" r=".95" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".95" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.6"/><path d="M7.4 10.8L12 15.4l4.6-4.6"/><path d="M4 20.2h16"/></symbol>
+        <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M2.5 19.5h19"/><path d="M6.8 19.5a5.2 5.2 0 0 1 10.4 0"/><path d="M12 4v3.2"/><path d="M4.8 7.6l2.2 2.2M19.2 7.6l-2.2 2.2"/></symbol>
+        <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M4 20.2c-.4-8.6 4.8-14.6 16.2-15.4C21 15 14.6 20.6 4 20.2z"/><path d="M4.6 19.6c3.6-5.4 7.4-8.6 11.6-10.6"/></symbol>
+        <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/></symbol>
+        <symbol id="i-square" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.4"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8.6 8.6"/><path d="M18 14.4V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.4"/></symbol>
+        <symbol id="i-translate" viewBox="0 0 24 24"><path d="M3.6 6.2h8.8M8 4v2.2c0 4.2-2 7.4-4.6 8.6"/><path d="M5.6 13.8c1.6 2.4 3.6 3.8 6.2 4.4"/><path d="M13.2 20l3.8-9.6L20.8 20"/><path d="M14.6 16.8h4.8"/></symbol>
+        <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4.5v14.6"/><path d="M6.4 13.4L12 19l5.6-5.6"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2S3.6 15.4 3.6 10.2A4.2 4.2 0 0 1 12 8.4a4.2 4.2 0 0 1 8.4 1.8c0 5.2-8.4 10-8.4 10z"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.4"/><path d="M8 3v4M16 3v4M3 10h18"/></symbol>
+        <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2l8 4.2 8-4.2M12 11.4V21"/></symbol>
+        <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M6.4 16.6a4.2 4.2 0 0 1 .5-8.4 6.2 6.2 0 0 1 11.6 1.6 3.6 3.6 0 0 1-.4 7.1"/><path d="M3.4 3.4l17.2 17.2"/></symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
+        <symbol id="i-wings" viewBox="0 0 24 24"><path d="M12 7.4C9.2 4.6 5 4.8 3.4 8.2 1.8 11.6 3 16 5 18.2c1.8-1.2 3.6-3.4 4.6-6"/><path d="M12 7.4c2.8-2.8 7-2.6 8.6.8 1.6 3.4.4 7.8-1.6 10-1.8-1.2-3.6-3.4-4.6-6"/></symbol>
+        <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 18.4L18.4 5.6"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.8l4.6 4.6L19 6.4"/></symbol>
+    </svg>
+
     <div class="bg-blobs" aria-hidden="true">
         <div class="blob blob-1"></div>
         <div class="blob blob-2"></div>
@@ -56,8 +99,8 @@
     <div class="snow" id="snow" aria-hidden="true"></div>
 
     <main class="app-container" id="appContainer">
-        <button class="theme-btn" id="themeBtn" type="button" aria-label="Сменить тему">🌓</button>
-        <button class="theme-btn blur-btn" id="blurBtn" type="button" aria-label="Включить или выключить размытие" aria-pressed="false">🌫️</button>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="Сменить тему"><svg class="ic" aria-hidden="true"><use href="#i-moon"></use></svg></button>
+        <button class="theme-btn blur-btn" id="blurBtn" type="button" aria-label="Включить или выключить размытие" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-blur"></use></svg></button>
         <h1>MINECRAFT HUB</h1>
         <div class="subtitle">YOUR MINECRAFT WORLD</div>
 
@@ -67,8 +110,8 @@
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16"
                        autocomplete="off" spellcheck="false" aria-describedby="nickHint">
                 <div id="nickHint" class="sr-only">От 3 до 16 символов: латиница, цифры и подчёркивание</div>
-                <button class="main-btn" id="saveBtn" type="button">🎮 Загрузить мой скин</button>
-                <button class="nick-check" id="nickCheckBtn" type="button">🔍 Проверить, свободен ли ник</button>
+                <button class="main-btn" id="saveBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"></use></svg> Загрузить мой скин</button>
+                <button class="nick-check" id="nickCheckBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> Проверить, свободен ли ник</button>
                 <div class="nick-check-status" id="nickCheckStatus" role="status" aria-live="polite"></div>
                 <div class="history" id="historyBox" hidden>
                     <div class="history-title">Недавние игроки</div>
@@ -90,40 +133,40 @@
                         </div>
                         <div class="viewer-skeleton-text">Загружаем скин</div>
                     </div>
-                    <div class="viewer-label">✨ Крути пальцем</div>
+                    <div class="viewer-label"><svg class="ic" aria-hidden="true"><use href="#i-rotate"></use></svg> Крути пальцем</div>
                 </div>
                 <div class="profile-info">
                     <h3 id="mcNickname">Player</h3>
                     <div class="profile-model" id="modelInfo"></div>
-                    <div class="profile-status" id="skinStatus" role="status" aria-live="polite">⏳ Ожидание...</div>
+                    <div class="profile-status" id="skinStatus" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg> Ожидание...</div>
                     <div class="profile-error" id="profileError" hidden>
                         <div class="profile-error-title" id="profileErrorTitle">Скин не загрузился</div>
                         <div class="profile-error-text" id="profileErrorText">Проверь сеть и попробуй ещё раз.</div>
-                        <button class="link-btn" id="skinRetry" type="button">🔄 Попробовать ещё раз</button>
+                        <button class="link-btn" id="skinRetry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Попробовать ещё раз</button>
                     </div>
                 </div>
-                <button class="animation-btn" id="animationBtn" type="button">🚶 Включить ходьбу</button>
-                <button class="small-btn wide mods-main-btn" id="modsBtn" type="button" aria-label="Моды для Minecraft">⚡ Моды</button>
+                <button class="animation-btn" id="animationBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-walk"></use></svg> Включить ходьбу</button>
+                <button class="small-btn wide mods-main-btn" id="modsBtn" type="button" aria-label="Моды для Minecraft"><svg class="ic" aria-hidden="true"><use href="#i-bolt"></use></svg> Моды</button>
                 <div class="profile-actions">
-                    <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока">✏️ Сменить</button>
-                    <button class="small-btn" id="copyBtn" type="button" aria-label="Скопировать ник">📋 Ник</button>
-                    <button class="small-btn" id="shareBtn" type="button" aria-label="Поделиться скином">📤 Поделиться</button>
-                    <button class="small-btn" id="capeBtn" type="button" aria-label="Надеть плащ или элитры">🧣 Надеть плащ</button>
-                    <button class="small-btn" id="passportBtn" type="button" aria-label="Паспорт игрока">📇 Паспорт</button>
-                    <button class="small-btn" id="avatarBtn" type="button" aria-label="Сделать аватарку из скина">🖼 Аватарка</button>
-                    <button class="small-btn" id="galleryBtn" type="button" aria-label="Скины по категориям">🧩 Скины</button>
-                    <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия">📸 Фотостудия</button>
-                    <button class="small-btn" id="workshopBtn" type="button" aria-label="Мастерская скина">🎨 Мастерская</button>
+                    <button class="small-btn wide" id="changeBtn" type="button" aria-label="Сменить игрока"><svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg> Сменить</button>
+                    <button class="small-btn" id="copyBtn" type="button" aria-label="Скопировать ник"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Ник</button>
+                    <button class="small-btn" id="shareBtn" type="button" aria-label="Поделиться скином"><svg class="ic" aria-hidden="true"><use href="#i-share"></use></svg> Поделиться</button>
+                    <button class="small-btn" id="capeBtn" type="button" aria-label="Надеть плащ или элитры"><svg class="ic" aria-hidden="true"><use href="#i-cape"></use></svg> Надеть плащ</button>
+                    <button class="small-btn" id="passportBtn" type="button" aria-label="Паспорт игрока"><svg class="ic" aria-hidden="true"><use href="#i-id"></use></svg> Паспорт</button>
+                    <button class="small-btn" id="avatarBtn" type="button" aria-label="Сделать аватарку из скина"><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg> Аватарка</button>
+                    <button class="small-btn" id="galleryBtn" type="button" aria-label="Скины по категориям"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"></use></svg> Скины</button>
+                    <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия"><svg class="ic" aria-hidden="true"><use href="#i-camera"></use></svg> Фотостудия</button>
+                    <button class="small-btn" id="workshopBtn" type="button" aria-label="Мастерская скина"><svg class="ic" aria-hidden="true"><use href="#i-palette"></use></svg> Мастерская</button>
                 </div>
             </div>
         </section>
 
-        <button class="btn-glass" id="forumBtn" type="button">🌐 НА ФОРУМ</button>
+        <button class="btn-glass" id="forumBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> НА ФОРУМ</button>
     </main>
 
     <div class="sheet-backdrop" id="passportOverlay" hidden>
         <div class="passport-sheet" id="passportSheet" role="dialog" aria-modal="true" aria-labelledby="passportTitle">
-            <button class="sheet-close" id="passportClose" type="button" aria-label="Закрыть паспорт">✕</button>
+            <button class="sheet-close" id="passportClose" type="button" aria-label="Закрыть паспорт"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <div class="passport-head">
                 <img class="passport-avatar" id="passportAvatar" alt="" width="64" height="64">
                 <div>
@@ -133,9 +176,9 @@
             </div>
             <div id="passportBody"></div>
             <div class="passport-actions">
-                <button class="small-btn" id="passportCopyUuid" type="button">📋 UUID</button>
-                <button class="small-btn" id="passportCapeBtn" type="button" hidden>🧣 Плащ в 3D</button>
-                <button class="small-btn wide" id="passportShare" type="button">📤 Поделиться паспортом</button>
+                <button class="small-btn" id="passportCopyUuid" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> UUID</button>
+                <button class="small-btn" id="passportCapeBtn" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-cape"></use></svg> Плащ в 3D</button>
+                <button class="small-btn wide" id="passportShare" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"></use></svg> Поделиться паспортом</button>
             </div>
             <p class="passport-note" id="passportNote"></p>
         </div>
@@ -143,25 +186,25 @@
 
     <div class="sheet-backdrop" id="avatarOverlay" hidden>
         <div class="passport-sheet avatar-sheet" role="dialog" aria-modal="true" aria-labelledby="avatarTitle">
-            <button class="sheet-close" id="avatarClose" type="button" aria-label="Закрыть">✕</button>
+            <button class="sheet-close" id="avatarClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <h2 class="passport-title" id="avatarTitle">Аватарка</h2>
             <div class="passport-sub" id="avatarSub">Крути пальцем и сохрани PNG</div>
             <div class="avatar-stage">
                 <canvas id="avatarCanvas" role="img" aria-label="3D-модель скина для аватарки"></canvas>
             </div>
             <div class="avatar-modes" role="group" aria-label="Что сохранить">
-                <button class="avatar-mode is-active" id="avatarModeFull" type="button">👤 Весь скин</button>
-                <button class="avatar-mode" id="avatarModeHead" type="button">🙂 Голова</button>
+                <button class="avatar-mode is-active" id="avatarModeFull" type="button"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg> Весь скин</button>
+                <button class="avatar-mode" id="avatarModeHead" type="button"><svg class="ic" aria-hidden="true"><use href="#i-smile"></use></svg> Голова</button>
             </div>
-            <button class="main-btn" id="avatarSave" type="button">💾 Сохранить PNG</button>
-            <button class="link-btn avatar-texture" id="avatarSaveTexture" type="button">🧩 Скачать развёртку скина</button>
+            <button class="main-btn" id="avatarSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Сохранить PNG</button>
+            <button class="link-btn avatar-texture" id="avatarSaveTexture" type="button"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"></use></svg> Скачать развёртку скина</button>
             <p class="avatar-note">Развёртка — это файл скина 64×64. Выбери его в игре в настройках скина.</p>
         </div>
     </div>
 
     <div class="sheet-backdrop" id="whatsNewOverlay" hidden>
         <div class="passport-sheet whats-new" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
-            <button class="sheet-close" id="whatsNewClose" type="button" aria-label="Закрыть">✕</button>
+            <button class="sheet-close" id="whatsNewClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <h2 class="passport-title" id="whatsNewTitle">Что нового</h2>
             <div class="passport-sub" id="whatsNewVersion">Версия 7.2</div>
             <ul class="whats-new-list" id="whatsNewList"></ul>
@@ -172,7 +215,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite">Уведомление</div>
     <div class="sheet-backdrop" id="galleryOverlay" hidden>
         <div class="passport-sheet gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
-            <button class="sheet-close" id="galleryClose" type="button" aria-label="Закрыть">✕</button>
+            <button class="sheet-close" id="galleryClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <h2 class="passport-title" id="galleryTitle">Скины</h2>
             <div class="passport-sub" id="gallerySub">Готовые скины по категориям</div>
             <div class="gallery-tabs" id="galleryTabs" role="group" aria-label="Категория">
@@ -185,10 +228,10 @@
             <div class="gallery-grid" id="galleryGrid"></div>
             <button class="gallery-more" id="galleryMore" type="button" hidden>Показать ещё</button>
             <div class="gallery-error" id="galleryError" hidden>
-                <div class="gallery-error-icon" aria-hidden="true">📡</div>
+                <div class="gallery-error-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cloud-off"></use></svg></div>
                 <div class="gallery-error-title" id="galleryErrorTitle">Скины не загрузились</div>
                 <div class="gallery-error-text" id="galleryErrorText">Нет связи с каталогом.</div>
-                <button class="small-btn" id="galleryRetry" type="button">🔄 Ещё раз</button>
+                <button class="small-btn" id="galleryRetry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Ещё раз</button>
             </div>
             <div class="gallery-status" id="galleryStatus" role="status" aria-live="polite"></div>
             <p class="passport-note">Скины из <a href="https://mosaicary.com/skins" target="_blank" rel="noopener">каталога Mosaicary</a>. Листай вниз — новые скины подгрузятся сами. Нажми на скин, чтобы открыть его в фотостудии.</p>
@@ -197,7 +240,7 @@
 
     <div class="sheet-backdrop" id="studioOverlay" hidden>
         <div class="passport-sheet studio-sheet" role="dialog" aria-modal="true" aria-labelledby="studioTitle">
-            <button class="sheet-close" id="studioClose" type="button" aria-label="Закрыть">✕</button>
+            <button class="sheet-close" id="studioClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <h2 class="passport-title" id="studioTitle">Фотостудия</h2>
             <div class="passport-sub" id="studioSub">Выбери фон и позу</div>
             <div class="studio-stage bg-night" id="studioStage">
@@ -205,27 +248,27 @@
             </div>
             <div class="studio-label">Фон</div>
             <div class="studio-row" id="studioBgs" role="group" aria-label="Фон">
-                <button class="studio-chip is-active" type="button" data-bg="night">🌙 Ночь</button>
-                <button class="studio-chip" type="button" data-bg="sunset">🌇 Закат</button>
-                <button class="studio-chip" type="button" data-bg="grass">🌿 Трава</button>
-                <button class="studio-chip" type="button" data-bg="snow">❄️ Снег</button>
-                <button class="studio-chip" type="button" data-bg="plain">⬜ Пусто</button>
+                <button class="studio-chip is-active" type="button" data-bg="night"><svg class="ic" aria-hidden="true"><use href="#i-moon"></use></svg> Ночь</button>
+                <button class="studio-chip" type="button" data-bg="sunset"><svg class="ic" aria-hidden="true"><use href="#i-sunset"></use></svg> Закат</button>
+                <button class="studio-chip" type="button" data-bg="grass"><svg class="ic" aria-hidden="true"><use href="#i-leaf"></use></svg> Трава</button>
+                <button class="studio-chip" type="button" data-bg="snow"><svg class="ic" aria-hidden="true"><use href="#i-snow"></use></svg> Снег</button>
+                <button class="studio-chip" type="button" data-bg="plain"><svg class="ic" aria-hidden="true"><use href="#i-square"></use></svg> Пусто</button>
             </div>
             <div class="studio-label">Поза</div>
             <div class="studio-row" id="studioPoses" role="group" aria-label="Поза">
-                <button class="studio-chip is-active" type="button" data-pose="idle">🧍 Стоит</button>
-                <button class="studio-chip" type="button" data-pose="walk">🚶 Идёт</button>
-                <button class="studio-chip" type="button" data-pose="run">🏃 Бежит</button>
+                <button class="studio-chip is-active" type="button" data-pose="idle"><svg class="ic" aria-hidden="true"><use href="#i-stand"></use></svg> Стоит</button>
+                <button class="studio-chip" type="button" data-pose="walk"><svg class="ic" aria-hidden="true"><use href="#i-walk"></use></svg> Идёт</button>
+                <button class="studio-chip" type="button" data-pose="run"><svg class="ic" aria-hidden="true"><use href="#i-run"></use></svg> Бежит</button>
             </div>
-            <button class="main-btn" id="studioSave" type="button">💾 Сохранить PNG</button>
-            <button class="small-btn studio-texture-btn" id="studioTexture" type="button">🧩 Скачать развёртку скина</button>
+            <button class="main-btn" id="studioSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Сохранить PNG</button>
+            <button class="small-btn studio-texture-btn" id="studioTexture" type="button"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"></use></svg> Скачать развёртку скина</button>
             <p class="passport-note" id="studioNote">Крути скин пальцем. Картинка сохранится как 1024×1024. Кнопка «Скачать развёртку скина» даёт готовый PNG 64×64 для игры.</p>
         </div>
     </div>
 
     <div class="sheet-backdrop" id="workshopOverlay" hidden>
         <div class="passport-sheet workshop-sheet" role="dialog" aria-modal="true" aria-labelledby="workshopTitle">
-            <button class="sheet-close" id="workshopClose" type="button" aria-label="Закрыть">✕</button>
+            <button class="sheet-close" id="workshopClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <h2 class="passport-title" id="workshopTitle">Мастерская</h2>
             <div class="passport-sub" id="workshopSub">Рисуй прямо на модели</div>
             <div class="workshop-stage" id="workshopStage">
@@ -281,7 +324,7 @@
                     <input type="color" id="workshopColor" value="#00e5ff" aria-label="Свой цвет">
                 </label>
             </div>
-            <button class="main-btn" id="workshopSave" type="button">💾 Скачать скин 64×64</button>
+            <button class="main-btn" id="workshopSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Скачать скин 64×64</button>
             <p class="passport-note">Файл 64×64 подходит для игры. Это вся текстура скина, как в настройках игры.</p>
         </div>
     </div>
@@ -289,20 +332,20 @@
 
     <div class="sheet-backdrop" id="modsOverlay" hidden>
         <div class="passport-sheet mods-sheet" role="dialog" aria-modal="true" aria-labelledby="modsTitle">
-            <button class="sheet-close" id="modsClose" type="button" aria-label="Закрыть">✕</button>
-            <h2 class="passport-title" id="modsTitle">⚡ Моды</h2>
+            <button class="sheet-close" id="modsClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="modsTitle"><svg class="ic" aria-hidden="true"><use href="#i-bolt"></use></svg> Моды</h2>
             <div class="passport-sub" id="modsSub">Поиск по Modrinth, CurseForge и Minecraft Inside</div>
             <div class="mods-search">
                 <label class="sr-only" for="modsQuery">Поиск мода</label>
                 <input type="text" id="modsQuery" placeholder="Название мода…" maxlength="60" autocomplete="off" spellcheck="false">
-                <button class="main-btn mods-go" id="modsSearchBtn" type="button">🔍 Найти</button>
+                <button class="main-btn mods-go" id="modsSearchBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> Найти</button>
             </div>
                         <div class="mods-filters">
                 <div class="mods-filter">
                     <button class="mods-pick" type="button" id="modsPickCategory" aria-expanded="false" aria-controls="modsMenuCategory">
                         <span class="mods-pick-title">Категория</span>
                         <span class="mods-pick-value" id="modsPickValueCategory">Все</span>
-                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                        <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
                     </button>
                     <select id="modsCategory" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="">Все</option>
@@ -326,7 +369,7 @@
                     <button class="mods-pick" type="button" id="modsPickLoader" aria-expanded="false" aria-controls="modsMenuLoader">
                         <span class="mods-pick-title">Загрузчик</span>
                         <span class="mods-pick-value" id="modsPickValueLoader">Любой</span>
-                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                        <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
                     </button>
                     <select id="modsLoader" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="">Любой</option>
@@ -344,7 +387,7 @@
                     <button class="mods-pick" type="button" id="modsPickVersion" aria-expanded="false" aria-controls="modsMenuVersion">
                         <span class="mods-pick-title">Версия игры</span>
                         <span class="mods-pick-value" id="modsPickValueVersion">Любая</span>
-                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                        <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
                     </button>
                     <select id="modsVersion" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="">Любая</option>
@@ -367,7 +410,7 @@
                     <button class="mods-pick" type="button" id="modsPickSort" aria-expanded="false" aria-controls="modsMenuSort">
                         <span class="mods-pick-title">Сортировка</span>
                         <span class="mods-pick-value" id="modsPickValueSort">По загрузкам</span>
-                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                        <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
                     </button>
                     <select id="modsSort" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="downloads">По загрузкам</option>
@@ -383,17 +426,17 @@
             </div>
 <div class="mods-src" role="group" aria-label="Источник">
                 <button class="studio-chip is-active" type="button" id="modsSrcModrinth">Modrinth</button>
-                <button class="studio-chip" type="button" id="modsSrcCurse">CurseForge ↗</button>
-                <button class="studio-chip" type="button" id="modsSrcInside">Minecraft Inside ↗</button>
+                <button class="studio-chip" type="button" id="modsSrcCurse">CurseForge <svg class="ic" aria-hidden="true"><use href="#i-external"></use></svg></button>
+                <button class="studio-chip" type="button" id="modsSrcInside">Minecraft Inside <svg class="ic" aria-hidden="true"><use href="#i-external"></use></svg></button>
             </div>
             <div class="mods-list" id="modsList"></div>
             <button class="gallery-more" id="modsMore" type="button" hidden>Показать ещё</button>
             <div class="gallery-status" id="modsStatus" role="status" aria-live="polite"></div>
             <div class="gallery-error" id="modsError" hidden>
-                <div class="gallery-error-icon" aria-hidden="true">📡</div>
+                <div class="gallery-error-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cloud-off"></use></svg></div>
                 <div class="gallery-error-title" id="modsErrorTitle">Моды не загрузились</div>
                 <div class="gallery-error-text" id="modsErrorText">Нет связи с Modrinth.</div>
-                <button class="small-btn" id="modsRetry" type="button">🔄 Ещё раз</button>
+                <button class="small-btn" id="modsRetry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Ещё раз</button>
             </div>
             <p class="passport-note">Файлы Modrinth — с официального CDN Modrinth, загрузка идёт прямо в этом окне. CurseForge и Minecraft Inside не дают свой список без ключа, поэтому там ведём на поиск на их сайте.</p>
         </div>
@@ -401,7 +444,7 @@
 
     <div class="sheet-backdrop" id="modDetailOverlay" hidden>
         <div class="passport-sheet mods-sheet mod-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="modDetailTitle">
-            <button class="sheet-close" id="modDetailClose" type="button" aria-label="Закрыть карточку мода">✕</button>
+            <button class="sheet-close" id="modDetailClose" type="button" aria-label="Закрыть карточку мода"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <div class="mod-detail-head">
                 <div class="mod-detail-icon-wrap"><img class="mod-detail-icon" id="modDetailIcon" alt="" hidden></div>
                 <div class="mod-detail-titles">
@@ -412,31 +455,31 @@
             <div class="gallery-status" id="modDetailStatus" role="status" aria-live="polite"></div>
             <p class="mod-detail-short" id="modDetailShort"></p>
             <div class="mod-detail-actions">
-                <button class="main-btn mod-detail-download" id="modDetailDownload" type="button" disabled>💾 Скачать .jar</button>
-                <a class="small-btn mod-detail-page" id="modDetailPage" href="#" target="_blank" rel="noopener">Страница мода ↗</a>
+                <button class="main-btn mod-detail-download" id="modDetailDownload" type="button" disabled><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Скачать .jar</button>
+                <a class="small-btn mod-detail-page" id="modDetailPage" href="#" target="_blank" rel="noopener">Страница мода <svg class="ic" aria-hidden="true"><use href="#i-external"></use></svg></a>
             </div>
             <div class="mod-detail-meta" id="modDetailMeta"></div>
             <div class="mod-tags mod-detail-tags" id="modDetailTags"></div>
             <div class="mod-detail-lang">
                 <span class="mod-detail-lang-label">Описание</span>
-                <button class="small-btn mod-detail-translate" id="modDetailTranslate" type="button" hidden>🇷🇺 Перевести на русский</button>
+                <button class="small-btn mod-detail-translate" id="modDetailTranslate" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-translate"></use></svg> Перевести на русский</button>
             </div>
             <div class="mod-detail-body" id="modDetailBody">Загружаем…</div>
             <div class="gallery-error" id="modDetailError" hidden>
-                <div class="gallery-error-icon" aria-hidden="true">📡</div>
+                <div class="gallery-error-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-cloud-off"></use></svg></div>
                 <div class="gallery-error-title" id="modDetailErrorTitle">Описание не загрузилось</div>
                 <div class="gallery-error-text" id="modDetailErrorText">Нет связи с Modrinth.</div>
-                <button class="small-btn" id="modDetailRetry" type="button">🔄 Ещё раз</button>
+                <button class="small-btn" id="modDetailRetry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Ещё раз</button>
             </div>
             <p class="passport-note" id="modDetailNote">Полное описание и файл — с Modrinth.</p>
         </div>
     </div>
 
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.03">v9.03</button>
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.04">v9.04</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.03');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.04');
             document.body.appendChild(app);
         })();
     </script>

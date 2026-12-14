@@ -2015,9 +2015,9 @@ const HISTORY_KEY = 'mc_history';
 const HISTORY_MAX = 6;
 const GEAR_ORDER = ['none', 'cape', 'elytra'];
 const GEAR_LABELS = {
-    none: '🧣 Надеть плащ',
-    cape: '🦋 Сменить на элитры',
-    elytra: '🚫 Снять плащ'
+    none: icon('cape') + 'Надеть плащ',
+    cape: icon('wings') + 'Сменить на элитры',
+    elytra: icon('ban') + 'Снять плащ'
 };
 
 const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '8.0';
@@ -2027,20 +2027,22 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Все эмодзи в оформлении заменены на нарисованные иконки.',
     'Фильтры в «Модах» открываются закруглённым окном поверх списка и выглядят как остальные кнопки.',
     'Фильтры в «Модах» теперь как в приложении: нажал — список плавно выезжает вниз.',
     'Скачивание скинов починили: если Telegram не принял файл, он сохраняется другим способом.',
     'В фотостудии новая кнопка «Скачать развёртку скина» — готовый PNG 64×64.',
-    'Все файлы скачиваются через встроенные загрузки Telegram. В «Скинах» кнопка 💾 сохраняет готовую развёртку PNG.',
+    'Все файлы скачиваются через встроенные загрузки Telegram. В «Скинах» кнопка сохранения даёт готовую развёртку PNG.',
     'Скачивание модов идёт через загрузки Telegram, без перехода в браузер.',
     'Раздел «Моды»: поиск по Modrinth, кнопки CurseForge и Minecraft Inside, фильтры и скачивание .jar. Описание мода можно перевести на русский.',
     'В Telegram новая версия открывается сама.',
     'Кнопка «Моды» одна на всю ширину, «Сменить» рядом с ней.',
-    'Кнопка 🌫️ отключает размытие на слабых телефонах.',
+    'Кнопка размытия отключает размытие на слабых телефонах.',
     'Тёмная тема почти чёрная: фон, панели и окна без цветных огней.',
 ];
 
 const $ = (id) => document.getElementById(id);
+function icon(name) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + name + '"></use></svg>'; }
 
 let tg = null;
 let inTelegram = false;
@@ -2261,7 +2263,7 @@ function initTheme() {
         ui.blurBtn.addEventListener('click', () => {
             const off = document.body.classList.contains('no-blur');
             applyBlur(off);
-            notify(off ? '🌫️ Размытие включено' : '🌫️ Размытие выключено: интерфейс без размытия');
+            notify(off ? ' Размытие включено' : ' Размытие выключено: интерфейс без размытия');
             haptic();
         });
     }
@@ -2269,7 +2271,7 @@ function initTheme() {
         themeIndex = (themeIndex + 1) % THEMES.length;
         const next = THEMES[themeIndex];
         applyTheme(next);
-        notify('🎨 Тема: ' + THEME_NAMES[next]);
+        notify('Тема: ' + THEME_NAMES[next]);
         haptic();
     });
 }
@@ -2304,7 +2306,7 @@ function initTelegram() {
     try {
         const mb = tg.MainButton;
         if (mb) {
-            mb.setText('🎮 ЗАГРУЗИТЬ МОЙ СКИН');
+            mb.setText('ЗАГРУЗИТЬ МОЙ СКИН');
             mb.onClick(() => { saveNick(); });
         }
         if (tg.BackButton) tg.BackButton.onClick(handleBack);
@@ -2408,13 +2410,13 @@ function createSnow() {
     if (!container) return;
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const glyphs = ['❄', '❅', '❆', '✻', '✼'];
+    const flakeSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/></svg>';
     const count = snowCount();
 
     for (let i = 0; i < count; i++) {
         const flake = document.createElement('span');
         flake.className = 'snowflake';
-        flake.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        flake.innerHTML = flakeSvg;
         flake.style.left = (Math.random() * 100).toFixed(2) + '%';
         flake.style.fontSize = (8 + Math.random() * 16).toFixed(2) + 'px';
         flake.style.opacity = (0.3 + Math.random() * 0.6).toFixed(2);
@@ -2476,7 +2478,7 @@ function ensureViewer() {
     viewerLoading = (async () => {
         const loaded = await loadViewerLib();
         if (!loaded) {
-            ui.skinStatus.textContent = '⚠️ 3D-библиотека не загрузилась';
+            ui.skinStatus.textContent = ' 3D-библиотека не загрузилась';
             viewerLoading = null;
             return false;
         }
@@ -2485,7 +2487,7 @@ function ensureViewer() {
             return true;
         } catch (e) {
             console.error('[Minecraft Hub] Ошибка 3D:', e);
-            ui.skinStatus.textContent = '⚠️ 3D недоступно';
+            ui.skinStatus.textContent = ' 3D недоступно';
             viewerLoading = null;
             return false;
         }
@@ -2578,7 +2580,7 @@ async function loadSkin(nick) {
             await viewer.loadSkin(cached);
             if (id !== requestId) return;
             cacheLoaded = true;
-            ui.skinStatus.textContent = '📦 Скин из памяти';
+            ui.skinStatus.textContent = 'Скин из памяти';
             ui.modelInfo.textContent = readModel() === 'slim' ? 'Тонкая модель (slim)' : 'Классическая модель';
         } catch (e) {  }
     }
@@ -2591,14 +2593,14 @@ async function loadSkin(nick) {
         ui.skinStatus.textContent = '● Скин загружен';
         ui.modelInfo.textContent = readModel() === 'slim' ? 'Тонкая модель (slim)' : 'Классическая модель';
         saveSkinCache(nick);
-        notify('🎮 Скин загружен!');
+        notify('Скин загружен!');
     } catch (e) {
         if (id !== requestId) return;
         if (cacheLoaded) {
             showViewerSkeleton(false);
             ui.skinStatus.textContent = navigator.onLine === false
-                ? '📴 Нет сети. Скин из памяти.'
-                : '📦 Скин из памяти';
+                ? 'Нет сети. Скин из памяти.'
+                : 'Скин из памяти';
             showProfileError(
                 navigator.onLine === false ? 'Нет интернета' : 'Новый скин не загрузился',
                 'Показан скин из памяти. Можно попробовать ещё раз.'
@@ -2611,15 +2613,15 @@ async function loadSkin(nick) {
             ui.modelInfo.textContent = '';
         } catch (err) {
             showViewerSkeleton(false);
-            ui.skinStatus.textContent = '❌ 3D не работает';
+            ui.skinStatus.textContent = '3D не работает';
             ui.modelInfo.textContent = '';
             showProfileError('Модель не открылась', 'Проверь интернет и попробуй ещё раз.');
             return;
         }
         showViewerSkeleton(false);
         ui.skinStatus.textContent = navigator.onLine === false
-            ? '📴 Нет сети. Стандартный скин.'
-            : '⚠️ Показан стандартный скин';
+            ? 'Нет сети. Стандартный скин.'
+            : ' Показан стандартный скин';
         showProfileError(
             navigator.onLine === false ? 'Нет интернета' : 'Скин не загрузился',
             'Показан стандартный скин. Проверь ник или сеть и попробуй ещё раз.'
@@ -2661,7 +2663,7 @@ function capeDataUrl() {
 }
 
 function updateGearLabel() {
-    ui.capeBtn.textContent = GEAR_LABELS[gear];
+    ui.capeBtn.innerHTML = GEAR_LABELS[gear];
     ui.capeBtn.setAttribute(
         'aria-label',
         gear === 'none' ? 'Надеть плащ' : gear === 'cape' ? 'Сменить плащ на элитры' : 'Снять плащ'
@@ -2678,19 +2680,19 @@ async function renderGear() {
         }
     } catch (e) {
         gear = 'none';
-        notify('⚠️ Не удалось показать плащ');
+        notify(' Не удалось показать плащ');
     }
     updateGearLabel();
 }
 
 async function cycleGear() {
     if (!viewer) {
-        notify('⚠️ 3D недоступно');
+        notify(' 3D недоступно');
         return;
     }
     gear = GEAR_ORDER[(GEAR_ORDER.indexOf(gear) + 1) % GEAR_ORDER.length];
     await renderGear();
-    notify(gear === 'none' ? '🚫 Плащ убран' : gear === 'cape' ? '🧣 Плащ надет' : '🦋 Элитры надеты');
+    notify(gear === 'none' ? 'Плащ убран' : gear === 'cape' ? 'Плащ надет' : 'Элитры надеты');
     haptic();
 }
 
@@ -2756,7 +2758,7 @@ function renderHistory() {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'history-remove';
-        remove.textContent = '✕';
+        remove.innerHTML = icon('close');
         remove.setAttribute('aria-label', 'Удалить ' + nick + ' из истории');
         remove.addEventListener('click', () => removeFromHistory(nick));
 
@@ -2795,7 +2797,7 @@ async function showProfile(nick) {
         await loadSkin(nick);
     } else {
         showViewerSkeleton(false);
-        ui.skinStatus.textContent = '⚠️ 3D недоступно';
+        ui.skinStatus.textContent = ' 3D недоступно';
         showProfileError('3D не запустилось', 'Браузер не дал показать модель. Обнови приложение или открой его в Telegram.');
     }
 }
@@ -2812,7 +2814,7 @@ function checkProfile() {
 async function saveNick() {
     const nick = ui.nickInput.value.trim();
     if (!validNick(nick)) {
-        notify('❌ Введи корректный ник!');
+        notify('Введи корректный ник!');
         haptic('heavy');
         return;
     }
@@ -2850,17 +2852,17 @@ async function checkNick() {
         if (id !== nickCheckId) return;
 
         if (data && data.success) {
-            ui.nickCheckStatus.textContent = '🔴 Ник занят.';
+            ui.nickCheckStatus.innerHTML = '<span class="nick-dot bad"></span>Ник занят.';
         } else if (response.status === 400 || response.status === 404) {
-            ui.nickCheckStatus.textContent = '🟢 Ник свободен — можно занять.';
+            ui.nickCheckStatus.innerHTML = '<span class="nick-dot good"></span>Ник свободен — можно занять.';
         } else {
-            ui.nickCheckStatus.textContent = '⚠️ Сервис не ответил. Попробуй ещё раз.';
+            ui.nickCheckStatus.textContent = ' Сервис не ответил. Попробуй ещё раз.';
         }
     } catch (e) {
         if (id !== nickCheckId) return;
         ui.nickCheckStatus.textContent = navigator.onLine === false
-            ? '📴 Нет сети. Проверка не работает без интернета.'
-            : '⚠️ Сервис не ответил. Попробуй ещё раз.';
+            ? 'Нет сети. Проверка не работает без интернета.'
+            : ' Сервис не ответил. Попробуй ещё раз.';
     } finally {
         if (id === nickCheckId) {
             ui.nickCheckBtn.disabled = false;
@@ -2882,7 +2884,7 @@ function changeNick() {
         viewer.autoRotate = true;
         viewer.loadCape(null);
     }
-    ui.animationBtn.textContent = '🚶 Включить ходьбу';
+    ui.animationBtn.innerHTML = icon('walk') + 'Включить ходьбу';
     updateGearLabel();
     setLoginVisible(true);
     ui.nickInput.focus();
@@ -2903,10 +2905,10 @@ async function copyNick() {
             document.execCommand('copy');
             area.remove();
         }
-        notify('📋 Ник скопирован!');
+        notify('Ник скопирован!');
         haptic();
     } catch (e) {
-        notify('⚠️ Не удалось скопировать');
+        notify(' Не удалось скопировать');
     }
 }
 
@@ -2957,7 +2959,7 @@ async function shareProfile() {
 
 function toggleWalking() {
     if (!viewer) {
-        notify('⚠️ 3D недоступно');
+        notify(' 3D недоступно');
         return;
     }
     try {
@@ -2965,15 +2967,15 @@ function toggleWalking() {
         if (walking) {
             viewer.animation = new window.skinview3d.WalkingAnimation();
             viewer.autoRotate = false;
-            ui.animationBtn.textContent = '⏹ Остановить ходьбу';
+            ui.animationBtn.innerHTML = icon('stand') + 'Остановить ходьбу';
         } else {
             viewer.animation = null;
             viewer.autoRotate = true;
-            ui.animationBtn.textContent = '🚶 Включить ходьбу';
+            ui.animationBtn.innerHTML = icon('walk') + 'Включить ходьбу';
         }
         haptic();
     } catch (e) {
-        notify('⚠️ Ошибка анимации');
+        notify(' Ошибка анимации');
     }
 }
 
@@ -3180,12 +3182,12 @@ function renderPassportError(kind) {
     ui.passportSub.textContent = 'Нет данных';
     ui.passportBody.textContent = '';
 
-    let text = '❌ Не удалось получить профиль. Проверь ник и попробуй ещё раз.';
-    if (kind === 'offline') text = '📴 Нет сети. Подключи интернет и нажми «Ещё раз».';
+    let text = 'Не удалось получить профиль. Проверь ник и попробуй ещё раз.';
+    if (kind === 'offline') text = 'Нет сети. Подключи интернет и нажми «Ещё раз».';
     else if (kind === 'timeout') text = '⏱ Сервер не ответил. Нажми «Ещё раз» через пару секунд.';
-    else if (kind === 'server') text = '🛠 Сервер Mojang временно не работает. Попробуй позже.';
-    else if (kind === 'network') text = '🌐 Не удалось связаться с сервером. Проверь интернет и нажми «Ещё раз».';
-    else if (kind === 'notfound') text = '🔎 Игрок с таким ником не найден. Проверь ник.';
+    else if (kind === 'server') text = 'Сервер Mojang временно не работает. Попробуй позже.';
+    else if (kind === 'network') text = 'Не удалось связаться с сервером. Проверь интернет и нажми «Ещё раз».';
+    else if (kind === 'notfound') text = 'Игрок с таким ником не найден. Проверь ник.';
 
     const box = document.createElement('div');
     box.className = 'passport-loading';
@@ -3195,7 +3197,7 @@ function renderPassportError(kind) {
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'small-btn';
-    retry.textContent = '🔄 Ещё раз';
+    retry.innerHTML = icon('refresh') + 'Ещё раз';
     retry.addEventListener('click', () => {
         renderPassportLoading(passportNick);
         loadPassport(passportNick);
@@ -3287,7 +3289,7 @@ function renderPassport(data, staleTs) {
 
     if (staleTs) {
         ui.passportSub.textContent = 'Из памяти · ' + formatCacheDate(staleTs);
-        ui.passportNote.textContent = '📦 Сохранено ' + formatCacheDate(staleTs) +
+        ui.passportNote.textContent = 'Сохранено ' + formatCacheDate(staleTs) +
             '. ' + ui.passportNote.textContent;
     }
 }
@@ -3429,7 +3431,7 @@ function modsSetSource(src) {
         const a = document.createElement('a');
         a.href = modsExternalUrl(); a.target = '_blank'; a.rel = 'noopener';
         a.className = 'small-btn wide mods-open-link';
-        a.textContent = src === 'curse' ? '🌐 Открыть поиск на CurseForge' : '🌐 Открыть поиск на Minecraft Inside';
+        a.innerHTML = icon('globe') + (src === 'curse' ? 'Открыть поиск на CurseForge' : 'Открыть поиск на Minecraft Inside');
         modsUi.list.textContent = '';
         modsUi.list.append(a);
         modsUi.list.hidden = false;
@@ -3462,13 +3464,13 @@ function modsCard(h) {
     orderedCats.slice(0, 4).forEach(c => { const s2 = document.createElement('span'); s2.className = 'mod-tag' + (c === selectedLoader ? ' mod-tag-loader' : ''); s2.textContent = c; tags.append(s2); });
     (h.versions || []).filter(v => String(v).charAt(0) === '1').slice(-3).forEach(v => { const s2 = document.createElement('span'); s2.className = 'mod-tag mod-tag-ver'; s2.textContent = v; tags.append(s2); });
     const meta = document.createElement('div'); meta.className = 'mod-meta';
-    meta.textContent = '⬇ ' + modsFmt(h.downloads) + ' · ' + modsFmtDate(h.date_created);
+    meta.innerHTML = icon('arrow-down') + modsFmt(h.downloads) + ' · ' + modsFmtDate(h.date_created);
     const actions = document.createElement('div'); actions.className = 'mod-actions';
-    const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'small-btn mod-dl'; dl.textContent = '💾 Скачать .jar';
+    const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'small-btn mod-dl'; dl.innerHTML = icon('download') + 'Скачать .jar';
     dl.addEventListener('click', (e) => { e.stopPropagation(); downloadModFile(h.latest_version, (h.title || 'mod')); });
     const page = document.createElement('a'); page.className = 'small-btn mod-page'; page.target = '_blank'; page.rel = 'noopener';
     page.href = 'https://modrinth.com/mod/' + encodeURIComponent(h.slug || h.project_id);
-    page.textContent = 'Страница мода ↗';
+    page.innerHTML = 'Страница мода ' + icon('external');
     page.addEventListener('click', (e) => e.stopPropagation());
     actions.append(dl, page);
     card.append(head, d, tags, meta, actions);
@@ -3485,10 +3487,10 @@ async function downloadModFile(versionId, title) {
         const fileName = f.filename || (title + '.jar');
 
         if (inTelegram && tg && typeof tg.downloadFile === 'function') {
-            notify('📥 Файл скачивается');
+            notify('Файл скачивается');
             haptic('medium');
             tg.downloadFile({ url: f.url, file_name: fileName }, (ok) => {
-                if (ok) notify('📥 Файл сохранён в загрузках Telegram');
+                if (ok) notify('Файл сохранён в загрузках Telegram');
                 else notify('Скачивание отменено');
             });
             return;
@@ -3731,7 +3733,7 @@ function modRenderDetailBody() {
         const canTranslate = original && !modHasCyrillic(original) && !modHasCyrillic(MOD_DETAIL.hit && MOD_DETAIL.hit.description);
         modsUi.detailTranslate.hidden = !canTranslate;
         modsUi.detailTranslate.disabled = false;
-        modsUi.detailTranslate.textContent = MOD_DETAIL.showRu ? 'Показать оригинал' : '🇷🇺 Перевести на русский';
+        modsUi.detailTranslate.innerHTML = MOD_DETAIL.showRu ? 'Показать оригинал' : icon('translate') + 'Перевести на русский';
     }
 }
 async function modLoadFullDetail() {
@@ -3779,11 +3781,11 @@ async function modTranslateDetail() {
 function modFillDetailMeta(full, hit) {
     const proj = full || hit || {};
     const bits = [];
-    if (proj.downloads != null) bits.push('⬇ ' + modsFmt(proj.downloads));
-    if (proj.followers != null) bits.push('❤️ ' + modsFmt(proj.followers));
-    if (proj.date_created) bits.push('📅 ' + modsFmtDate(proj.date_created));
-    if (proj.date_modified) bits.push('🔄 ' + modsFmtDate(proj.date_modified));
-    if (modsUi.detailMeta) modsUi.detailMeta.textContent = bits.join('  ·  ');
+    if (proj.downloads != null) bits.push(icon('arrow-down') + modsFmt(proj.downloads));
+    if (proj.followers != null) bits.push(icon('heart') + modsFmt(proj.followers));
+    if (proj.date_created) bits.push(icon('calendar') + modsFmtDate(proj.date_created));
+    if (proj.date_modified) bits.push(icon('refresh') + modsFmtDate(proj.date_modified));
+    if (modsUi.detailMeta) modsUi.detailMeta.innerHTML = bits.join('  ·  ');
     if (modsUi.detailTags) {
         modsUi.detailTags.textContent = '';
         const cats = (proj.display_categories || proj.categories || hit.display_categories || hit.categories || []);
@@ -3912,7 +3914,7 @@ async function copyText(text) {
 async function copyPassportUuid() {
     if (!currentPassport || !currentPassport.uuid) return;
     const ok = await copyText(currentPassport.uuid);
-    notify(ok ? '📋 UUID скопирован!' : '⚠️ Не удалось скопировать');
+    notify(ok ? 'UUID скопирован!' : ' Не удалось скопировать');
     haptic();
 }
 
@@ -3921,14 +3923,14 @@ async function usePassportCape() {
     const url = currentPassport.capeUrl;
     closePassport();
     if (!(await ensureViewer())) {
-        notify('⚠️ 3D недоступно');
+        notify(' 3D недоступно');
         return;
     }
     capeTexture = url;
     gear = 'cape';
     await renderGear();
     updateGearLabel();
-    notify('🧣 Настоящий плащ в 3D');
+    notify('Настоящий плащ в 3D');
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -4101,7 +4103,7 @@ async function sharePassportImage() {
     );
     const canvas = drawPassportCard(data, avatar);
     if (!canvas) {
-        notify('⚠️ Не удалось создать картинку');
+        notify(' Не удалось создать картинку');
         return;
     }
 
@@ -4112,7 +4114,7 @@ async function sharePassportImage() {
         blob = null;
     }
     if (!blob) {
-        notify('⚠️ Не удалось создать картинку');
+        notify(' Не удалось создать картинку');
         return;
     }
 
@@ -4175,11 +4177,11 @@ async function saveOrSharePng(blob, fileName, title, text) {
         try {
             const dataUrl = await blobToDataUrl(blob);
             if (dataUrl) {
-                notify('📥 Готовим файл для Telegram');
+                notify('Готовим файл для Telegram');
                 haptic('medium');
                 const state = await tgDownloadFile(dataUrl, fileName);
                 if (state === 'ok') {
-                    notify('📥 Файл сохранён в загрузках Telegram');
+                    notify('Файл сохранён в загрузках Telegram');
                     return;
                 }
                 if (state === 'wait') return;
@@ -4214,7 +4216,7 @@ async function saveOrSharePng(blob, fileName, title, text) {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    notify('💾 Картинка сохранена');
+    notify('Картинка сохранена');
     haptic('medium');
 }
 
@@ -4279,7 +4281,7 @@ async function openAvatar() {
     ui.avatarClose.focus();
 
     if (!ensureAvatarViewer()) {
-        notify('⚠️ 3D недоступно');
+        notify(' 3D недоступно');
         return;
     }
     resumeViewerIfVisible(avatarViewer);
@@ -4307,7 +4309,7 @@ async function openAvatar() {
     if (ui.avatarOverlay.hidden) return;
     ui.avatarSub.textContent = loaded
         ? nick + ' · крути пальцем'
-        : '⚠️ Скин не загрузился. Нажми ещё раз.';
+        : ' Скин не загрузился. Нажми ещё раз.';
 }
 
 function closeAvatar() {
@@ -4402,7 +4404,7 @@ async function saveAvatarTexture() {
                     setTimeout(() => done(false), 8000);
                 });
                 if (ok) {
-                    notify('📥 Скин уходит в память телефона');
+                    notify('Скин уходит в память телефона');
                     haptic('medium');
                     return;
                 }
@@ -4414,7 +4416,7 @@ async function saveAvatarTexture() {
 
         if (inTelegram && tg && typeof tg.downloadFile === 'function') {
             tg.downloadFile({ url: url, file_name: fileName }, (ok) => {
-                notify(ok ? '📥 Скин уходит в память телефона' : '⚠️ Скачивание отменено');
+                notify(ok ? 'Скин уходит в память телефона' : ' Скачивание отменено');
             });
             haptic('medium');
             return;
@@ -4442,10 +4444,10 @@ async function saveAvatarTexture() {
 
         await saveOrSharePng(blob, fileName, 'Скин ' + nick, 'Развёртка скина ' + nick + ' из Minecraft Hub');
     } catch (e) {
-        notify('⚠️ Скин не скачался. Попробуй ещё раз.');
+        notify(' Скин не скачался. Попробуй ещё раз.');
     } finally {
         ui.avatarSaveTexture.disabled = false;
-        ui.avatarSaveTexture.textContent = '🧩 Скачать развёртку скина';
+        ui.avatarSaveTexture.innerHTML = icon('puzzle') + 'Скачать развёртку скина';
     }
 }
 
@@ -4533,7 +4535,7 @@ async function saveAvatarImage() {
     const fileName = 'skin-' + safeName + (avatarMode === 'head' ? '-head' : '') + '.png';
 
     if (!avatarTexture) {
-        notify('⚠️ Скин не загрузился. Подожди и попробуй ещё раз.');
+        notify(' Скин не загрузился. Подожди и попробуй ещё раз.');
         return;
     }
 
@@ -4545,10 +4547,10 @@ async function saveAvatarImage() {
         if (!blob) throw new Error('blob');
         await saveOrSharePng(blob, fileName, 'Скин ' + nick, 'Скин игрока ' + nick + ' из Minecraft Hub');
     } catch (e) {
-        notify('⚠️ PNG не сохранился. Попробуй ещё раз.');
+        notify(' PNG не сохранился. Попробуй ещё раз.');
     } finally {
         ui.avatarSave.disabled = false;
-        ui.avatarSave.textContent = '💾 Сохранить PNG';
+        ui.avatarSave.innerHTML = icon('download') + 'Сохранить PNG';
     }
 }
 
@@ -4685,7 +4687,7 @@ function updateGalleryMore() {
         return;
     }
     if (galleryState.error) {
-        setGalleryMore('⚠️ Не загрузилось. Ещё раз', '');
+        setGalleryMore(' Не загрузилось. Ещё раз', '');
         return;
     }
     setGalleryMore('Показать ещё', '');
@@ -4952,7 +4954,7 @@ async function downloadGalleryTexture(item, btn) {
     if (!url) { notify('Развёртка не найдена'); return; }
     const safe = String(item.name || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
     const fileName = safe + '-skin.png';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    if (btn) { btn.disabled = true; btn.innerHTML = icon('clock'); }
     try {
         const res = await fetch(url, { mode: 'cors', cache: 'force-cache' });
         if (!res.ok) throw new Error('fetch');
@@ -4966,7 +4968,7 @@ async function downloadGalleryTexture(item, btn) {
         if (!legacy && !hd && /^https?:/i.test(url)) {
             const state = await tgDownloadFile(url, fileName);
             if (state === 'ok') {
-                notify('📥 Файл сохранён в загрузках Telegram');
+                notify('Файл сохранён в загрузках Telegram');
                 haptic('medium');
                 return;
             }
@@ -5001,7 +5003,7 @@ async function downloadGalleryTexture(item, btn) {
     } catch (e) {
         notify('Не удалось скачать');
     } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '💾'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = icon('download'); }
     }
 }
 
@@ -5044,7 +5046,7 @@ function renderGalleryCards(list, replace) {
         const download = document.createElement('button');
         download.type = 'button';
         download.className = 'gallery-dl';
-        download.textContent = '💾';
+        download.innerHTML = icon('download');
         download.setAttribute('aria-label', 'Скачать развёртку скина «' + (item.name || 'Скин') + '»');
         download.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -5145,7 +5147,7 @@ async function openStudio(options) {
 
     setStudioBackground(studioBg);
     if (!ensureStudioViewer()) {
-        notify('⚠️ 3D недоступно');
+        notify(' 3D недоступно');
         ui.studioSub.textContent = '3D недоступно';
         return;
     }
@@ -5169,7 +5171,7 @@ async function openStudio(options) {
     studioBlobUrl = blobUrl.indexOf('blob:') === 0 ? blobUrl : '';
     studioSkinUrl = blobUrl;
     studioLabel = label;
-    ui.studioSub.textContent = loaded ? label : '⚠️ Скин не загрузился';
+    ui.studioSub.textContent = loaded ? label : ' Скин не загрузился';
 }
 
 function closeStudio() {
@@ -5186,7 +5188,7 @@ function closeStudio() {
 async function saveStudioTexture() {
     const url = studioSkinUrl;
     if (!url) {
-        notify('⚠️ Скин ещё не готов. Подожди секунду.');
+        notify(' Скин ещё не готов. Подожди секунду.');
         return;
     }
     if (!ui.studioTexture) return;
@@ -5228,10 +5230,10 @@ async function saveStudioTexture() {
         const safe = String(studioLabel || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
         await saveOrSharePng(blob, safe + '-skin.png', 'Скин ' + safe, 'Развёртка скина из Minecraft Hub');
     } catch (e) {
-        notify('⚠️ Скин не скачался. Попробуй ещё раз.');
+        notify(' Скин не скачался. Попробуй ещё раз.');
     } finally {
         ui.studioTexture.disabled = false;
-        ui.studioTexture.textContent = '🧩 Скачать развёртку скина';
+        ui.studioTexture.innerHTML = icon('puzzle') + 'Скачать развёртку скина';
     }
 }
 
@@ -5239,7 +5241,7 @@ async function saveStudioImage() {
     if (!studioViewer) return;
     const source = studioViewer.canvas;
     if (!source || !source.width || !source.height) {
-        notify('⚠️ Скин ещё не готов. Подожди секунду.');
+        notify(' Скин ещё не готов. Подожди секунду.');
         return;
     }
 
@@ -5291,11 +5293,11 @@ async function saveStudioImage() {
         const safeName = (nick || 'skin').replace(/[^a-zA-Z0-9_-]/g, '') || 'skin';
         await saveOrSharePng(blob, 'studio-' + safeName + '.png', 'Мой скин', 'Скин из Minecraft Hub');
     } catch (e) {
-        notify('⚠️ Картинка не сохранилась. Попробуй ещё раз.');
+        notify(' Картинка не сохранилась. Попробуй ещё раз.');
     } finally {
         if (animation) animation.paused = false;
         ui.studioSave.disabled = false;
-        ui.studioSave.textContent = '💾 Сохранить PNG';
+        ui.studioSave.innerHTML = icon('download') + 'Сохранить PNG';
     }
 }
 
@@ -5623,7 +5625,7 @@ function workshopApplyState(state) {
 
 function workshopUndo() {
     if (!workshopUndoStack.length) {
-        notify('↩️ Отменять нечего');
+        notify(' Отменять нечего');
         return;
     }
     const ctx = workshopTex.getContext('2d');
@@ -5636,7 +5638,7 @@ function workshopUndo() {
 
 function workshopRedo() {
     if (!workshopRedoStack.length) {
-        notify('↪️ Возвращать нечего');
+        notify(' Возвращать нечего');
         return;
     }
     const ctx = workshopTex.getContext('2d');
@@ -5713,7 +5715,7 @@ function workshopPaintTexel(point) {
         if (ui.workshopColor) ui.workshopColor.value = hex;
         workshopTool = 'brush';
         syncWorkshopTools();
-        notify('💧 Цвет ' + hex);
+        notify('Цвет ' + hex);
         return;
     }
     if (workshopTool === 'fill') {
@@ -5923,10 +5925,10 @@ async function saveWorkshopPng() {
         if (!blob) throw new Error('blob');
         await saveOrSharePng(blob, 'my-skin-64x64.png', 'Мой скин', 'Скин 64×64 из Minecraft Hub');
     } catch (e) {
-        notify('⚠️ Файл не сохранился. Попробуй ещё раз.');
+        notify(' Файл не сохранился. Попробуй ещё раз.');
     } finally {
         ui.workshopSave.disabled = false;
-        ui.workshopSave.textContent = '💾 Скачать скин 64×64';
+        ui.workshopSave.innerHTML = icon('download') + 'Скачать скин 64×64';
     }
 }
 
