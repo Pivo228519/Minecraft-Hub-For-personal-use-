@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.17'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.19'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,7 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'В «Мастерской» скин 64×64 теперь сохраняется через менеджер загрузок Telegram по-настоящему: приложение отправляет файл в интернет и Telegram качает его по прямой ссылке. Камера при приближении двигается выше и ниже до головы и ног, а приближать и отдалять можно ещё и жестом двумя пальцами — свести и развести.',
+    'В «Мастерской» двумя пальцами можно не только приближать и отдалять вид щипком, но и вращать 3D-скин: поверните два пальца вокруг центра — модель повернётся следом. Камера при приближении двигается выше и ниже до головы и ног.',
     'При входе теперь экран загрузки с каменным кубиком Minecraft Hub: пока грузится приложение и текстуры, кубик прыгает на месте.',
     'Описание аддона в «Bedrock» можно перевести на русский, как у модов.',
     'Кнопка «Включить ходьбу» в тёмной теме оформлена чисто, без белой обводки.',
@@ -3215,6 +3215,7 @@ let workshopZoom3d = 1;
 let workshopGridTemplate = null;
 let workshopPanY = 0;
 let workshopPinch = null;
+let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
@@ -3932,7 +3933,8 @@ function ensureWorkshopViewer() {
             canvas: ui.workshopCanvas3d,
             width: 300,
             height: 220,
-            skin: DEFAULT_SKIN
+            skin: DEFAULT_SKIN,
+            preserveDrawingBuffer: true
         });
         workshopViewer.controls.enableZoom = false;
         workshopViewer.controls.enablePan = false;
@@ -4383,6 +4385,60 @@ function workshopPinchDist() {
     return Math.sqrt(dx * dx + dy * dy);
 }
 
+function workshopGestureInfo() {
+    const pts = Array.from(workshopPointers.values());
+    if (pts.length < 2) return null;
+    const a = pts[0];
+    const b = pts[1];
+    return {
+        cx: (a.x + b.x) / 2,
+        cy: (a.y + b.y) / 2,
+        dist: Math.hypot(b.x - a.x, b.y - a.y),
+        angle: Math.atan2(b.y - a.y, b.x - a.x)
+    };
+}
+
+function workshopBeginGesture() {
+    workshopPinch = { dist: workshopPinchDist(), step: 0 };
+}
+
+function rotateWorkshopModel(delta) {
+    if (!workshopViewer) return;
+    const wrapper = workshopViewer.playerWrapper;
+    if (wrapper && wrapper.rotation && typeof wrapper.rotation.y === 'number') {
+        wrapper.rotation.y += delta;
+        return;
+    }
+}
+
+function workshopSyncGesture() {
+    const info = workshopGestureInfo();
+    if (!info) { workshopGesture = null; return; }
+    if (!workshopGesture) {
+        workshopGesture = {
+            cx: info.cx, cy: info.cy,
+            dist: info.dist, angle: info.angle
+        };
+        return;
+    }
+    let da = info.angle - workshopGesture.angle;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    const dcx = info.cx - workshopGesture.cx;
+    const dcy = info.cy - workshopGesture.cy;
+    if (workshopView === '3d' && workshopViewer) {
+        rotateWorkshopModel(da);
+        if (Math.abs(dcy) > 4) workshopPan(dcy > 0 ? 0.08 : -0.08);
+    } else if (workshopView === '2d' && ui.workshopScroll) {
+        ui.workshopScroll.scrollLeft += dcx;
+        ui.workshopScroll.scrollTop += dcy;
+    }
+    workshopGesture.cx = info.cx;
+    workshopGesture.cy = info.cy;
+    workshopGesture.angle = info.angle;
+    workshopGesture.dist = info.dist;
+}
+
 function workshopApplyPinch() {
     if (!workshopPinch) return;
     const dist = workshopPinchDist();
@@ -4421,7 +4477,9 @@ function workshopPointerDown(event) {
     workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (workshopPointers.size >= 2) {
         workshopPinch = { dist: workshopPinchDist(), step: 0 };
+        workshopGesture = null;
         workshopDrawing = false;
+        workshopSyncGesture();
         return;
     }
     workshopDrawing = true;
@@ -4437,6 +4495,7 @@ function workshopPointerMove(event) {
     if (workshopPinch && workshopPointers.size >= 2) {
         event.preventDefault();
         workshopApplyPinch();
+        workshopSyncGesture();
         return;
     }
     if (!workshopDrawing) return;
@@ -4446,7 +4505,7 @@ function workshopPointerMove(event) {
 
 function stopWorkshopDrawing(event) {
     if (event && event.pointerId !== undefined) workshopPointers.delete(event.pointerId);
-    if (workshopPointers.size < 2) workshopPinch = null;
+    if (workshopPointers.size < 2) { workshopPinch = null; workshopGesture = null; }
     if (workshopPointers.size === 0) workshopDrawing = false;
 }
 
