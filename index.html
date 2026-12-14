@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.1">
-    <link rel="stylesheet" href="style.css?v=9.1" id="appCss">
+    <meta name="app-version" content="9.02">
+    <link rel="stylesheet" href="style.css?v=9.02" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.1';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.02';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -297,9 +297,14 @@
                 <input type="text" id="modsQuery" placeholder="Название мода…" maxlength="60" autocomplete="off" spellcheck="false">
                 <button class="main-btn mods-go" id="modsSearchBtn" type="button">🔍 Найти</button>
             </div>
-            <div class="mods-filters">
-                <label class="mods-filter"><span>Категория</span>
-                    <select id="modsCategory">
+                        <div class="mods-filters">
+                <div class="mods-filter">
+                    <button class="mods-pick" type="button" id="modsPickCategory" aria-expanded="false" aria-controls="modsMenuCategory">
+                        <span class="mods-pick-title">Категория</span>
+                        <span class="mods-pick-value" id="modsPickValueCategory">Все</span>
+                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <select id="modsCategory" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="">Все</option>
                         <option value="optimization">Оптимизация</option>
                         <option value="adventure">Приключения</option>
@@ -312,18 +317,36 @@
                         <option value="shaders">Шейдеры</option>
                         <option value="utility">Утилиты</option>
                         <option value="performance">Производительность</option>
-                    </select></label>
-                <label class="mods-filter"><span>Загрузчик</span>
-                    <select id="modsLoader">
+                    </select>
+                    <div class="mods-menu" id="modsMenuCategory" aria-hidden="true">
+                        <div class="mods-menu-list" role="listbox" aria-label="Категория"></div>
+                    </div>
+                </div>
+                <div class="mods-filter">
+                    <button class="mods-pick" type="button" id="modsPickLoader" aria-expanded="false" aria-controls="modsMenuLoader">
+                        <span class="mods-pick-title">Загрузчик</span>
+                        <span class="mods-pick-value" id="modsPickValueLoader">Любой</span>
+                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <select id="modsLoader" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="">Любой</option>
                         <option value="fabric">Fabric</option>
                         <option value="quilt">Quilt</option>
                         <option value="neoforge">NeoForge</option>
                         <option value="forge">Forge</option>
                         <option value="paper">Paper</option>
-                    </select></label>
-                <label class="mods-filter"><span>Версия игры</span>
-                    <select id="modsVersion">
+                    </select>
+                    <div class="mods-menu" id="modsMenuLoader" aria-hidden="true">
+                        <div class="mods-menu-list" role="listbox" aria-label="Загрузчик"></div>
+                    </div>
+                </div>
+                <div class="mods-filter">
+                    <button class="mods-pick" type="button" id="modsPickVersion" aria-expanded="false" aria-controls="modsMenuVersion">
+                        <span class="mods-pick-title">Версия игры</span>
+                        <span class="mods-pick-value" id="modsPickValueVersion">Любая</span>
+                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <select id="modsVersion" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="">Любая</option>
                         <option value="1.21.1">1.21.1</option>
                         <option value="1.21">1.21</option>
@@ -335,17 +358,30 @@
                         <option value="1.18.2">1.18.2</option>
                         <option value="1.16.5">1.16.5</option>
                         <option value="1.12.2">1.12.2</option>
-                    </select></label>
-                <label class="mods-filter"><span>Сортировка</span>
-                    <select id="modsSort">
+                    </select>
+                    <div class="mods-menu" id="modsMenuVersion" aria-hidden="true">
+                        <div class="mods-menu-list" role="listbox" aria-label="Версия игры"></div>
+                    </div>
+                </div>
+                <div class="mods-filter">
+                    <button class="mods-pick" type="button" id="modsPickSort" aria-expanded="false" aria-controls="modsMenuSort">
+                        <span class="mods-pick-title">Сортировка</span>
+                        <span class="mods-pick-value" id="modsPickValueSort">По загрузкам</span>
+                        <span class="mods-pick-caret" aria-hidden="true">▾</span>
+                    </button>
+                    <select id="modsSort" class="mods-native" tabindex="-1" aria-hidden="true">
                         <option value="downloads">По загрузкам</option>
                         <option value="newest">Сначала новые</option>
                         <option value="updated">Сначала обновлённые</option>
                         <option value="follows">По подпискам</option>
                         <option value="relevance">По релевантности</option>
-                    </select></label>
+                    </select>
+                    <div class="mods-menu" id="modsMenuSort" aria-hidden="true">
+                        <div class="mods-menu-list" role="listbox" aria-label="Сортировка"></div>
+                    </div>
+                </div>
             </div>
-            <div class="mods-src" role="group" aria-label="Источник">
+<div class="mods-src" role="group" aria-label="Источник">
                 <button class="studio-chip is-active" type="button" id="modsSrcModrinth">Modrinth</button>
                 <button class="studio-chip" type="button" id="modsSrcCurse">CurseForge ↗</button>
                 <button class="studio-chip" type="button" id="modsSrcInside">Minecraft Inside ↗</button>
@@ -396,11 +432,11 @@
         </div>
     </div>
 
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.1">v9.1</button>
+    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.02">v9.02</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.1');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.02');
             document.body.appendChild(app);
         })();
     </script>

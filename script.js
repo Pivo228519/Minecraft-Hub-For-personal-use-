@@ -2027,6 +2027,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Фильтры в «Модах» теперь как в приложении: нажал — список плавно выезжает вниз.',
     'Скачивание скинов починили: если Telegram не принял файл, он сохраняется другим способом.',
     'В фотостудии новая кнопка «Скачать развёртку скина» — готовый PNG 64×64.',
     'Все файлы скачиваются через встроенные загрузки Telegram. В «Скинах» кнопка 💾 сохраняет готовую развёртку PNG.',
@@ -3290,6 +3291,89 @@ function renderPassport(data, staleTs) {
     }
 }
 
+/* Фильтры «Модов»: кнопка + плавно выезжающий список */
+const MODS_FILTERS = [];
+function modsFilterClose(filter) {
+    if (!filter || filter.pick.getAttribute('aria-expanded') !== 'true') return;
+    filter.pick.setAttribute('aria-expanded', 'false');
+    filter.pick.classList.remove('is-open');
+    filter.filter.classList.remove('is-open');
+    filter.menu.setAttribute('aria-hidden', 'true');
+    filter.menu.style.maxHeight = Math.min(filter.list.scrollHeight, 236) + 'px';
+    requestAnimationFrame(() => { filter.menu.style.maxHeight = '0px'; });
+}
+function modsFilterOpen(filter) {
+    MODS_FILTERS.forEach(f => { if (f !== filter) modsFilterClose(f); });
+    filter.pick.setAttribute('aria-expanded', 'true');
+    filter.pick.classList.add('is-open');
+    filter.filter.classList.add('is-open');
+    filter.menu.setAttribute('aria-hidden', 'false');
+    filter.menu.style.maxHeight = Math.min(filter.list.scrollHeight, 236) + 'px';
+}
+function closeAllModsFilters() { MODS_FILTERS.forEach(modsFilterClose); }
+function modsFilterSync(filter) {
+    const opt = filter.sel.options[filter.sel.selectedIndex];
+    const text = opt ? opt.textContent : '';
+    if (filter.valueEl) filter.valueEl.textContent = text;
+    filter.pick.classList.toggle('is-changed', filter.sel.value !== '');
+    filter.items.forEach(item => {
+        const on = item.dataset.value === filter.sel.value;
+        item.classList.toggle('is-active', on);
+        item.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+}
+function setupModsFilters() {
+    const map = [
+        ['modsCategory', 'modsPickCategory', 'modsPickValueCategory', 'modsMenuCategory'],
+        ['modsLoader', 'modsPickLoader', 'modsPickValueLoader', 'modsMenuLoader'],
+        ['modsVersion', 'modsPickVersion', 'modsPickValueVersion', 'modsMenuVersion'],
+        ['modsSort', 'modsPickSort', 'modsPickValueSort', 'modsMenuSort']
+    ];
+    map.forEach(ids => {
+        const sel = $(ids[0]), pick = $(ids[1]), valueEl = $(ids[2]), menu = $(ids[3]);
+        if (!sel || !pick || !menu) return;
+        const list = menu.querySelector('.mods-menu-list') || menu;
+        const filter = { filter: pick.parentElement, sel, pick, valueEl, menu, list, items: [] };
+        Array.from(sel.options).forEach(opt => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'mods-option';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', 'false');
+            item.dataset.value = opt.value;
+            item.textContent = opt.textContent;
+            item.addEventListener('click', () => {
+                if (sel.value !== opt.value) {
+                    sel.value = opt.value;
+                    modsFilterSync(filter);
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                modsFilterClose(filter);
+            });
+            list.appendChild(item);
+            filter.items.push(item);
+        });
+        pick.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pick.getAttribute('aria-expanded') === 'true') modsFilterClose(filter);
+            else modsFilterOpen(filter);
+        });
+        MODS_FILTERS.push(filter);
+        modsFilterSync(filter);
+    });
+    if (!MODS_FILTERS.length) return;
+    document.addEventListener('pointerdown', (e) => {
+        MODS_FILTERS.forEach(f => {
+            if (f.pick.getAttribute('aria-expanded') !== 'true') return;
+            if (f.filter.contains(e.target)) return;
+            modsFilterClose(f);
+        });
+    }, true);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllModsFilters();
+    });
+}
+
 function openMods() {
     if (!modsUi.overlay) return;
     modsTrigger = document.activeElement;
@@ -3304,6 +3388,7 @@ function openMods() {
 function closeMods() {
     if (!modsUi.overlay || modsUi.overlay.hidden) return;
     modsUi.overlay.hidden = true;
+    closeAllModsFilters();
     syncSheetOpen();
     updateBackButton();
     dropSheet();
@@ -6064,6 +6149,7 @@ if (modsUi.close) modsUi.close.addEventListener('click', closeMods);
 if (modsUi.searchBtn) modsUi.searchBtn.addEventListener('click', () => loadMods(true));
 if (modsUi.query) modsUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadMods(true); } });
 [modsUi.category, modsUi.loader, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => loadMods(true)));
+setupModsFilters();
 if (modsUi.srcModrinth) modsUi.srcModrinth.addEventListener('click', () => modsSetSource('modrinth'));
 if (modsUi.srcCurse) modsUi.srcCurse.addEventListener('click', () => modsSetSource('curse'));
 if (modsUi.srcInside) modsUi.srcInside.addEventListener('click', () => modsSetSource('inside'));
