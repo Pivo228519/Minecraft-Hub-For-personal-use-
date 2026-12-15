@@ -385,51 +385,6 @@ function focusSearchField() {
     if (target) { target.focus(); target.select && target.select(); }
 }
 
-function exportAppBackup() {
-    try {
-        const data = {};
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith('mc_')) data[key] = localStorage.getItem(key);
-        }
-        const payload = { version: APP_VERSION, createdAt: new Date().toISOString(), data };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'minecraft-hub-backup.json';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        notify('Резервная копия сохранена');
-    } catch (e) {
-        notify('Не удалось сохранить копию');
-    }
-}
-
-function importAppBackup(event) {
-    const file = event && event.target && event.target.files && event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-        try {
-            const parsed = JSON.parse(String(reader.result || ''));
-            if (!parsed || typeof parsed.data !== 'object') throw new Error('bad');
-            Object.keys(parsed.data).forEach((key) => {
-                if (key.startsWith('mc_')) localStorage.setItem(key, String(parsed.data[key]));
-            });
-            notify('Данные восстановлены. Перезагрузка…');
-            setTimeout(() => location.reload(), 1200);
-        } catch (e) {
-            notify('Файл копии повреждён');
-        } finally {
-            if (ui.restoreInput) ui.restoreInput.value = '';
-        }
-    };
-    reader.readAsText(file);
-}
-
 function toRgba(color, alpha) {
     if (!color) return '';
     let hex = String(color).trim();
@@ -7373,16 +7328,6 @@ function bindEvents() {
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
             e.preventDefault();
             focusSearchField();
-            return;
-        }
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'b' || e.key === 'B')) {
-            e.preventDefault();
-            exportAppBackup();
-            return;
-        }
-        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'r' || e.key === 'R')) {
-            e.preventDefault();
-            if (ui.restoreInput) ui.restoreInput.click();
             return;
         }
         if (e.key === '?' && !typing) {
