@@ -169,7 +169,7 @@ const bedrockDetailUi = {
 };
 const BEDROCK_DETAIL = { repo: null, trigger: null, text: '', translated: '', showRu: false };
 const GITHUB_API = 'https://api.github.com';
-const BEDROCK_PAGE = 10;
+const BEDROCK_PAGE = 20;
 const BEDROCK = { page: 1, total: 0, loading: false, fetched: false, seen: new Set() };
 let bedrockTrigger = null;
 const BEDROCK_FILES = new Map();
@@ -183,7 +183,9 @@ const BEDROCK_FALLBACK = [
     { full_name: 'ForestOfLight/Canopy', name: 'Canopy', description: 'An addon for Minecraft Bedrock that adds technical informatics, new features, and QoL options.', stargazers_count: 147, pushed_at: '2026-12-11T05:16:39Z', html_url: 'https://github.com/ForestOfLight/Canopy', topics: ['bedrock-dedicated-server', 'mcaddon', 'mcpack'], owner: { login: 'ForestOfLight', avatar_url: 'https://avatars.githubusercontent.com/u/77603428?v=4' } },
     { full_name: 'xBoyMinemc/FlashFakePlayerPack', name: 'FlashFakePlayerPack', description: 'SimulatedPlayer addon for Minecraft Bedrock.', stargazers_count: 119, pushed_at: '2025-12-08T22:44:38Z', html_url: 'https://github.com/xBoyMinemc/FlashFakePlayerPack', topics: ['addon', 'bedrock', 'fakeplayer'], owner: { login: 'xBoyMinemc', avatar_url: 'https://avatars.githubusercontent.com/u/86919167?v=4' } },
     { full_name: 'GlitchyTurtle/avatar-addon', name: 'avatar-addon', description: 'This addon adds the four nations bending abilities from Avatar the Last Airbender to Minecraft Bedrock Edition.', stargazers_count: 54, pushed_at: '2024-12-04T00:44:30Z', html_url: 'https://github.com/GlitchyTurtle/avatar-addon', topics: ['atla', 'avatar-the-last-airbender', 'mcpe-addon'], owner: { login: 'GlitchyTurtle', avatar_url: 'https://avatars.githubusercontent.com/u/93545476?v=4' } },
-    { full_name: 'ForestOfLight/Construct', name: 'Construct', description: 'A Minecraft Bedrock addon to ease the survival building process.', stargazers_count: 49, pushed_at: '2026-12-11T18:52:26Z', html_url: 'https://github.com/ForestOfLight/Construct', topics: ['mcpack', 'minecraft', 'minecraft-bedrock'], owner: { login: 'ForestOfLight', avatar_url: 'https://avatars.githubusercontent.com/u/77603428?v=4' } }
+    { full_name: 'ForestOfLight/Construct', name: 'Construct', description: 'A Minecraft Bedrock addon to ease the survival building process.', stargazers_count: 49, pushed_at: '2026-12-11T18:52:26Z', html_url: 'https://github.com/ForestOfLight/Construct', topics: ['mcpack', 'minecraft', 'minecraft-bedrock'], owner: { login: 'ForestOfLight', avatar_url: 'https://avatars.githubusercontent.com/u/77603428?v=4' } },
+    { full_name: 'Nusiq/mcblena', name: 'mcblena', description: 'A Blender 4.5 plugin for designing and animating Minecraft Bedrock Edition models.', stargazers_count: 122, pushed_at: '2026-09-12T00:00:00Z', html_url: 'https://github.com/Nusiq/mcblena', topics: ['bedrock', 'blender', 'addon'], owner: { login: 'Nusiq', avatar_url: 'https://avatars.githubusercontent.com/u/2520870?v=4' } },
+    { full_name: 'Bedrock-OSS/regolith', name: 'regolith', description: 'Bedrock addons compiler pipeline.', stargazers_count: 109, pushed_at: '2026-12-09T00:00:00Z', html_url: 'https://github.com/Bedrock-OSS/regolith', topics: ['bedrock', 'addon', 'pipeline'], owner: { login: 'Bedrock-OSS', avatar_url: 'https://avatars.githubusercontent.com/u/86919167?v=4' } }
 ];
 const bedrockFileQueue = [];
 let bedrockFileBusy = false;
@@ -1849,7 +1851,7 @@ function closeBedrock() {
 }
 function bedrockSearchUrl() {
     const typed = (bedrockUi.query.value || '').trim();
-    const words = typed ? typed + ' bedrock' : 'minecraft bedrock addon';
+    const words = typed ? typed + ' bedrock' : 'minecraft bedrock (addon OR mcaddon OR mcpack)';
     let url = GITHUB_API + '/search/repositories?q=' + encodeURIComponent(words) +
         '&per_page=' + BEDROCK_PAGE + '&page=' + BEDROCK.page;
     const sort = bedrockUi.sort ? bedrockUi.sort.value : 'stars';
