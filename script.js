@@ -16,6 +16,52 @@ const THEMES = ['standard', 'dark'];
 const THEME_NAMES = { standard: 'стандартная', dark: 'тёмная' };
 const THEME_KEY = 'mc_theme';
 const BLUR_KEY = 'mc_blur';
+const LANG_KEY = 'mc_lang';
+const LANGUAGES = [
+  { code: 'ru', name: 'Русский' },
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Español' },
+  { code: 'de', name: 'Deutsch' },
+  { code: 'fr', name: 'Français' },
+  { code: 'pt', name: 'Português' },
+  { code: 'it', name: 'Italiano' },
+  { code: 'tr', name: 'Türkçe' },
+  { code: 'uk', name: 'Українська' },
+  { code: 'pl', name: 'Polski' },
+  { code: 'nl', name: 'Nederlands' },
+  { code: 'sv', name: 'Svenska' },
+  { code: 'no', name: 'Norsk' },
+  { code: 'fi', name: 'Suomi' },
+  { code: 'cs', name: 'Čeština' },
+  { code: 'ro', name: 'Română' },
+  { code: 'hu', name: 'Magyar' },
+  { code: 'el', name: 'Ελληνικά' },
+  { code: 'bg', name: 'Български' },
+  { code: 'sr', name: 'Српски' },
+  { code: 'hr', name: 'Hrvatski' },
+  { code: 'sk', name: 'Slovenčina' },
+  { code: 'sl', name: 'Slovenščina' },
+  { code: 'lt', name: 'Lietuvių' },
+  { code: 'lv', name: 'Latviešu' },
+  { code: 'et', name: 'Eesti' },
+  { code: 'da', name: 'Dansk' },
+  { code: 'is', name: 'Íslenska' },
+  { code: 'zh', name: '中文' },
+  { code: 'ja', name: '日本語' },
+  { code: 'ko', name: '한국어' },
+  { code: 'vi', name: 'Tiếng Việt' },
+  { code: 'th', name: 'ไทย' },
+  { code: 'id', name: 'Bahasa Indonesia' },
+  { code: 'ms', name: 'Bahasa Melayu' },
+  { code: 'hi', name: 'हिन्दी' },
+  { code: 'bn', name: 'বাংলা' },
+  { code: 'ar', name: 'العربية' },
+  { code: 'he', name: 'עברית' },
+  { code: 'fa', name: 'فارسی' },
+  { code: 'ta', name: 'தமிழ்' },
+  { code: 'te', name: 'తెలుగు' },
+  { code: 'ur', name: 'اردو' }
+];
 const NICK_KEY = 'mc_nickname';
 const HISTORY_KEY = 'mc_history';
 const HISTORY_MAX = 6;
@@ -455,6 +501,55 @@ function applyBlur(on) {
     writeStorage(BLUR_KEY, on ? 'on' : 'off');
 }
 
+function browserLanguage() {
+    try {
+        const raw = (navigator.language || navigator.userLanguage || 'ru').toLowerCase();
+        const code = raw.split('-')[0];
+        return LANGUAGES.some((l) => l.code === code) ? code : 'en';
+    } catch (e) {
+        return 'ru';
+    }
+}
+
+function currentLanguage() {
+    const saved = readStorage(LANG_KEY);
+    if (saved && LANGUAGES.some((l) => l.code === saved)) return saved;
+    return browserLanguage();
+}
+
+function setLanguageCookie(code) {
+    try {
+        if (code && code !== 'ru') {
+            document.cookie = 'googtrans=/ru/' + code + '; path=/';
+            document.cookie = 'googtrans=/ru/' + code + '; path=/; domain=' + location.hostname;
+        } else {
+            document.cookie = 'googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+            document.cookie = 'googtrans=; path=/; domain=' + location.hostname + '; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        }
+    } catch (e) {}
+}
+
+function populateLanguageSelect() {
+    if (!ui.settingsLang) return;
+    ui.settingsLang.innerHTML = '';
+    LANGUAGES.forEach((lang) => {
+        const opt = document.createElement('option');
+        opt.value = lang.code;
+        opt.textContent = lang.name;
+        ui.settingsLang.appendChild(opt);
+    });
+}
+
+function setLanguage(code) {
+    if (!LANGUAGES.some((l) => l.code === code)) return;
+    writeStorage(LANG_KEY, code);
+    setLanguageCookie(code);
+    try { document.documentElement.lang = code; } catch (e) {}
+    if (ui.settingsLang) ui.settingsLang.value = code;
+    // Перезагружаем страницу, чтобы перевод применился ко всему интерфейсу.
+    try { location.reload(); } catch (e) {}
+}
+
 function blurIsOnByDefault() {
     const cores = navigator.hardwareConcurrency || 8;
     const memory = navigator.deviceMemory || 8;
@@ -486,6 +581,13 @@ function initTheme() {
     if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) ui.settingsOverlay.hidden = false; });
     if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) ui.settingsOverlay.hidden = true; });
     if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) ui.settingsOverlay.hidden = true; });
+    if (ui.settingsLang) {
+        populateLanguageSelect();
+        ui.settingsLang.value = currentLanguage();
+        ui.settingsLang.addEventListener('change', () => {
+            setLanguage(ui.settingsLang.value);
+        });
+    }
 }
 
 function detectTelegram() {
@@ -7078,6 +7180,7 @@ function cacheElements() {
     ui.settingsClose = $('settingsClose');
     ui.settingsThemeBtn = $('settingsThemeBtn');
     ui.settingsBlurBtn = $('settingsBlurBtn');
+    ui.settingsLang = $('settingsLang');
     ui.loginForm = $('loginForm');
     ui.profileCard = $('profileCard');
     ui.nickInput = $('mcNickInput');

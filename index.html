@@ -1096,6 +1096,7 @@
             <h2 id="settingsTitle">Настройки</h2>
             <div class="settings-row"><span>Тема</span><button class="small-btn" id="settingsThemeBtn" type="button">Сменить</button></div>
             <div class="settings-row"><span>Размытие</span><button class="small-btn" id="settingsBlurBtn" type="button" aria-pressed="false">Вкл/выкл</button></div>
+            <div class="settings-row"><span>Язык</span><select id="settingsLang" class="settings-select" aria-label="Язык"></select></div>
             <button class="small-btn" id="settingsClose" type="button">Закрыть</button>
         </div>
     </div>
@@ -1115,5 +1116,30 @@
         });
       })();
     </script>
+    <script>
+      (function () {
+        try {
+          var lang = localStorage.getItem('mc_lang');
+          if (!lang) {
+            var raw = (navigator.language || navigator.userLanguage || 'ru').toLowerCase().split('-')[0];
+            lang = raw;
+          }
+          if (lang && lang !== 'ru') {
+            document.cookie = 'googtrans=/ru/' + lang + '; path=/';
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <div id="google_translate_element" hidden></div>
+    <script>
+      function googleTranslateElementInit() {
+        try {
+          if (window.google && google.translate) {
+            new google.translate.TranslateElement({ pageLanguage: 'ru', autoDisplay: false }, 'google_translate_element');
+          }
+        } catch (e) {}
+      }
+    </script>
+    <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async defer></script>
 </body>
 </html>
