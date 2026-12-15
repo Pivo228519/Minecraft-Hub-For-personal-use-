@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v9.29: Инструменты расширены: печь/топливо/опыт плавки, зельеварение, урон от падения, еда и бег, маяк, проводник, прочность и Unbreaking, портал в Незер, элитры и фейерверк, день и ночь, зачарование (уровень и лазурит), чанк и регион (включая слайм-чанки Java/Bedrock), мобы и опыт.',
     'Карта по сиду исправлена: убраны выдуманные деревни, данжи и адские крепости. Теперь на ней только точное из Java Edition — слайм-чанки и кольца крепостей (128 точек; реальная крепость стоит не дальше 112 блоков от точки кольца). Под картой честно написано, что точное, а что примерное.',
     'Новое: в «Мастерской» кнопка «Скин по описанию» — пишешь словами, нейросеть рисует картинку, а приложение собирает из неё готовый скин 64×64.',
     'Новое: раздел «Инструменты» — карта по сиду (слайм-чанки и кольца крепостей) и калькуляторы опыта, координат Незера, расстояния и площади.',
@@ -3282,7 +3283,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.26');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.29');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -5506,6 +5507,19 @@ function openTools() {
     updateCoordCalc();
     updateDistCalc();
     updateAreaCalc();
+    updateFurnaceCalc();
+    updateBrewCalc();
+    updateFallCalc();
+    updateFoodCalc();
+    updateBeaconCalc();
+    updateConduitCalc();
+    updateDurCalc();
+    updatePortalCalc();
+    updateElytraCalc();
+    updateDayCalc();
+    updateEnchCalc();
+    updateChunkCalc();
+    updateMobCalc();
 }
 function closeTools() {
     if (!toolsUi.overlay || toolsUi.overlay.hidden) return;
@@ -5726,6 +5740,188 @@ function updateAreaCalc() {
         ' блоков. Это ' + stacks.toLocaleString('ru-RU') + ' полных стаков по 64.';
 }
 
+const FURNACE_BURN_TICKS = { coal: 1600, coalblock: 16000, lava: 20000, stick: 100, plank: 300, log: 300 };
+function updateFurnaceCalc() {
+    if (!toolsUi.furnaceOut) return;
+    const items = Math.max(1, toolInt(toolsUi.furnaceItems, 64));
+    const furnaces = Math.max(1, toolInt(toolsUi.furnaceFurnaces, 1));
+    const type = toolsUi.furnaceType ? toolsUi.furnaceType.value : 'furnace';
+    const ticksPerItem = type === 'furnace' ? 200 : 100;
+    const perItemSec = ticksPerItem / 20;
+    const fuelKey = toolsUi.furnaceFuel ? toolsUi.furnaceFuel.value : 'coal';
+    const burnTicks = FURNACE_BURN_TICKS[fuelKey] || 1600;
+    const itemsPerFuel = Math.max(1, Math.floor(burnTicks / ticksPerItem));
+    const fuelTotal = Math.ceil(items / itemsPerFuel);
+    const timeSec = Math.ceil(items / furnaces) * perItemSec;
+    const xpPer = toolNum(toolsUi.furnaceXp, 0.35);
+    const xpTotal = items * xpPer;
+    const fmtTime = (s) => s < 60 ? Math.round(s) + ' с' : Math.floor(s / 60) + ' мин ' + Math.round(s % 60) + ' с';
+    toolsUi.furnaceOut.textContent = 'Время: ' + fmtTime(timeSec) + ' (' + furnaces + ' печ' + (furnaces === 1 ? 'ь' : 'и') + '). Топлива нужно: ' + fuelTotal + ' шт. (1 шт. топлива — ' + itemsPerFuel + ' предметов). Опыт при выемке: ' + xpTotal.toFixed(2) + ' (целая часть выдаётся сразу, дробная — шансом).';
+}
+function updateBrewCalc() {
+    if (!toolsUi.brewOut) return;
+    const bottles = Math.max(1, toolInt(toolsUi.brewBottles, 3));
+    const stages = Math.max(1, toolInt(toolsUi.brewStages, 1));
+    const ops = stages * Math.ceil(bottles / 3);
+    const timeSec = ops * 20;
+    const blaze = Math.ceil(ops / 20);
+    toolsUi.brewOut.textContent = 'Операций варки: ' + ops + ' (по 3 бутылки за операцию). Время: ' + timeSec + ' с (' + (timeSec / 60).toFixed(1) + ' мин). Порошка ифрита: ' + blaze + ' шт. (хватает на ' + (blaze * 20) + ' операций).';
+}
+function updateFallCalc() {
+    if (!toolsUi.fallOut) return;
+    const h = toolNum(toolsUi.fallHeight, 0);
+    const feather = Math.max(0, Math.min(4, toolInt(toolsUi.fallFeather, 0)));
+    const prot = Math.max(0, Math.min(20, toolInt(toolsUi.fallProt, 0)));
+    const surface = toolsUi.fallSurface ? toolsUi.fallSurface.value : 'normal';
+    if (surface === 'water') { toolsUi.fallOut.textContent = 'В воде урона от падения нет.'; return; }
+    let base = Math.max(0, Math.floor(h - 3));
+    const epf = feather * 3 + prot;
+    const reduction = Math.min(20, epf) / 25;
+    let dmg = Math.floor(base * (1 - reduction));
+    if (surface === 'hay' || surface === 'honey') dmg = Math.floor(dmg * 0.2);
+    const hearts = (dmg / 2).toFixed(1);
+    toolsUi.fallOut.textContent = 'Урон: ' + dmg + ' очков (' + hearts + ' сердец). ' + (dmg >= 20 ? 'Смертельно при полном здоровье. ' : '') + 'База ' + base + ' (высота − 3). EPF ' + epf + ' снижает на ' + Math.round(reduction * 100) + '%. Броня урон от падения не снижает.';
+}
+function updateFoodCalc() {
+    if (!toolsUi.foodOut) return;
+    const hr = toolNum(toolsUi.foodHunger, 8);
+    const sat = toolNum(toolsUi.foodSat, 12.8);
+    const curH = toolNum(toolsUi.foodCurHunger, 20);
+    const curSat = toolNum(toolsUi.foodCurSat, 5);
+    const foodBudget = 4 * (hr + sat);
+    const curBudget = 4 * (curH + curSat);
+    toolsUi.foodOut.textContent = 'Эта еда даёт ' + foodBudget.toFixed(1) + ' усталости → ' + Math.round(foodBudget / 0.1) + ' м бега. Текущий запас (' + curH + ' голода, ' + curSat + ' насыщения) → ' + Math.round(curBudget / 0.1) + ' м бега. Насыщение не может быть больше голода.';
+}
+const BEACON_BLOCKS = [81, 130, 155, 164];
+const BEACON_RADIUS = [20, 30, 40, 50];
+const BEACON_DUR_JAVA = [11, 13, 15, 17];
+const BEACON_DUR_BEDROCK = [10, 12, 14, 16];
+function updateBeaconCalc() {
+    if (!toolsUi.beaconOut) return;
+    const lvl = Math.max(1, Math.min(4, toolInt(toolsUi.beaconLevel, 4)));
+    const edition = toolsUi.beaconEdition ? toolsUi.beaconEdition.value : 'java';
+    const dur = (edition === 'bedrock' ? BEACON_DUR_BEDROCK : BEACON_DUR_JAVA)[lvl - 1];
+    toolsUi.beaconOut.textContent = 'Уровень ' + lvl + ': нужно ' + BEACON_BLOCKS[lvl - 1] + ' блоков. Радиус ' + BEACON_RADIUS[lvl - 1] + ' блоков. Длительность эффекта ' + dur + ' с. Вторичные эффекты и II уровень — только на 4-м уровне. Эффект действует в кубоиде: по горизонтали и вниз на ' + BEACON_RADIUS[lvl - 1] + ', вверх — до потолка измерения.';
+}
+function updateConduitCalc() {
+    if (!toolsUi.conduitOut) return;
+    const n = Math.max(0, Math.min(42, toolInt(toolsUi.conduitBlocks, 42)));
+    if (n < 16) { toolsUi.conduitOut.textContent = 'Нужно минимум 16 блоков призмарина. Полная рамка — 42 блока.'; return; }
+    const radius = 16 * Math.floor(n / 7);
+    const attack = n >= 42 ? 'Бьёт враждебных в радиусе 8 блоков.' : 'Для атаки нужна полная рамка (42 блока).';
+    toolsUi.conduitOut.textContent = 'Радиус эффекта: ' + radius + ' блоков. ' + attack + ' Нужна вода 3×3×3 вокруг проводника.';
+}
+function updateDurCalc() {
+    if (!toolsUi.durOut) return;
+    const base = Math.max(1, toolInt(toolsUi.durBase, 1561));
+    const u = Math.max(0, Math.min(3, toolInt(toolsUi.durUnbreaking, 0)));
+    const type = toolsUi.durType ? toolsUi.durType.value : 'tool';
+    if (type === 'tool') {
+        const life = base * (u + 1);
+        toolsUi.durOut.textContent = 'Средний срок службы: ' + Math.round(life).toLocaleString('ru-RU') + ' использований (базовая ' + base + ', множитель ×' + (u + 1) + ').';
+    } else {
+        const chance = 0.6 + 0.4 / (u + 1);
+        const life = base / chance;
+        toolsUi.durOut.textContent = 'Средний срок службы: ' + Math.round(life).toLocaleString('ru-RU') + ' очков урона (шанс износа ' + Math.round(chance * 100) + '% за событие). Броня теряет 1 прочность за каждые 4 единицы урона.';
+    }
+}
+function updatePortalCalc() {
+    if (!toolsUi.portalOut) return;
+    const x = toolNum(toolsUi.portalX, 0);
+    const z = toolNum(toolsUi.portalZ, 0);
+    const dir = toolsUi.portalDir ? toolsUi.portalDir.value : 'ow';
+    if (dir === 'ow') {
+        toolsUi.portalOut.textContent = 'В Незере: X ' + Math.floor(x / 8) + ', Z ' + Math.floor(z / 8) + '. Игра ищет портал в Незере в радиусе 16 блоков (в обычном мире — 128). Если не найдёт — создаст новый.';
+    } else {
+        toolsUi.portalOut.textContent = 'В обычном мире: X ' + (x * 8) + ', Z ' + (z * 8) + '. Игра ищет портал в обычном мире в радиусе 128 блоков.';
+    }
+}
+function updateElytraCalc() {
+    if (!toolsUi.elytraOut) return;
+    const u = Math.max(0, Math.min(3, toolInt(toolsUi.elytraUnbreaking, 0)));
+    const dur = 432;
+    const glideSec = dur * (u + 1);
+    const fw = toolsUi.elytraFirework ? parseInt(toolsUi.elytraFirework.value, 10) : 0;
+    const boostSec = [0, 1.5, 2, 2.5][fw] || 0;
+    const alt = toolNum(toolsUi.elytraAlt, 100);
+    const glideDist = Math.round(alt * 10.06);
+    const boostDist = Math.round(33.5 * boostSec);
+    toolsUi.elytraOut.textContent = 'Время планирования: ' + formatWalk(glideSec) + '. Оценка дистанции: ' + (glideDist + boostDist).toLocaleString('ru-RU') + ' блоков (скольжение ~' + glideDist + ', ускорение ~' + boostDist + '). В Bedrock прочность 433, полёт прекращается при касании воды.';
+}
+function updateDayCalc() {
+    if (!toolsUi.dayOut) return;
+    const ticks = Math.max(0, Math.min(23999, toolInt(toolsUi.dayTicks, 1000)));
+    const gameSec = (6 * 3600 + ticks * 3.6) % 86400;
+    const hh = Math.floor(gameSec / 3600);
+    const mm = Math.floor((gameSec % 3600) / 60);
+    toolsUi.dayOut.textContent = 'Игровое время: ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + '. Реальное время прошло: ' + (ticks / 20).toFixed(1) + ' с. /time set day = 1000, night = 13000, midnight = 18000.';
+}
+function updateEnchCalc() {
+    if (!toolsUi.enchOut) return;
+    const b = Math.max(0, Math.min(15, toolInt(toolsUi.enchShelves, 15)));
+    const minBase = 1 + 0 + Math.floor(b / 2) + 0;
+    const maxBase = 1 + 7 + Math.floor(b / 2) + b;
+    const slots = (base) => ({ top: Math.max(1, Math.floor(base / 3)), mid: Math.floor(2 * base / 3) + 1, bot: Math.max(base, 2 * b) });
+    const sMin = slots(minBase), sMax = slots(maxBase);
+    toolsUi.enchOut.textContent = 'Полок ' + b + ': базовый уровень от ' + minBase + ' до ' + maxBase + '. Слоты (требуемый уровень): верхний ' + sMin.top + '–' + sMax.top + ', средний ' + sMin.mid + '–' + sMax.mid + ', нижний ' + sMin.bot + '–' + sMax.bot + '. Стоимость: 1/2/3 уровня и 1/2/3 лазурита.';
+}
+function bedrockSlimeChunk(cx, cz) {
+    let seed = ((cx * 0x1f1f1f1f) ^ cz) >>> 0;
+    const N = 624, M = 397;
+    const mag01 = [0, 0x9908b0df >>> 0];
+    const mt = new Array(N);
+    mt[0] = seed >>> 0;
+    for (let i = 1; i < N; i++) mt[i] = (1812433253 * (mt[i - 1] ^ (mt[i - 1] >>> 30)) + i) >>> 0;
+    let mti = N + 1;
+    const twist = () => {
+        for (let i = 0; i < N; i++) {
+            const y = (mt[i] & 0x80000000) | (mt[(i + 1) % N] & 0x7fffffff);
+            mt[i] = (mt[(i + M) % N] ^ (y >>> 1)) ^ mag01[y & 1];
+        }
+        mti = 0;
+    };
+    if (mti >= N) twist();
+    let y = mt[mti++];
+    y ^= y >>> 11;
+    y ^= (y << 7) & 0x9d2c5680;
+    y ^= (y << 15) & 0xefc60000;
+    y ^= y >>> 18;
+    return (y >>> 0) % 10 === 0;
+}
+function updateChunkCalc() {
+    if (!toolsUi.chunkOut) return;
+    const x = toolNum(toolsUi.chunkX, 0);
+    const z = toolNum(toolsUi.chunkZ, 0);
+    const cx = Math.floor(x / 16);
+    const cz = Math.floor(z / 16);
+    const rx = Math.floor(cx / 32);
+    const rz = Math.floor(cz / 32);
+    const lx = ((cx % 16) + 16) % 16;
+    const lz = ((cz % 16) + 16) % 16;
+    const edition = toolsUi.chunkEdition ? toolsUi.chunkEdition.value : 'java';
+    let slime = '';
+    if (edition === 'java') {
+        const seedText = toolsUi.chunkSeed && toolsUi.chunkSeed.value.trim() ? toolsUi.chunkSeed.value.trim() : '';
+        if (seedText) {
+            const parsed = parseMcSeed(seedText);
+            slime = mcIsSlimeChunk(parsed.seed, cx, cz) ? 'Слайм-чанк: да.' : 'Слайм-чанк: нет.';
+        } else slime = 'Введи сид, чтобы проверить слайм-чанк.';
+    } else {
+        slime = bedrockSlimeChunk(cx, cz) ? 'Слайм-чанк (Bedrock): да.' : 'Слайм-чанк (Bedrock): нет.';
+    }
+    toolsUi.chunkOut.textContent = 'Чанк: ' + cx + ', ' + cz + '. Локально: ' + lx + ', ' + lz + '. Регион: r.' + rx + '.' + rz + '.mca. ' + slime;
+}
+function updateMobCalc() {
+    if (!toolsUi.mobOut) return;
+    const xpPer = Math.max(0, toolInt(toolsUi.mobXp, 5));
+    const from = Math.max(0, toolInt(toolsUi.mobFrom, 0));
+    const to = Math.max(from + 1, toolInt(toolsUi.mobTo, 30));
+    const need = totalXp(to) - totalXp(from);
+    if (xpPer <= 0) { toolsUi.mobOut.textContent = 'Опыт за моба должен быть больше 0.'; return; }
+    const mobs = Math.ceil(need / xpPer);
+    toolsUi.mobOut.textContent = 'Нужно ' + need.toLocaleString('ru-RU') + ' опыта → ' + mobs.toLocaleString('ru-RU') + ' мобов (по ' + xpPer + ' опыта).';
+}
+
 
 function openWhatsNew() {
     if (!ui.whatsNewOverlay) return;
@@ -5825,6 +6021,19 @@ function cacheElements() {
     toolsUi.coordX = $('toolCoordX'); toolsUi.coordZ = $('toolCoordZ'); toolsUi.coordOut = $('toolCoordOut');
     toolsUi.distX1 = $('toolDistX1'); toolsUi.distZ1 = $('toolDistZ1'); toolsUi.distX2 = $('toolDistX2'); toolsUi.distZ2 = $('toolDistZ2'); toolsUi.distOut = $('toolDistOut');
     toolsUi.areaW = $('toolAreaW'); toolsUi.areaL = $('toolAreaL'); toolsUi.areaH = $('toolAreaH'); toolsUi.areaOut = $('toolAreaOut');
+    toolsUi.furnaceItems = $('toolFurnaceItems'); toolsUi.furnaceFurnaces = $('toolFurnaceFurnaces'); toolsUi.furnaceType = $('toolFurnaceType'); toolsUi.furnaceFuel = $('toolFurnaceFuel'); toolsUi.furnaceXp = $('toolFurnaceXp'); toolsUi.furnaceOut = $('toolFurnaceOut');
+    toolsUi.brewBottles = $('toolBrewBottles'); toolsUi.brewStages = $('toolBrewStages'); toolsUi.brewOut = $('toolBrewOut');
+    toolsUi.fallHeight = $('toolFallHeight'); toolsUi.fallFeather = $('toolFallFeather'); toolsUi.fallProt = $('toolFallProt'); toolsUi.fallSurface = $('toolFallSurface'); toolsUi.fallOut = $('toolFallOut');
+    toolsUi.foodHunger = $('toolFoodHunger'); toolsUi.foodSat = $('toolFoodSat'); toolsUi.foodCurHunger = $('toolFoodCurHunger'); toolsUi.foodCurSat = $('toolFoodCurSat'); toolsUi.foodOut = $('toolFoodOut');
+    toolsUi.beaconLevel = $('toolBeaconLevel'); toolsUi.beaconEdition = $('toolBeaconEdition'); toolsUi.beaconOut = $('toolBeaconOut');
+    toolsUi.conduitBlocks = $('toolConduitBlocks'); toolsUi.conduitOut = $('toolConduitOut');
+    toolsUi.durBase = $('toolDurBase'); toolsUi.durUnbreaking = $('toolDurUnbreaking'); toolsUi.durType = $('toolDurType'); toolsUi.durOut = $('toolDurOut');
+    toolsUi.portalX = $('toolPortalX'); toolsUi.portalZ = $('toolPortalZ'); toolsUi.portalDir = $('toolPortalDir'); toolsUi.portalOut = $('toolPortalOut');
+    toolsUi.elytraUnbreaking = $('toolElytraUnbreaking'); toolsUi.elytraFirework = $('toolElytraFirework'); toolsUi.elytraAlt = $('toolElytraAlt'); toolsUi.elytraOut = $('toolElytraOut');
+    toolsUi.dayTicks = $('toolDayTicks'); toolsUi.dayOut = $('toolDayOut');
+    toolsUi.enchShelves = $('toolEnchShelves'); toolsUi.enchOut = $('toolEnchOut');
+    toolsUi.chunkX = $('toolChunkX'); toolsUi.chunkZ = $('toolChunkZ'); toolsUi.chunkSeed = $('toolChunkSeed'); toolsUi.chunkEdition = $('toolChunkEdition'); toolsUi.chunkOut = $('toolChunkOut');
+    toolsUi.mobXp = $('toolMobXp'); toolsUi.mobFrom = $('toolMobFrom'); toolsUi.mobTo = $('toolMobTo'); toolsUi.mobOut = $('toolMobOut');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
     ui.workshopSub = $('workshopSub');
@@ -5994,6 +6203,27 @@ function bindEvents() {
     [toolsUi.coordX, toolsUi.coordZ].forEach((el) => { if (el) el.addEventListener('input', updateCoordCalc); });
     [toolsUi.distX1, toolsUi.distZ1, toolsUi.distX2, toolsUi.distZ2].forEach((el) => { if (el) el.addEventListener('input', updateDistCalc); });
     [toolsUi.areaW, toolsUi.areaL, toolsUi.areaH].forEach((el) => { if (el) el.addEventListener('input', updateAreaCalc); });
+    [toolsUi.furnaceItems, toolsUi.furnaceFurnaces, toolsUi.furnaceXp].forEach((el) => { if (el) el.addEventListener('input', updateFurnaceCalc); });
+    if (toolsUi.furnaceType) toolsUi.furnaceType.addEventListener('change', updateFurnaceCalc);
+    if (toolsUi.furnaceFuel) toolsUi.furnaceFuel.addEventListener('change', updateFurnaceCalc);
+    [toolsUi.brewBottles, toolsUi.brewStages].forEach((el) => { if (el) el.addEventListener('input', updateBrewCalc); });
+    [toolsUi.fallHeight, toolsUi.fallFeather, toolsUi.fallProt].forEach((el) => { if (el) el.addEventListener('input', updateFallCalc); });
+    if (toolsUi.fallSurface) toolsUi.fallSurface.addEventListener('change', updateFallCalc);
+    [toolsUi.foodHunger, toolsUi.foodSat, toolsUi.foodCurHunger, toolsUi.foodCurSat].forEach((el) => { if (el) el.addEventListener('input', updateFoodCalc); });
+    [toolsUi.beaconLevel].forEach((el) => { if (el) el.addEventListener('input', updateBeaconCalc); });
+    if (toolsUi.beaconEdition) toolsUi.beaconEdition.addEventListener('change', updateBeaconCalc);
+    if (toolsUi.conduitBlocks) toolsUi.conduitBlocks.addEventListener('input', updateConduitCalc);
+    [toolsUi.durBase, toolsUi.durUnbreaking].forEach((el) => { if (el) el.addEventListener('input', updateDurCalc); });
+    if (toolsUi.durType) toolsUi.durType.addEventListener('change', updateDurCalc);
+    [toolsUi.portalX, toolsUi.portalZ].forEach((el) => { if (el) el.addEventListener('input', updatePortalCalc); });
+    if (toolsUi.portalDir) toolsUi.portalDir.addEventListener('change', updatePortalCalc);
+    [toolsUi.elytraUnbreaking, toolsUi.elytraAlt].forEach((el) => { if (el) el.addEventListener('input', updateElytraCalc); });
+    if (toolsUi.elytraFirework) toolsUi.elytraFirework.addEventListener('change', updateElytraCalc);
+    if (toolsUi.dayTicks) toolsUi.dayTicks.addEventListener('input', updateDayCalc);
+    if (toolsUi.enchShelves) toolsUi.enchShelves.addEventListener('input', updateEnchCalc);
+    [toolsUi.chunkX, toolsUi.chunkZ, toolsUi.chunkSeed].forEach((el) => { if (el) el.addEventListener('input', updateChunkCalc); });
+    if (toolsUi.chunkEdition) toolsUi.chunkEdition.addEventListener('change', updateChunkCalc);
+    [toolsUi.mobXp, toolsUi.mobFrom, toolsUi.mobTo].forEach((el) => { if (el) el.addEventListener('input', updateMobCalc); });
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);

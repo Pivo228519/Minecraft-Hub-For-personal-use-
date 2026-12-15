@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.28">
-    <link rel="stylesheet" href="style.css?v=9.28" id="appCss">
+    <meta name="app-version" content="9.29">
+    <link rel="stylesheet" href="style.css?v=9.29" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.28';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.29';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -47,7 +47,7 @@
 </head>
 <body>
     <div id="bootSplash" role="status" aria-label="Приложение загружается">
-        <img class="boot-gif" src="loader.gif?v=9.28" alt="" width="256" height="256">
+        <img class="boot-gif" src="loader.gif?v=9.29" alt="" width="256" height="256">
         <p class="boot-text" id="bootText">Загружаем приложение…</p>
         <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
     </div>
@@ -651,14 +651,201 @@
                 </div>
                 <div class="tool-out" id="toolAreaOut"></div>
             </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Печь, топливо и опыт плавки</h3>
+                <p class="passport-note">Время плавки, сколько топлива нужно и сколько опыта даст переплавка. Обычная печь — 10 с на предмет, коптильня и плавильная — 5 с.</p>
+                <div class="tool-row">
+                    <label for="toolFurnaceItems">Предметов</label><input type="number" id="toolFurnaceItems" value="64" min="1" inputmode="numeric">
+                    <label for="toolFurnaceFurnaces">Печей</label><input type="number" id="toolFurnaceFurnaces" value="1" min="1" inputmode="numeric">
+                </div>
+                <div class="tool-row">
+                    <label for="toolFurnaceType">Печь</label>
+                    <select id="toolFurnaceType">
+                        <option value="furnace">Обычная (10 с)</option>
+                        <option value="smoker">Коптильня (5 с)</option>
+                        <option value="blast">Плавильная (5 с)</option>
+                    </select>
+                    <label for="toolFurnaceFuel">Топливо</label>
+                    <select id="toolFurnaceFuel">
+                        <option value="coal">Уголь (8 предметов)</option>
+                        <option value="coalblock">Блок угля (80)</option>
+                        <option value="lava">Ведро лавы (100)</option>
+                        <option value="stick">Палка (0,5)</option>
+                        <option value="plank">Доска (1,5)</option>
+                        <option value="log">Бревно (1,5)</option>
+                    </select>
+                </div>
+                <div class="tool-row">
+                    <label for="toolFurnaceXp">Опыт за предмет</label><input type="number" id="toolFurnaceXp" value="0.35" step="0.05" min="0" inputmode="decimal">
+                </div>
+                <div class="tool-out" id="toolFurnaceOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Зельеварение</h3>
+                <p class="passport-note">Время варки и расход порошка ифрита. Один цикл варки — 20 с, одна палочка ифрита — на 20 циклов.</p>
+                <div class="tool-row">
+                    <label for="toolBrewBottles">Бутылок</label><input type="number" id="toolBrewBottles" value="3" min="1" inputmode="numeric">
+                    <label for="toolBrewStages">Этапов варки</label><input type="number" id="toolBrewStages" value="1" min="1" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolBrewOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Урон от падения</h3>
+                <p class="passport-note">Урон: 1 очко за каждый блок выше 3 (2 очка = 1 сердце). Броня урон от падения не снижает, снижают зачарования и блоки.</p>
+                <div class="tool-row">
+                    <label for="toolFallHeight">Высота (блоков)</label><input type="number" id="toolFallHeight" value="23" min="0" inputmode="numeric">
+                    <label for="toolFallFeather">Feather Falling (0-4)</label><input type="number" id="toolFallFeather" value="0" min="0" max="4" inputmode="numeric">
+                    <label for="toolFallProt">Protection (сумма EPF)</label><input type="number" id="toolFallProt" value="0" min="0" max="20" inputmode="numeric">
+                </div>
+                <div class="tool-row">
+                    <label for="toolFallSurface">Поверхность</label>
+                    <select id="toolFallSurface">
+                        <option value="normal">Обычная</option>
+                        <option value="hay">Сено (×0,2)</option>
+                        <option value="honey">Мёд (×0,2)</option>
+                        <option value="water">Вода (нет урона)</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolFallOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Еда и дистанция бега</h3>
+                <p class="passport-note">Сколько блоков можно пробежать на одном куске еды и запас голода.</p>
+                <div class="tool-row">
+                    <label for="toolFoodHunger">Восстановление голода</label><input type="number" id="toolFoodHunger" value="8" min="0" inputmode="numeric">
+                    <label for="toolFoodSat">Восстановление насыщения</label><input type="number" id="toolFoodSat" value="12.8" step="0.1" min="0" inputmode="decimal">
+                    <label for="toolFoodCurHunger">Текущий голод</label><input type="number" id="toolFoodCurHunger" value="20" min="0" max="20" inputmode="numeric">
+                    <label for="toolFoodCurSat">Текущее насыщение</label><input type="number" id="toolFoodCurSat" value="5" min="0" max="20" step="0.1" inputmode="decimal">
+                </div>
+                <div class="tool-out" id="toolFoodOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Маяк</h3>
+                <p class="passport-note">Блоки для пирамиды, радиус и длительность эффекта.</p>
+                <div class="tool-row">
+                    <label for="toolBeaconLevel">Уровень пирамиды (1-4)</label><input type="number" id="toolBeaconLevel" value="4" min="1" max="4" inputmode="numeric">
+                    <label for="toolBeaconEdition">Версия</label>
+                    <select id="toolBeaconEdition">
+                        <option value="java">Java</option>
+                        <option value="bedrock">Bedrock</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolBeaconOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Проводник</h3>
+                <p class="passport-note">Радиус эффекта от числа блоков призмарина в рамке (нужно 16-42 и вода 3×3×3).</p>
+                <div class="tool-row">
+                    <label for="toolConduitBlocks">Блоков призмарина</label><input type="number" id="toolConduitBlocks" value="42" min="0" max="42" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolConduitOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Прочность и Unbreaking</h3>
+                <p class="passport-note">Средний срок службы инструмента или брони.</p>
+                <div class="tool-row">
+                    <label for="toolDurBase">Базовая прочность</label><input type="number" id="toolDurBase" value="1561" min="1" inputmode="numeric">
+                    <label for="toolDurUnbreaking">Unbreaking (0-3)</label><input type="number" id="toolDurUnbreaking" value="3" min="0" max="3" inputmode="numeric">
+                    <label for="toolDurType">Тип</label>
+                    <select id="toolDurType">
+                        <option value="tool">Инструмент/оружие</option>
+                        <option value="armor">Броня</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolDurOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Портал в Незер</h3>
+                <p class="passport-note">Перевод координат и радиус поиска портала игрой.</p>
+                <div class="tool-row">
+                    <label for="toolPortalX">X</label><input type="number" id="toolPortalX" value="0" inputmode="numeric">
+                    <label for="toolPortalZ">Z</label><input type="number" id="toolPortalZ" value="0" inputmode="numeric">
+                    <label for="toolPortalDir">Откуда</label>
+                    <select id="toolPortalDir">
+                        <option value="ow">Из обычного мира</option>
+                        <option value="nether">Из Незера</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolPortalOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Элитры и фейерверк</h3>
+                <p class="passport-note">Время полёта и примерная дистанция (оценка).</p>
+                <div class="tool-row">
+                    <label for="toolElytraUnbreaking">Unbreaking (0-3)</label><input type="number" id="toolElytraUnbreaking" value="3" min="0" max="3" inputmode="numeric">
+                    <label for="toolElytraFirework">Фейерверк</label>
+                    <select id="toolElytraFirework">
+                        <option value="0">Без фейерверка</option>
+                        <option value="1">1 (≈1,5 с)</option>
+                        <option value="2">2 (≈2 с)</option>
+                        <option value="3">3 (≈2,5 с)</option>
+                    </select>
+                    <label for="toolElytraAlt">Высота (блоков)</label><input type="number" id="toolElytraAlt" value="100" min="0" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolElytraOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">День и ночь</h3>
+                <p class="passport-note">Перевод тиков в игровое время (24000 тиков = 20 минут).</p>
+                <div class="tool-row">
+                    <label for="toolDayTicks">Тики (0-23999)</label><input type="number" id="toolDayTicks" value="1000" min="0" max="23999" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolDayOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Зачарование: уровень и лазурит</h3>
+                <p class="passport-note">Требования слотов стола зачарования и стоимость. Какие чары выпадут — случайность.</p>
+                <div class="tool-row">
+                    <label for="toolEnchShelves">Книжных полок (0-15)</label><input type="number" id="toolEnchShelves" value="15" min="0" max="15" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolEnchOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Чанк и регион</h3>
+                <p class="passport-note">К какому чанку и региону относятся координаты и слайм-чанк ли этот чанк.</p>
+                <div class="tool-row">
+                    <label for="toolChunkX">X (блоки)</label><input type="number" id="toolChunkX" value="0" inputmode="numeric">
+                    <label for="toolChunkZ">Z (блоки)</label><input type="number" id="toolChunkZ" value="0" inputmode="numeric">
+                    <label for="toolChunkSeed">Сид (для слайма)</label><input type="text" id="toolChunkSeed" placeholder="как в карте" maxlength="60" inputmode="text">
+                    <label for="toolChunkEdition">Версия</label>
+                    <select id="toolChunkEdition">
+                        <option value="java">Java</option>
+                        <option value="bedrock">Bedrock</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolChunkOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Мобы и опыт</h3>
+                <p class="passport-note">Сколько мобов нужно убить, чтобы поднять уровень.</p>
+                <div class="tool-row">
+                    <label for="toolMobXp">Опыт за моба</label><input type="number" id="toolMobXp" value="5" min="0" inputmode="numeric">
+                    <label for="toolMobFrom">С уровня</label><input type="number" id="toolMobFrom" value="0" min="0" inputmode="numeric">
+                    <label for="toolMobTo">По уровень</label><input type="number" id="toolMobTo" value="30" min="1" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolMobOut"></div>
+            </section>
         </div>
     </div>
 
-<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.28">v9.28</button>
+<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.29">v9.29</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.28');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.29');
             document.body.appendChild(app);
         })();
     </script>
