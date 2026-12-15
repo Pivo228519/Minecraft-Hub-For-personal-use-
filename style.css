@@ -1650,3 +1650,5 @@ body.no-blur .gallery-card, body.no-blur .gallery-tab, body.no-blur .small-btn {
 .tool-map-note { margin-top: 8px; }
 [data-theme="dark"] .tool-map-info { background: rgba(6, 9, 16, 0.95); }
 body.no-blur .tool-map-info { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(14, 20, 34, 0.96); }
+
+.disclaimer { margin: 14px auto 0; max-width: 560px; text-align: center; font-size: 11px; line-height: 1.4; opacity: .72; }

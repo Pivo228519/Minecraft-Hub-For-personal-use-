@@ -52,3 +52,16 @@
 1. Перед любой правкой скопировать `index.html`, `style.css`, `script.js` в `backups/<версия>-<коммит>/`.
 2. После правки: поднять версию везде (meta в index.html, `?v=` у файлов, кнопка версии, CHANGELOG в script.js), проверить `node --check script.js`, закоммитить и запушить в `main`.
 3. `backups/` в `.gitignore` и никогда не коммитится.
+
+## Пакет для передачи покупателю
+
+- Исходники: `index.html`, `style.css`, `script.js`, `gallery-dict.js`, `skinview3d.js`, `manifest.json`, `sw.js`, `privacy.html`.
+- Данные пользователя хранятся локально в браузере; есть экспорт и импорт резервной копии.
+- Приложение работает без собственного бэкенда и без платных ключей.
+- Офлайн-кэш подключён через service worker.
+- Android-сборка: проект Capacitor находится в `android-app/`; debug APK собирается командой `./gradlew assembleDebug` из папки `android-app/android` при установленном JDK 21 и Android SDK.
+- Перед продажей добавьте свой домен, иконки, политику конфиденциальности и проверьте ограничения Mojang/Microsoft.
+
+## Отказ от связи с Minecraft
+
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

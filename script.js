@@ -371,6 +371,51 @@ function notify(message) {
     toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2500);
 }
 
+function exportAppBackup() {
+    try {
+        const data = {};
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith('mc_')) data[key] = localStorage.getItem(key);
+        }
+        const payload = { version: APP_VERSION, createdAt: new Date().toISOString(), data };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'minecraft-hub-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        notify('Резервная копия сохранена');
+    } catch (e) {
+        notify('Не удалось сохранить копию');
+    }
+}
+
+function importAppBackup(event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed.data !== 'object') throw new Error('bad');
+            Object.keys(parsed.data).forEach((key) => {
+                if (key.startsWith('mc_')) localStorage.setItem(key, String(parsed.data[key]));
+            });
+            notify('Данные восстановлены. Перезагрузка…');
+            setTimeout(() => location.reload(), 1200);
+        } catch (e) {
+            notify('Файл копии повреждён');
+        } finally {
+            if (ui.restoreInput) ui.restoreInput.value = '';
+        }
+    };
+    reader.readAsText(file);
+}
+
 function toRgba(color, alpha) {
     if (!color) return '';
     let hex = String(color).trim();
@@ -7111,6 +7156,9 @@ function cacheElements() {
     ui.workshopAiBtn = $('workshopAiBtn');
     ui.workshopAiHint = $('workshopAiHint');
     ui.toolsBtn = $('toolsBtn');
+    ui.backupBtn = $('backupBtn');
+    ui.restoreBtn = $('restoreBtn');
+    ui.restoreInput = $('restoreInput');
     toolsUi.btn = $('toolsBtn'); toolsUi.overlay = $('toolsOverlay'); toolsUi.close = $('toolsClose');
     toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
     toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut');
@@ -7287,6 +7335,9 @@ function bindEvents() {
     if (ui.workshopMirror) ui.workshopMirror.addEventListener('click', toggleWorkshopMirror);
     if (ui.workshopImport) ui.workshopImport.addEventListener('click', () => ui.workshopImportInput && ui.workshopImportInput.click());
     if (ui.workshopImportInput) ui.workshopImportInput.addEventListener('change', importWorkshopSkin);
+    if (ui.backupBtn) ui.backupBtn.addEventListener('click', exportAppBackup);
+    if (ui.restoreBtn) ui.restoreBtn.addEventListener('click', () => ui.restoreInput && ui.restoreInput.click());
+    if (ui.restoreInput) ui.restoreInput.addEventListener('change', importAppBackup);
     if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
     if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
