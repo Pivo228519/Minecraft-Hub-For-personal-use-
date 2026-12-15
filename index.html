@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.32">
-    <link rel="stylesheet" href="style.css?v=9.32" id="appCss">
+    <meta name="app-version" content="9.33">
+    <link rel="stylesheet" href="style.css?v=9.33" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -47,7 +47,7 @@
 </head>
 <body>
     <div id="bootSplash" role="status" aria-label="Приложение загружается">
-        <img class="boot-gif" src="loader.gif?v=9.32" alt="" width="256" height="256">
+        <img class="boot-gif" src="loader.gif?v=9.33" alt="" width="256" height="256">
         <p class="boot-text" id="bootText">Загружаем приложение…</p>
         <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
     </div>
@@ -878,10 +878,146 @@
                 </div>
                 <div class="tool-out" id="toolMobOut"></div>
             </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Цена сделки с жителем</h3>
+                <p class="passport-note">Сколько будет стоить товар у жителя при спросе, репутации и эффекте «Герой деревни».</p>
+                <div class="tool-row">
+                    <label for="toolVillBase">Базовая цена</label><input type="number" id="toolVillBase" value="10" min="1" inputmode="numeric">
+                    <label for="toolVillMult">Множитель цены</label>
+                    <select id="toolVillMult">
+                        <option value="0.05">0,05 (обычный товар)</option>
+                        <option value="0.2">0,2 (чары, инструменты)</option>
+                    </select>
+                    <label for="toolVillDemand">Спрос (d)</label><input type="number" id="toolVillDemand" value="0" inputmode="numeric">
+                </div>
+                <div class="tool-row">
+                    <label for="toolVillRep">Репутация (r)</label><input type="number" id="toolVillRep" value="0" inputmode="numeric">
+                    <label for="toolVillHero">Герой деревни (0-5)</label><input type="number" id="toolVillHero" value="0" min="0" max="5" inputmode="numeric">
+                    <label for="toolVillEdition">Версия</label>
+                    <select id="toolVillEdition">
+                        <option value="java">Java</option>
+                        <option value="bedrock">Bedrock</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolVillOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Репутация жителя</h3>
+                <p class="passport-note">Сколько даст одна сделка, лечение зомби-жителя и штраф за удар.</p>
+                <div class="tool-row">
+                    <label for="toolRepTrades">Сделок</label><input type="number" id="toolRepTrades" value="10" min="0" inputmode="numeric">
+                    <label for="toolRepCures">Лечений зомби</label><input type="number" id="toolRepCures" value="1" min="0" inputmode="numeric">
+                    <label for="toolRepHits">Ударов по жителю</label><input type="number" id="toolRepHits" value="0" min="0" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolRepOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Спавн мобов по свету</h3>
+                <p class="passport-note">Заспавнятся ли враждебные мобы при таком свете.</p>
+                <div class="tool-row">
+                    <label for="toolSpawnDim">Измерение</label>
+                    <select id="toolSpawnDim">
+                        <option value="overworld">Обычный мир</option>
+                        <option value="nether">Незер</option>
+                        <option value="end">Край</option>
+                    </select>
+                    <label for="toolSpawnBlock">Свет блоков</label><input type="number" id="toolSpawnBlock" value="0" min="0" max="15" inputmode="numeric">
+                    <label for="toolSpawnSky">Свет неба</label><input type="number" id="toolSpawnSky" value="0" min="0" max="15" inputmode="numeric">
+                    <label for="toolSpawnEdition">Версия</label>
+                    <select id="toolSpawnEdition">
+                        <option value="java">Java</option>
+                        <option value="bedrock">Bedrock</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolSpawnOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Защита брони и Protection</h3>
+                <p class="passport-note">Сколько урона срежет броня и чары при ударе.</p>
+                <div class="tool-row">
+                    <label for="toolArmorType">Броня</label>
+                    <select id="toolArmorType">
+                        <option value="leather">Кожа (3/6/8/12 очков)</option>
+                        <option value="iron">Железо (15)</option>
+                        <option value="gold">Золото (11)</option>
+                        <option value="diamond">Алмаз (20)</option>
+                        <option value="netherite">Незерит (20, 3 прочности)</option>
+                        <option value="chain">Кольчуга (12)</option>
+                        <option value="copper">Медь (11)</option>
+                    </select>
+                    <label for="toolArmorDamage">Урон до брони</label><input type="number" id="toolArmorDamage" value="10" min="0" inputmode="numeric">
+                    <label for="toolArmorProt">Protection (сумма EPF)</label><input type="number" id="toolArmorProt" value="0" min="0" max="20" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolArmorOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Рейд: волны</h3>
+                <p class="passport-note">Сколько волн будет в рейде и сколько мобов примерно.</p>
+                <div class="tool-row">
+                    <label for="toolRaidDiff">Сложность</label>
+                    <select id="toolRaidDiff">
+                        <option value="easy">Лёгкая (3 волны)</option>
+                        <option value="normal">Нормальная (5 волн)</option>
+                        <option value="hard">Сложная (7 волн)</option>
+                    </select>
+                    <label for="toolRaidOmen">Уровень Зловещего знамени</label><input type="number" id="toolRaidOmen" value="1" min="1" max="5" inputmode="numeric">
+                    <label for="toolRaidEdition">Версия</label>
+                    <select id="toolRaidEdition">
+                        <option value="java">Java</option>
+                        <option value="bedrock">Bedrock</option>
+                    </select>
+                </div>
+                <div class="tool-out" id="toolRaidOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Опыт жителя до мастера</h3>
+                <p class="passport-note">Сколько опыта нужно жителю для следующего уровня (0/10/70/150/250).</p>
+                <div class="tool-row">
+                    <label for="toolVillXp">Текущий опыт жителя</label><input type="number" id="toolVillXp" value="0" min="0" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolVillXpOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Время добычи блока</h3>
+                <p class="passport-note">Сколько секунд ломать блок выбранным инструментом.</p>
+                <div class="tool-row">
+                    <label for="toolMineBlock">Блок</label>
+                    <select id="toolMineBlock">
+                        <option value="stone">Камень (прочность 1,5)</option>
+                        <option value="deepslate">Глубинный сланец (3)</option>
+                        <option value="obsidian">Обсидиан (50)</option>
+                        <option value="netherrack">Незерак (0,4)</option>
+                        <option value="dirt">Земля (0,5)</option>
+                        <option value="wood">Дерево (2)</option>
+                        <option value="iron_ore">Железная руда (3)</option>
+                        <option value="diamond_ore">Алмазная руда (3)</option>
+                    </select>
+                    <label for="toolMineTool">Инструмент</label>
+                    <select id="toolMineTool">
+                        <option value="hand">Рука (1)</option>
+                        <option value="wood">Деревянная кирка (2)</option>
+                        <option value="stone">Каменная кирка (4)</option>
+                        <option value="iron">Железная кирка (6)</option>
+                        <option value="diamond">Алмазная кирка (8)</option>
+                        <option value="netherite">Незеритовая кирка (9)</option>
+                        <option value="gold">Золотая кирка (12)</option>
+                    </select>
+                    <label for="toolMineEff">Efficiency (0-5)</label><input type="number" id="toolMineEff" value="0" min="0" max="5" inputmode="numeric">
+                    <label for="toolMineHaste">Haste (0-2)</label><input type="number" id="toolMineHaste" value="0" min="0" max="2" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolMineOut"></div>
+            </section>
         </div>
     </div>
 
-<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.32">v9.32</button>
+<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.33">v9.32</button>
     <script>
         (() => {
             const app = document.createElement('script');

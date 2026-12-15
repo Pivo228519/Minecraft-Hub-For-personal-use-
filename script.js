@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.32'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.33'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,7 +33,8 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
-    'v9.32: объединены новые калькуляторы «Инструментов» (печь, зелья, падение, еда, маяк, проводник, прочность, портал, элитры, день/ночь, зачарование, чанк, мобы) с настоящей картой мира по сиду (биомы и структуры Java 1.21), звуком «кря» у скина и починенной гифкой загрузки.',
+    'v9.33: добавлены новые калькуляторы — цена сделки с жителем, репутация жителя, спавн мобов по свету, защита брони и Protection, волны рейда, опыт жителя до мастера, время добычи блока.',
+    'v9.33: объединены новые калькуляторы «Инструментов» (печь, зелья, падение, еда, маяк, проводник, прочность, портал, элитры, день/ночь, зачарование, чанк, мобы) с настоящей картой мира по сиду (биомы и структуры Java 1.21), звуком «кря» у скина и починенной гифкой загрузки.',
     'Карта мира по сиду теперь настоящая: цветные биомы и все структуры Java Edition 1.21 (деревни, храмы, крепости, древние города, испытательные камеры, руины портала и другие). Карта строится в браузере: сначала быстро, потом уточняется. Её можно двигать и приближать, переключать 2D/3D, а в списке «Структуры» — отключать ненужные. Масштаб выбирается в окне в стиле приложения. Нажатие на карту показывает биом, координаты и кнопку «Копировать».',
     'Скин в главном меню отвечает на нажатие: короткое «кря», как у утки, и модель на миг чуть сжимается.',
     'Экран загрузки снова в порядке: гифка с кубиком Minecraft Hub починена (после сжатия цвета сломались) и снова крутится при входе.',
@@ -3386,7 +3387,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.32');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.33');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -6399,6 +6400,13 @@ function openTools() {
     updateEnchCalc();
     updateChunkCalc();
     updateMobCalc();
+    updateVillPriceCalc();
+    updateRepCalc();
+    updateSpawnCalc();
+    updateArmorCalc();
+    updateRaidCalc();
+    updateVillXpCalc();
+    updateMineCalc();
 }
 function closeTools() {
     if (!toolsUi.overlay || toolsUi.overlay.hidden) return;
@@ -6678,6 +6686,113 @@ function updateMobCalc() {
     if (xpPer <= 0) { toolsUi.mobOut.textContent = 'Опыт за моба должен быть больше 0.'; return; }
     const mobs = Math.ceil(need / xpPer);
     toolsUi.mobOut.textContent = 'Нужно ' + need.toLocaleString('ru-RU') + ' опыта → ' + mobs.toLocaleString('ru-RU') + ' мобов (по ' + xpPer + ' опыта).';
+}
+
+const VILL_LEVELS = [0, 10, 70, 150, 250];
+const VILL_NAMES = ['Новичок', 'Подмастерье', 'Умелец', 'Эксперт', 'Мастер'];
+function updateVillPriceCalc() {
+    if (!toolsUi.villOut) return;
+    const p = Math.max(1, toolInt(toolsUi.villBase, 10));
+    const m = toolNum(toolsUi.villMult, 0.05);
+    const d = toolInt(toolsUi.villDemand, 0);
+    const r = toolInt(toolsUi.villRep, 0);
+    const h = Math.max(0, Math.min(5, toolInt(toolsUi.villHero, 0)));
+    const edition = toolsUi.villEdition ? toolsUi.villEdition.value : 'java';
+    const base = p * (m * Math.max(0, d) + 1);
+    const repTerm = edition === 'bedrock' ? Math.floor(m * Math.max(0, r)) : Math.floor(m * r);
+    const heroTerm = h > 0 ? Math.max(1, Math.floor(p * (0.3 + 0.0625 * (h - 1)))) : 0;
+    const price = Math.max(1, Math.floor(base) - repTerm - heroTerm);
+    toolsUi.villOut.textContent = 'Цена: ' + price + ' (базовая ' + p + '). Скидка от репутации: ' + repTerm + ', от Героя деревни: ' + heroTerm + '. Множитель ' + m + ', спрос ' + d + '.';
+}
+function updateRepCalc() {
+    if (!toolsUi.repOut) return;
+    const trades = Math.max(0, toolInt(toolsUi.repTrades, 0));
+    const cures = Math.max(0, toolInt(toolsUi.repCures, 0));
+    const hits = Math.max(0, toolInt(toolsUi.repHits, 0));
+    const tradeRep = trades * 2;
+    const cureRep = cures * 125;
+    const hitPenalty = hits * 25;
+    const total = tradeRep + cureRep - hitPenalty;
+    toolsUi.repOut.textContent = 'Репутация: ' + total + ' (сделки +' + tradeRep + ', лечения +' + cureRep + ', удары -' + hitPenalty + '). Одно лечение зомби-жителя даёт 125 (100 навсегда + 25 с затуханием).';
+}
+function updateSpawnCalc() {
+    if (!toolsUi.spawnOut) return;
+    const dim = toolsUi.spawnDim ? toolsUi.spawnDim.value : 'overworld';
+    const block = Math.max(0, Math.min(15, toolInt(toolsUi.spawnBlock, 0)));
+    const sky = Math.max(0, Math.min(15, toolInt(toolsUi.spawnSky, 0)));
+    const edition = toolsUi.spawnEdition ? toolsUi.spawnEdition.value : 'java';
+    let hostile = false;
+    let passive = false;
+    let note = '';
+    if (dim === 'overworld') {
+        hostile = block === 0 && sky <= 7;
+        passive = edition === 'bedrock' ? block >= 7 : block >= 9;
+        note = 'Враждебные: блок-свет 0 и небо ≤ 7. Пассивные: блок-свет ≥ ' + (edition === 'bedrock' ? 7 : 9) + '.';
+    } else if (dim === 'nether') {
+        hostile = block <= 7;
+        passive = false;
+        note = 'В Незере враждебные спавнятся при блок-свете ≤ 7 (эндермены/скелеты/иссушители/пиглины — до 11 в Java 1.19+).';
+    } else {
+        hostile = block === 0;
+        passive = false;
+        note = 'В Краю враждебные спавнятся при блок-свете 0.';
+    }
+    toolsUi.spawnOut.textContent = 'Враждебные мобы: ' + (hostile ? 'могут заспавниться' : 'не заспавнятся') + '. Пассивные: ' + (passive ? 'могут' : 'не могут') + '. ' + note;
+}
+const ARMOR_POINTS = { leather: 7, chain: 12, iron: 15, gold: 11, copper: 11, diamond: 20, netherite: 20 };
+const ARMOR_TOUGHNESS = { leather: 0, chain: 0, iron: 0, gold: 0, copper: 0, diamond: 8, netherite: 12 };
+function updateArmorCalc() {
+    if (!toolsUi.armorOut) return;
+    const type = toolsUi.armorType ? toolsUi.armorType.value : 'diamond';
+    const dmg = Math.max(0, toolNum(toolsUi.armorDamage, 10));
+    const prot = Math.max(0, Math.min(20, toolInt(toolsUi.armorProt, 0)));
+    const armor = ARMOR_POINTS[type] || 20;
+    const tough = ARMOR_TOUGHNESS[type] || 0;
+    const effective = Math.min(20, Math.max(armor / 5, armor - (4 * dmg) / (tough + 8)));
+    const afterArmor = dmg * (1 - effective / 25);
+    const epfReduction = Math.min(20, prot) / 25;
+    const finalDmg = afterArmor * (1 - epfReduction);
+    toolsUi.armorOut.textContent = 'Броня срежет ' + effective.toFixed(1) + ' очков защиты (до 80%). Урон после брони: ' + afterArmor.toFixed(2) + ', после Protection: ' + finalDmg.toFixed(2) + ' (' + (finalDmg / 2).toFixed(1) + ' сердец). Только Java Edition (прочность брони в Bedrock считается иначе).';
+}
+function updateRaidCalc() {
+    if (!toolsUi.raidOut) return;
+    const diff = toolsUi.raidDiff ? toolsUi.raidDiff.value : 'normal';
+    const omen = Math.max(1, Math.min(5, toolInt(toolsUi.raidOmen, 1)));
+    const edition = toolsUi.raidEdition ? toolsUi.raidEdition.value : 'java';
+    const baseWaves = diff === 'easy' ? 3 : diff === 'hard' ? 7 : 5;
+    let waves = baseWaves;
+    if (edition === 'java' && omen > 1) waves += 1;
+    const extra = edition === 'java' && omen > 1 ? ' (+1 волна за Зловещее знамя II+)' : '';
+    toolsUi.raidOut.textContent = 'Волн: ' + waves + extra + '. Java: 3/5/7 по сложности, Bedrock без бонусных волн. Волны идут с интервалом ~15 с после гибели последнего налётчика.';
+}
+function updateVillXpCalc() {
+    if (!toolsUi.villXpOut) return;
+    const xp = Math.max(0, toolInt(toolsUi.villXp, 0));
+    let level = 0;
+    for (let i = 0; i < VILL_LEVELS.length; i++) {
+        if (xp >= VILL_LEVELS[i]) level = i; else break;
+    }
+    const nextLevelXp = level < 4 ? VILL_LEVELS[level + 1] : VILL_LEVELS[4];
+    const remaining = Math.max(0, nextLevelXp - xp);
+    const toMaster = Math.max(0, VILL_LEVELS[4] - xp);
+    toolsUi.villXpOut.textContent = 'Уровень: ' + VILL_NAMES[level] + ' (' + xp + '/' + (level < 4 ? VILL_LEVELS[level + 1] : 250) + '). До следующего уровня: ' + remaining + ' опыта. До Мастера: ' + toMaster + ' опыта (пороги 0/10/70/150/250).';
+}
+const MINE_HARDNESS = { stone: 1.5, deepslate: 3, obsidian: 50, netherrack: 0.4, dirt: 0.5, wood: 2, iron_ore: 3, diamond_ore: 3 };
+const MINE_TOOL_SPEED = { hand: 1, wood: 2, stone: 4, iron: 6, diamond: 8, netherite: 9, gold: 12 };
+function updateMineCalc() {
+    if (!toolsUi.mineOut) return;
+    const hardness = MINE_HARDNESS[toolsUi.mineBlock ? toolsUi.mineBlock.value : 'stone'] || 1.5;
+    const toolSpeed = MINE_TOOL_SPEED[toolsUi.mineTool ? toolsUi.mineTool.value : 'iron'] || 6;
+    const eff = Math.max(0, Math.min(5, toolInt(toolsUi.mineEff, 0)));
+    const haste = Math.max(0, Math.min(2, toolInt(toolsUi.mineHaste, 0)));
+    let speed = toolSpeed;
+    if (eff > 0) speed += eff * eff + 1;
+    if (haste > 0) speed *= 0.2 * haste + 1;
+    const canHarvest = toolSpeed > 1;
+    const damage = speed / hardness / (canHarvest ? 30 : 100);
+    const ticks = damage >= 1 ? 0 : Math.ceil(1 / damage);
+    const sec = ticks / 20;
+    toolsUi.mineOut.textContent = 'Время добычи: ' + (ticks === 0 ? 'мгновенно' : sec.toFixed(2) + ' с') + ' (скорость ' + speed.toFixed(1) + ', прочность ' + hardness + '). Только Java Edition, без воды и полёта.';
 }
 
 
@@ -6986,6 +7101,29 @@ function bindEvents() {
     [toolsUi.chunkX, toolsUi.chunkZ, toolsUi.chunkSeed].forEach((el) => { if (el) el.addEventListener('input', updateChunkCalc); });
     if (toolsUi.chunkEdition) toolsUi.chunkEdition.addEventListener('change', updateChunkCalc);
     [toolsUi.mobXp, toolsUi.mobFrom, toolsUi.mobTo].forEach((el) => { if (el) el.addEventListener('input', updateMobCalc); });
+    [toolsUi.villBase, toolsUi.villDemand, toolsUi.villRep, toolsUi.villHero].forEach((el) => { if (el) el.addEventListener('input', updateVillPriceCalc); });
+    if (toolsUi.villMult) toolsUi.villMult.addEventListener('change', updateVillPriceCalc);
+    if (toolsUi.villEdition) toolsUi.villEdition.addEventListener('change', updateVillPriceCalc);
+    [toolsUi.repTrades, toolsUi.repCures, toolsUi.repHits].forEach((el) => { if (el) el.addEventListener('input', updateRepCalc); });
+    [toolsUi.spawnBlock, toolsUi.spawnSky].forEach((el) => { if (el) el.addEventListener('input', updateSpawnCalc); });
+    if (toolsUi.spawnDim) toolsUi.spawnDim.addEventListener('change', updateSpawnCalc);
+    if (toolsUi.spawnEdition) toolsUi.spawnEdition.addEventListener('change', updateSpawnCalc);
+    [toolsUi.armorDamage, toolsUi.armorProt].forEach((el) => { if (el) el.addEventListener('input', updateArmorCalc); });
+    if (toolsUi.armorType) toolsUi.armorType.addEventListener('change', updateArmorCalc);
+    [toolsUi.raidOmen].forEach((el) => { if (el) el.addEventListener('input', updateRaidCalc); });
+    if (toolsUi.raidDiff) toolsUi.raidDiff.addEventListener('change', updateRaidCalc);
+    if (toolsUi.raidEdition) toolsUi.raidEdition.addEventListener('change', updateRaidCalc);
+    if (toolsUi.villXp) toolsUi.villXp.addEventListener('input', updateVillXpCalc);
+    [toolsUi.mineEff, toolsUi.mineHaste].forEach((el) => { if (el) el.addEventListener('input', updateMineCalc); });
+    if (toolsUi.mineBlock) toolsUi.mineBlock.addEventListener('change', updateMineCalc);
+    if (toolsUi.mineTool) toolsUi.mineTool.addEventListener('change', updateMineCalc);
+    toolsUi.villBase = $('toolVillBase'); toolsUi.villMult = $('toolVillMult'); toolsUi.villDemand = $('toolVillDemand'); toolsUi.villRep = $('toolVillRep'); toolsUi.villHero = $('toolVillHero'); toolsUi.villEdition = $('toolVillEdition'); toolsUi.villOut = $('toolVillOut');
+    toolsUi.repTrades = $('toolRepTrades'); toolsUi.repCures = $('toolRepCures'); toolsUi.repHits = $('toolRepHits'); toolsUi.repOut = $('toolRepOut');
+    toolsUi.spawnDim = $('toolSpawnDim'); toolsUi.spawnBlock = $('toolSpawnBlock'); toolsUi.spawnSky = $('toolSpawnSky'); toolsUi.spawnEdition = $('toolSpawnEdition'); toolsUi.spawnOut = $('toolSpawnOut');
+    toolsUi.armorType = $('toolArmorType'); toolsUi.armorDamage = $('toolArmorDamage'); toolsUi.armorProt = $('toolArmorProt'); toolsUi.armorOut = $('toolArmorOut');
+    toolsUi.raidDiff = $('toolRaidDiff'); toolsUi.raidOmen = $('toolRaidOmen'); toolsUi.raidEdition = $('toolRaidEdition'); toolsUi.raidOut = $('toolRaidOut');
+    toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
+    toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);
