@@ -371,6 +371,20 @@ function notify(message) {
     toastTimer = setTimeout(() => ui.toast.classList.remove('show'), 2500);
 }
 
+function openShortcuts() {
+    if (ui.shortcutsOverlay) ui.shortcutsOverlay.hidden = false;
+}
+
+function closeShortcuts() {
+    if (ui.shortcutsOverlay) ui.shortcutsOverlay.hidden = true;
+}
+
+function focusSearchField() {
+    const candidates = Array.from(document.querySelectorAll('input[type="search"], input[placeholder*="поиск" i], input[placeholder*="Search" i]'));
+    const target = candidates.find((el) => !el.disabled && el.offsetParent !== null);
+    if (target) { target.focus(); target.select && target.select(); }
+}
+
 function exportAppBackup() {
     try {
         const data = {};
@@ -7156,6 +7170,8 @@ function cacheElements() {
     ui.workshopAiBtn = $('workshopAiBtn');
     ui.workshopAiHint = $('workshopAiHint');
     ui.toolsBtn = $('toolsBtn');
+    ui.shortcutsOverlay = $('shortcutsOverlay');
+    ui.shortcutsClose = $('shortcutsClose');
     toolsUi.btn = $('toolsBtn'); toolsUi.overlay = $('toolsOverlay'); toolsUi.close = $('toolsClose');
     toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
     toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut');
@@ -7332,6 +7348,34 @@ function bindEvents() {
     if (ui.workshopMirror) ui.workshopMirror.addEventListener('click', toggleWorkshopMirror);
     if (ui.workshopImport) ui.workshopImport.addEventListener('click', () => ui.workshopImportInput && ui.workshopImportInput.click());
     if (ui.workshopImportInput) ui.workshopImportInput.addEventListener('change', importWorkshopSkin);
+    if (ui.shortcutsClose) ui.shortcutsClose.addEventListener('click', closeShortcuts);
+    if (ui.shortcutsOverlay) ui.shortcutsOverlay.addEventListener('click', (e) => { if (e.target === ui.shortcutsOverlay) closeShortcuts(); });
+    document.addEventListener('keydown', (e) => {
+        const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+            e.preventDefault();
+            focusSearchField();
+            return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'b' || e.key === 'B')) {
+            e.preventDefault();
+            exportAppBackup();
+            return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'r' || e.key === 'R')) {
+            e.preventDefault();
+            if (ui.restoreInput) ui.restoreInput.click();
+            return;
+        }
+        if (e.key === '?' && !typing) {
+            e.preventDefault();
+            openShortcuts();
+            return;
+        }
+        if (e.key === 'Escape' && ui.shortcutsOverlay && !ui.shortcutsOverlay.hidden) {
+            closeShortcuts();
+        }
+    });
     if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
     if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
