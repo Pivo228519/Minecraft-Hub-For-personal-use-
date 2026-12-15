@@ -1088,5 +1088,14 @@
         });
       }
     </script>
+    <script>
+      (function () {
+        if (!window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.App) return;
+        window.Capacitor.Plugins.App.addListener('backButton', function () {
+          if (window.history.length > 1) window.history.back();
+          else window.Capacitor.Plugins.App.exitApp();
+        });
+      })();
+    </script>
 </body>
 </html>
