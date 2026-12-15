@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v9.33: добавлены таблицы еды и зелий, конвертер опыта/уровней, калькуляторы торговли жителей, спавна мобов, брони, рейда, добычи.',
     'v9.33: добавлены новые калькуляторы — цена сделки с жителем, репутация жителя, спавн мобов по свету, защита брони и Protection, волны рейда, опыт жителя до мастера, время добычи блока.',
     'v9.33: объединены новые калькуляторы «Инструментов» (печь, зелья, падение, еда, маяк, проводник, прочность, портал, элитры, день/ночь, зачарование, чанк, мобы) с настоящей картой мира по сиду (биомы и структуры Java 1.21), звуком «кря» у скина и починенной гифкой загрузки.',
     'Карта мира по сиду теперь настоящая: цветные биомы и все структуры Java Edition 1.21 (деревни, храмы, крепости, древние города, испытательные камеры, руины портала и другие). Карта строится в браузере: сначала быстро, потом уточняется. Её можно двигать и приближать, переключать 2D/3D, а в списке «Структуры» — отключать ненужные. Масштаб выбирается в окне в стиле приложения. Нажатие на карту показывает биом, координаты и кнопку «Копировать».',
@@ -6407,6 +6408,9 @@ function openTools() {
     updateRaidCalc();
     updateVillXpCalc();
     updateMineCalc();
+    updateXpConvCalc();
+    updateFoodTable();
+    updatePotionTable();
 }
 function closeTools() {
     if (!toolsUi.overlay || toolsUi.overlay.hidden) return;
@@ -6795,6 +6799,67 @@ function updateMineCalc() {
     toolsUi.mineOut.textContent = 'Время добычи: ' + (ticks === 0 ? 'мгновенно' : sec.toFixed(2) + ' с') + ' (скорость ' + speed.toFixed(1) + ', прочность ' + hardness + '). Только Java Edition, без воды и полёта.';
 }
 
+function xpForLevelTotal(L) {
+    L = Math.max(0, Math.floor(L));
+    if (L <= 16) return L * L + 6 * L;
+    if (L <= 30) return 2.5 * L * L - 40.5 * L + 360;
+    return 4.5 * L * L - 162.5 * L + 2220;
+}
+function levelForTotalXp(total) {
+    total = Math.max(0, total);
+    let L = 0;
+    while (L < 10000 && xpForLevelTotal(L + 1) <= total) L++;
+    return L;
+}
+function updateXpConvCalc() {
+    if (!toolsUi.xpConvOut) return;
+    const level = Math.max(0, toolInt(toolsUi.xpConvLevel, 0));
+    const addXp = Math.max(0, toolInt(toolsUi.xpConvXp, 0));
+    const base = xpForLevelTotal(level);
+    const total = base + addXp;
+    const newLevel = levelForTotalXp(total);
+    const deathLoss = Math.min(100, 7 * newLevel);
+    toolsUi.xpConvOut.textContent = 'Уровень ' + level + ' = ' + base.toLocaleString('ru-RU') + ' опыта. С добавленным: ' + total.toLocaleString('ru-RU') + ' → уровень ' + newLevel + '. Потеря при смерти: ' + deathLoss + ' опыта. Цели: 30 = 1 395 XP, 39 = 2 727 XP.';
+}
+
+const FOOD_TABLE = [
+    ['Подозрительный суп (насыщение)', 13, 21.2], ['Золотая морковь', 6, 14.4], ['Жареная свинина / стейк', 8, 12.8], ['Кроличье рагу', 10, 12.0],
+    ['Жареная баранина / жареный лосось / золотое яблоко', 6, 9.6], ['Свекольный суп / жареная курица / грибной суп', 6, 7.2],
+    ['Хлеб / печёный картофель / жареная треска / жареный кролик', 5, 6.0], ['Торт (целиком)', 14, 2.8], ['Яблоко / плод хоруса', 4, 2.4],
+    ['Сырая говядина / сырая свинина / сырой кролик', 3, 1.8], ['Печенье / светящиеся ягоды / сырая треска / сырой лосось / сладкие ягоды', 2, 0.4]
+];
+function updateFoodTable() {
+    if (!toolsUi.foodTableOut) return;
+    const q = (toolsUi.foodTableSearch && toolsUi.foodTableSearch.value || '').trim().toLowerCase();
+    const sort = toolsUi.foodTableSort ? toolsUi.foodTableSort.value : 'sat';
+    let rows = FOOD_TABLE.filter((r) => !q || r[0].toLowerCase().indexOf(q) !== -1);
+    rows.sort((a, b) => sort === 'hunger' ? b[1] - a[1] : sort === 'ratio' ? (b[2]/b[1]) - (a[2]/a[1]) : b[2] - a[2]);
+    const lines = rows.map((r) => r[0] + ' — голод ' + r[1] + ', насыщение ' + r[2] + ' (отношение ' + (r[2]/r[1]).toFixed(2) + ')');
+    toolsUi.foodTableOut.textContent = lines.join('\n') || 'Ничего не найдено.';
+}
+
+const POTION_TABLE = [
+    ['Скорость / Сила / Прыгучесть', 180, 480, 90], ['Огнестойкость / Ночное зрение / Невидимость / Подводное дыхание', 180, 480, 0],
+    ['Замедление', 90, 240, 20], ['Замедление падения / Слабость', 90, 240, 0], ['Регенерация', 45, 90, 22], ['Отравление', 45, 90, 21],
+    ['Черепаший мастер', 20, 40, 20], ['Исцеление / Вред', 0, 0, 0]
+];
+function updatePotionTable() {
+    if (!toolsUi.potionTableOut) return;
+    const form = toolsUi.potionTableForm ? toolsUi.potionTableForm.value : 'drink';
+    const q = (toolsUi.potionTableSearch && toolsUi.potionTableSearch.value || '').trim().toLowerCase();
+    const factor = form === 'lingering' ? 0.25 : form === 'arrow' ? 0.125 : 1;
+    let rows = POTION_TABLE.filter((r) => !q || r[0].toLowerCase().indexOf(q) !== -1);
+    const lines = rows.map((r) => {
+        const base = r[1] > 0 ? Math.round(r[1] * factor) : 0;
+        const ext = r[2] > 0 ? Math.round(r[2] * factor) : 0;
+        const lvl2 = r[3] > 0 ? Math.round(r[3] * factor) : 0;
+        const fmt = (s) => s > 0 ? Math.floor(s/60) + ':' + String(s%60).padStart(2,'0') : 'мгновенно';
+        return r[0] + ' — ' + fmt(base) + (ext > 0 ? ' (продл. ' + fmt(ext) + ')' : '') + (lvl2 > 0 ? ' (II: ' + fmt(lvl2) + ')' : '');
+    });
+    const note = form === 'splash' ? 'В Java взрывное зелье имеет ту же длительность, что и напиток.' : '';
+    toolsUi.potionTableOut.textContent = lines.join('\n') + (note ? '\n' + note : '');
+}
+
 
 function openWhatsNew() {
     if (!ui.whatsNewOverlay) return;
@@ -7117,6 +7182,14 @@ function bindEvents() {
     [toolsUi.mineEff, toolsUi.mineHaste].forEach((el) => { if (el) el.addEventListener('input', updateMineCalc); });
     if (toolsUi.mineBlock) toolsUi.mineBlock.addEventListener('change', updateMineCalc);
     if (toolsUi.mineTool) toolsUi.mineTool.addEventListener('change', updateMineCalc);
+    [toolsUi.xpConvLevel, toolsUi.xpConvXp].forEach((el) => { if (el) el.addEventListener('input', updateXpConvCalc); });
+    if (toolsUi.foodTableSort) toolsUi.foodTableSort.addEventListener('change', updateFoodTable);
+    if (toolsUi.foodTableSearch) toolsUi.foodTableSearch.addEventListener('input', updateFoodTable);
+    if (toolsUi.potionTableForm) toolsUi.potionTableForm.addEventListener('change', updatePotionTable);
+    if (toolsUi.potionTableSearch) toolsUi.potionTableSearch.addEventListener('input', updatePotionTable);
+    toolsUi.xpConvLevel = $('toolXpConvLevel'); toolsUi.xpConvXp = $('toolXpConvXp'); toolsUi.xpConvOut = $('toolXpConvOut');
+    toolsUi.foodTableSort = $('toolFoodSort'); toolsUi.foodTableSearch = $('toolFoodSearch'); toolsUi.foodTableOut = $('toolFoodTableOut');
+    toolsUi.potionTableForm = $('toolPotionForm'); toolsUi.potionTableSearch = $('toolPotionSearch'); toolsUi.potionTableOut = $('toolPotionTableOut');
     toolsUi.villBase = $('toolVillBase'); toolsUi.villMult = $('toolVillMult'); toolsUi.villDemand = $('toolVillDemand'); toolsUi.villRep = $('toolVillRep'); toolsUi.villHero = $('toolVillHero'); toolsUi.villEdition = $('toolVillEdition'); toolsUi.villOut = $('toolVillOut');
     toolsUi.repTrades = $('toolRepTrades'); toolsUi.repCures = $('toolRepCures'); toolsUi.repHits = $('toolRepHits'); toolsUi.repOut = $('toolRepOut');
     toolsUi.spawnDim = $('toolSpawnDim'); toolsUi.spawnBlock = $('toolSpawnBlock'); toolsUi.spawnSky = $('toolSpawnSky'); toolsUi.spawnEdition = $('toolSpawnEdition'); toolsUi.spawnOut = $('toolSpawnOut');

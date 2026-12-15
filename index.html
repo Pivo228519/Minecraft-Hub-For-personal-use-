@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.32';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.33';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -1014,14 +1014,57 @@
                 </div>
                 <div class="tool-out" id="toolMineOut"></div>
             </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Конвертер опыта и уровней</h3>
+                <p class="passport-note">Сколько опыта на уровень, потеря при смерти, цели 30 и 39.</p>
+                <div class="tool-row">
+                    <label for="toolXpConvLevel">Уровень</label><input type="number" id="toolXpConvLevel" value="30" min="0" max="10000" inputmode="numeric">
+                    <label for="toolXpConvXp">Опыт</label><input type="number" id="toolXpConvXp" value="0" min="0" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolXpConvOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Таблица еды</h3>
+                <p class="passport-note">Голод, насыщение и отношение насыщение/голод. Сортировка по насыщению.</p>
+                <div class="tool-row">
+                    <label for="toolFoodSort">Сортировка</label>
+                    <select id="toolFoodSort">
+                        <option value="sat">По насыщению</option>
+                        <option value="ratio">По отношению</option>
+                        <option value="hunger">По голоду</option>
+                    </select>
+                    <label for="toolFoodSearch">Поиск</label><input type="text" id="toolFoodSearch" placeholder="стейк, хлеб…" autocomplete="off">
+                </div>
+                <div class="tool-out" id="toolFoodTableOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Таблица зелий</h3>
+                <p class="passport-note">Длительности по формам. Java Edition; Bedrock отличается (splash короче).</p>
+                <div class="tool-row">
+                    <label for="toolPotionForm">Форма</label>
+                    <select id="toolPotionForm">
+                        <option value="drink">Напиток</option>
+                        <option value="splash">Взрывное</option>
+                        <option value="lingering">Туманное</option>
+                        <option value="arrow">Стрела</option>
+                    </select>
+                    <label for="toolPotionSearch">Поиск</label><input type="text" id="toolPotionSearch" placeholder="сила, скорость…" autocomplete="off">
+                </div>
+                <div class="tool-out" id="toolPotionTableOut"></div>
+            </section>
+
+
         </div>
     </div>
 
-<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.33">v9.32</button>
+<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.33">v9.33</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.32');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.33');
             document.body.appendChild(app);
         })();
     </script>
