@@ -7156,9 +7156,6 @@ function cacheElements() {
     ui.workshopAiBtn = $('workshopAiBtn');
     ui.workshopAiHint = $('workshopAiHint');
     ui.toolsBtn = $('toolsBtn');
-    ui.backupBtn = $('backupBtn');
-    ui.restoreBtn = $('restoreBtn');
-    ui.restoreInput = $('restoreInput');
     toolsUi.btn = $('toolsBtn'); toolsUi.overlay = $('toolsOverlay'); toolsUi.close = $('toolsClose');
     toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
     toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut');
@@ -7335,9 +7332,6 @@ function bindEvents() {
     if (ui.workshopMirror) ui.workshopMirror.addEventListener('click', toggleWorkshopMirror);
     if (ui.workshopImport) ui.workshopImport.addEventListener('click', () => ui.workshopImportInput && ui.workshopImportInput.click());
     if (ui.workshopImportInput) ui.workshopImportInput.addEventListener('change', importWorkshopSkin);
-    if (ui.backupBtn) ui.backupBtn.addEventListener('click', exportAppBackup);
-    if (ui.restoreBtn) ui.restoreBtn.addEventListener('click', () => ui.restoreInput && ui.restoreInput.click());
-    if (ui.restoreInput) ui.restoreInput.addEventListener('change', importAppBackup);
     if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
     if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
