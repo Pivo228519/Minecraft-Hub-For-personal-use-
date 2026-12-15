@@ -7461,6 +7461,11 @@ function bindEvents() {
     toolsUi.raidDiff = $('toolRaidDiff'); toolsUi.raidOmen = $('toolRaidOmen'); toolsUi.raidEdition = $('toolRaidEdition'); toolsUi.raidOut = $('toolRaidOut');
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
+    [toolsUi.xpConvLevel, toolsUi.xpConvXp].forEach((el) => { if (el) el.addEventListener('input', updateXpConvCalc); });
+    if (toolsUi.foodTableSort) toolsUi.foodTableSort.addEventListener('change', updateFoodTable);
+    if (toolsUi.foodTableSearch) toolsUi.foodTableSearch.addEventListener('input', updateFoodTable);
+    if (toolsUi.potionTableForm) toolsUi.potionTableForm.addEventListener('change', updatePotionTable);
+    if (toolsUi.potionTableSearch) toolsUi.potionTableSearch.addEventListener('input', updatePotionTable);
     [toolsUi.villBase, toolsUi.villDemand, toolsUi.villRep, toolsUi.villHero].forEach((el) => { if (el) el.addEventListener('input', updateVillPriceCalc); });
     if (toolsUi.villMult) toolsUi.villMult.addEventListener('change', updateVillPriceCalc);
     if (toolsUi.villEdition) toolsUi.villEdition.addEventListener('change', updateVillPriceCalc);
