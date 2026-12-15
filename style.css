@@ -1589,6 +1589,9 @@ body.no-blur .gallery-card, body.no-blur .gallery-tab, body.no-blur .small-btn {
 .workshop-ai-row .small-btn:disabled { opacity: .55; }
 
 /* v9.27: инструменты — сид и калькуляторы */
+/* v9.28: подписи «точное / примерное» под картой сида */
+.tool-head { display: block; margin-top: 10px; font-weight: 800; }
+.tool-note { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; opacity: .82; }
 .tools-sheet { width: min(94vw, 440px); }
 .tool-card { margin-top: 14px; padding: 14px; border-radius: 18px; border: 1px solid var(--border); background: rgba(255,255,255,.05); }
 .tool-h { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: var(--text); }

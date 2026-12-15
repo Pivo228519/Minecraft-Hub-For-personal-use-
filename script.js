@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.27'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.28'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,8 +33,9 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Карта по сиду исправлена: убраны выдуманные деревни, данжи и адские крепости. Теперь на ней только точное из Java Edition — слайм-чанки и кольца крепостей (128 точек; реальная крепость стоит не дальше 112 блоков от точки кольца). Под картой честно написано, что точное, а что примерное.',
     'Новое: в «Мастерской» кнопка «Скин по описанию» — пишешь словами, нейросеть рисует картинку, а приложение собирает из неё готовый скин 64×64.',
-    'Новое: раздел «Инструменты» — карта мира по сиду (спавн, деревни, крепость, данжи) и калькуляторы опыта, координат Незера, расстояния и площади.',
+    'Новое: раздел «Инструменты» — карта по сиду (слайм-чанки и кольца крепостей) и калькуляторы опыта, координат Незера, расстояния и площади.',
     'Приложение стало быстрее: словарь поиска скинов теперь грузится только в разделе «Скины», а картинка загрузки стала легче вдвое.',
     'Поиск скинов умнее: понимает разные окончания слов («учителя», «педагога») и, если список почти пустой, сам пробует запасной вариант без лишнего слова.',
     '«Мастерская» теперь сама сохраняет рисунок: если случайно закрыть приложение, работа восстановится при следующем открытии.',
@@ -5365,49 +5366,131 @@ function toolNum(el, fallback) {
 function toolInt(el, fallback) {
     return Math.round(toolNum(el, fallback));
 }
-function seedToInt(text) {
-    const t = String(text || '').trim();
-    if (!t) return 0;
-    if (/^-?\d+$/.test(t)) {
-        // Как Java: длинное число режется к 64 разрядам через BigInt-подобно (Number тут хватит для схемы).
-        return Number(t);
-    }
-    let hash = 0;
-    for (let i = 0; i < t.length; i++) {
-        hash = (hash * 31 + t.charCodeAt(i)) | 0;
-    }
-    return hash;
+// --- Сид мира: настоящие алгоритмы Minecraft Java Edition ---
+// Java long из текста: число как есть, слово → String.hashCode() (так делает игра).
+function javaHashCode(text) {
+    const s = String(text);
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+    return h;
 }
-function mulberry(seed) {
-    let a = seed >>> 0;
-    return function () {
-        a |= 0; a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+function parseMcSeed(text) {
+    const t = String(text == null ? '' : text).trim() || '0';
+    if (/^[+-]?\d+$/.test(t)) {
+        try {
+            const v = BigInt(t);
+            if (v >= -(1n << 63n) && v <= (1n << 63n) - 1n) return { text: t, seed: v, word: false };
+        } catch (e) {  }
+    }
+    return { text: t, seed: BigInt(javaHashCode(t)), word: true };
 }
-// Схема мира: точки детерминированы сидом (один сид = одна карта), строятся без сети.
-// Это схема для ориентира, а не точная копия генерации игры.
-function buildSeedWorld(seedText, range) {
-    const seedNum = seedToInt(seedText);
-    const rand = mulberry(seedNum ^ 0x9E3779B9);
-    const spawn = { x: Math.round((rand() - 0.5) * range * 0.06), z: Math.round((rand() - 0.5) * range * 0.06) };
-    const pick = (minDist) => {
-        for (let tries = 0; tries < 40; tries++) {
-            const x = Math.round((rand() - 0.5) * range * 0.92);
-            const z = Math.round((rand() - 0.5) * range * 0.92);
-            if (Math.hypot(x - spawn.x, z - spawn.z) >= minDist) return { x, z };
+// java.util.Random: 48-битный генератор Java. Нужен для слайм-чанков и колец крепостей.
+const JAVA_RAND_MASK = (1n << 48n) - 1n;
+function JavaRandom(seed) {
+    this.state = (BigInt.asUintN(64, seed) ^ 0x5DEECE66Dn) & JAVA_RAND_MASK;
+}
+JavaRandom.prototype.next = function (bits) {
+    this.state = (this.state * 0x5DEECE66Dn + 0xBn) & JAVA_RAND_MASK;
+    return Number(this.state >> BigInt(48 - bits));
+};
+JavaRandom.prototype.nextInt = function (bound) {
+    if ((bound & (bound - 1)) === 0) return Number((BigInt(bound) * BigInt(this.next(31))) >> 31n);
+    let bits, val;
+    do {
+        bits = this.next(31);
+        val = bits % bound;
+    } while (bits - val + (bound - 1) < 0);
+    return val;
+};
+JavaRandom.prototype.nextLong = function () {
+    const hi = BigInt(this.next(32) | 0);
+    const lo = BigInt(this.next(32) | 0);
+    return BigInt.asIntN(64, (hi << 32n) + lo);
+};
+JavaRandom.prototype.nextDouble = function () {
+    const hi = this.next(26);
+    const lo = this.next(27);
+    return (hi * 134217728 + lo) / 9007199254740992;
+};
+// Слайм-чанк (Java Edition): формула из WorldgenRandom.seedSlimeChunk.
+function mcIsSlimeChunk(seed, cx, cz) {
+    const x = cx | 0, z = cz | 0;
+    const sum = seed +
+        BigInt(Math.imul(Math.imul(x, x), 4987142)) +
+        BigInt(Math.imul(x, 5947611)) +
+        BigInt(Math.imul(z, z)) * 4392871n +
+        BigInt(Math.imul(z, 389711));
+    return new JavaRandom(BigInt.asIntN(64, sum) ^ 987234911n).nextInt(10) === 0;
+}
+// Быстрая таблица слайм-чанков для прямоугольника чанков (тот же расчёт, что mcIsSlimeChunk).
+function buildSlimeTable(seed, cxMin, cxMax, czMin, czMax) {
+    const w = cxMax - cxMin + 1, h = czMax - czMin + 1;
+    const table = new Uint8Array(w * h);
+    let count = 0;
+    const A = 0x5DEECE66Dn, C = 0xBn;
+    const zTerms = new Array(h);
+    for (let j = 0; j < h; j++) {
+        const zi = (czMin + j) | 0;
+        zTerms[j] = BigInt(Math.imul(zi, zi)) * 4392871n + BigInt(Math.imul(zi, 389711));
+    }
+    for (let i = 0; i < w; i++) {
+        const xi = (cxMin + i) | 0;
+        const base = BigInt.asIntN(64, seed +
+            BigInt(Math.imul(Math.imul(xi, xi), 4987142)) + BigInt(Math.imul(xi, 5947611)));
+        for (let j = 0; j < h; j++) {
+            const sum = BigInt.asIntN(64, base + zTerms[j]) ^ 987234911n;
+            let state = (BigInt.asUintN(64, sum) ^ A) & JAVA_RAND_MASK;
+            let slime = 0;
+            for (let tries = 0; tries < 4; tries++) {
+                state = (state * A + C) & JAVA_RAND_MASK;
+                const bits = Number(state >> 17n);
+                const val = bits % 10;
+                if (bits - val + 9 >= 0) { slime = val === 0 ? 1 : 0; break; }
+            }
+            table[j * w + i] = slime;
+            count += slime;
         }
-        return { x: Math.round((rand() - 0.5) * range * 0.9), z: Math.round((rand() - 0.5) * range * 0.9) };
-    };
-    const villages = [pick(120), pick(350), pick(500), pick(650)].slice(0, range < 500 ? 2 : 4);
-    const stronghold = pick(Math.max(700, range * 0.25));
-    const dungeons = [];
-    const dungeonCount = range < 500 ? 3 : 7;
-    for (let i = 0; i < dungeonCount; i++) dungeons.push(pick(60));
-    const netherFortress = pick(Math.max(500, range * 0.2));
-    return { seedNum, spawn, villages, stronghold, dungeons, netherFortress };
+    }
+    return { w: w, h: h, cxMin: cxMin, czMin: czMin, table: table, count: count };
+}
+// Кольца крепостей (Java 1.19.3+, включая 1.20–26.x): 128 точек, 8 колец.
+// Код повторяет ChunkGeneratorStructureState.generateRingPositions:
+// distance=32, spread=3, count=128; random.fork() тратит nextLong на каждую точку.
+function mcStrongholds(seed) {
+    const rnd = new JavaRandom(seed);
+    const out = [];
+    let angle = rnd.nextDouble() * Math.PI * 2;
+    let posInCircle = 0, circle = 0, spread = 3;
+    const count = 128, distance = 32;
+    for (let i = 0; i < count; i++) {
+        const dist = 4 * distance + distance * circle * 6 + (rnd.nextDouble() - 0.5) * (distance * 2.5);
+        rnd.nextLong();
+        const cx = Math.floor(Math.cos(angle) * dist + 0.5);
+        const cz = Math.floor(Math.sin(angle) * dist + 0.5);
+        out.push({ n: i + 1, ring: circle + 1, chunkX: cx, chunkZ: cz, x: cx * 16 + 8, z: cz * 16 + 8 });
+        angle += (Math.PI * 2) / spread;
+        if (++posInCircle === spread) {
+            circle++;
+            posInCircle = 0;
+            spread += Math.floor((2 * spread) / (circle + 1));
+            spread = Math.min(spread, count - i);
+            angle += rnd.nextDouble() * Math.PI * 2;
+        }
+    }
+    return out;
+}
+// Собираем только то, что считается точно: сид, кольца крепостей, слайм-чанки.
+function buildSeedWorld(seedText, range) {
+    const parsed = parseMcSeed(seedText);
+    const strongholds = mcStrongholds(parsed.seed);
+    let slime = null;
+    if (range <= 6000) {
+        const half = range / 2;
+        const cxMin = Math.floor(-half / 16), cxMax = Math.floor((half - 1) / 16);
+        const czMin = Math.floor(-half / 16), czMax = Math.floor((half - 1) / 16);
+        slime = buildSlimeTable(parsed.seed, cxMin, cxMax, czMin, czMax);
+    }
+    return { parsed: parsed, strongholds: strongholds, slime: slime };
 }
 function openTools() {
     if (!toolsUi.overlay) return;
@@ -5439,39 +5522,64 @@ function drawSeedMap(world, range) {
     if (!ctx) return;
     const W = canvas.width, H = canvas.height;
     const half = range / 2;
-    const toXY = (x, z) => [((x + half) / range) * W, ((z + half) / range) * H];
+    const toX = (x) => ((x + half) / range) * W;
+    const toY = (z) => ((z + half) / range) * H;
     ctx.fillStyle = '#101c2c';
     ctx.fillRect(0, 0, W, H);
-    // Сетка через каждые 100 блоков (или крупнее на большой карте)
-    const step = range <= 500 ? 100 : range <= 2500 ? 500 : 1000;
+    // Слайм-чанки: зелёные клетки 16x16 блоков (точно, Java Edition).
+    if (world.slime) {
+        const s = world.slime;
+        const cell = (16 / range) * W;
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.78)';
+        for (let j = 0; j < s.h; j++) {
+            for (let i = 0; i < s.w; i++) {
+                if (!s.table[j * s.w + i]) continue;
+                ctx.fillRect(toX((s.cxMin + i) * 16), toY((s.czMin + j) * 16), Math.max(1.5, cell), Math.max(1.5, cell));
+            }
+        }
+    }
+    // Сетка и подписи координат.
+    const step = range <= 500 ? 100 : range <= 6000 ? 1000 : range <= 13000 ? 2000 : range <= 25000 ? 5000 : 10000;
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 1;
     ctx.font = '11px sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     for (let v = -Math.floor(half / step) * step; v <= half; v += step) {
-        const [px] = toXY(v, 0);
-        const [, pz] = toXY(0, v);
+        const px = toX(v);
+        const pz = toY(v);
         ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, pz); ctx.lineTo(W, pz); ctx.stroke();
         ctx.fillText(String(v), px + 3, H - 6);
     }
-    // Оси через центр (0,0)
-    const [cx, cy] = toXY(0, 0);
+    // Оси через 0,0.
+    const cx = toX(0), cy = toY(0);
     ctx.strokeStyle = 'rgba(255,255,255,0.35)';
     ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
-    const dot = (p, color, r, label) => {
-        const [x, y] = toXY(p.x, p.z);
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.arc(x, y, r || 5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
-        if (label) { ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(label, x + 8, y - 6); }
-    };
-    world.dungeons.forEach((p) => dot(p, '#fb923c', 4));
-    world.villages.forEach((p, i) => dot(p, '#facc15', 6, 'Деревня ' + (i + 1)));
-    dot(world.stronghold, '#c084fc', 7, 'Крепость');
-    dot(world.netherFortress, '#f87171', 6, 'Ад. крепость');
-    dot(world.spawn, '#4ade80', 7, 'Спавн');
+    // Крепости: круг 112 блоков — куда игра может сдвинуть крепость, и точка кольца.
+    const rad = (112 / range) * W;
+    world.strongholds.forEach((p) => {
+        if (Math.abs(p.x) > half + 112 || Math.abs(p.z) > half + 112) return;
+        const x = toX(p.x), y = toY(p.z);
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, Math.max(3, rad), 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#c084fc';
+        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+        if (p.x >= -half && p.x <= half && p.z >= -half && p.z <= half) {
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px sans-serif';
+            ctx.fillText('Крепость ' + p.n, x + 7, y - 5);
+        }
+    });
+    // Точка отсчёта 0,0 (не спавн).
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - 6, cy); ctx.lineTo(cx + 6, cy); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('0,0', cx + 7, cy + 12);
 }
 function coordButton(x, z) {
     const b = document.createElement('button');
@@ -5491,29 +5599,70 @@ function coordButton(x, z) {
 function updateSeedMap() {
     if (!toolsUi.seedMap) return;
     const seedText = toolsUi.seed && toolsUi.seed.value.trim() ? toolsUi.seed.value.trim() : '0';
-    const range = toolsUi.seedScale ? parseInt(toolsUi.seedScale.value, 10) || 2000 : 2000;
+    const range = toolsUi.seedScale ? parseInt(toolsUi.seedScale.value, 10) || 6000 : 6000;
     const world = buildSeedWorld(seedText, range);
     drawSeedMap(world, range);
+    const p = world.parsed;
     if (toolsUi.seedOut) {
-        toolsUi.seedOut.textContent = 'Сид: ' + seedText + ' · числовой вид: ' + world.seedNum +
-            '. Спавн рядом с точкой 0,0 на этой схеме.';
+        toolsUi.seedOut.textContent = (p.word
+            ? 'Сид «' + p.text + '» → ' + String(p.seed) + ' (так Java превращает слово в число). '
+            : 'Сид ' + String(p.seed) + '. ') +
+            '0,0 — точка отсчёта, а не спавн: реальный спавн игра ищет рядом, по биому.';
     }
-    if (toolsUi.seedList) {
-        toolsUi.seedList.textContent = '';
-        const addLine = (label, p) => {
-            const line = document.createElement('span');
-            line.className = 'tool-line';
-            line.textContent = label + ': ';
-            line.appendChild(coordButton(p.x, p.z));
-            toolsUi.seedList.appendChild(line);
-        };
-        addLine('Спавн', world.spawn);
-        world.villages.forEach((p, i) => addLine('Деревня ' + (i + 1), p));
-        addLine('Крепость (Эндер-мир)', world.stronghold);
-        world.dungeons.forEach((p, i) => addLine('Данж ' + (i + 1), p));
-        addLine('Адская крепость (Незер, координаты там же по X/Z)', world.netherFortress);
+    if (!toolsUi.seedList) return;
+    const list = toolsUi.seedList;
+    list.textContent = '';
+    const half = range / 2;
+    const head = (text) => { const el = document.createElement('span'); el.className = 'tool-head'; el.textContent = text; list.appendChild(el); };
+    const note = (text) => { const el = document.createElement('span'); el.className = 'tool-note'; el.textContent = text; list.appendChild(el); };
+    const line = (label, x, z, suffix) => {
+        const el = document.createElement('span');
+        el.className = 'tool-line';
+        el.textContent = label + ': ';
+        el.appendChild(coordButton(x, z));
+        if (suffix) el.appendChild(document.createTextNode(suffix));
+        list.appendChild(el);
+    };
+    const distOf = (q) => Math.round(Math.hypot(q.x, q.z));
+    // Крепости: в окне или ближайшие.
+    const shownSh = world.strongholds.filter((q) => Math.abs(q.x) <= half && Math.abs(q.z) <= half);
+    if (shownSh.length) {
+        shownSh.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+        head('Крепости в окне: ' + shownSh.length + ' · точка кольца (до поиска биома)');
+        shownSh.slice(0, 12).forEach((q) => {
+            line('Кольцо ' + q.ring + ' · №' + q.n + ' · ' + distOf(q) + ' бл. от 0,0', q.x, q.z, ' — реальная крепость в круге 112 блоков');
+        });
+        if (shownSh.length > 12) note('В списке 12 ближайших из ' + shownSh.length + ' в окне; остальные точки видны на карте.');
+    } else {
+        const nearest = world.strongholds.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 3);
+        head('В этом окне крепостей нет. Ближайшие:');
+        nearest.forEach((q) => {
+            line('Кольцо ' + q.ring + ' · №' + q.n + ' · ' + distOf(q) + ' бл. от 0,0', q.x, q.z, '');
+        });
+        note('Чтобы увидеть крепость на карте, выбери участок побольше.');
     }
+    // Слайм-чанки: ближайшие к 0,0.
+    if (world.slime) {
+        const s = world.slime;
+        head('Слайм-чанки (точно, Java Edition): ' + s.count + ' из ' + (s.w * s.h) + ' чанков в окне');
+        const near = [];
+        for (let j = 0; j < s.h; j++) {
+            for (let i = 0; i < s.w; i++) {
+                if (!s.table[j * s.w + i]) continue;
+                const bx = (s.cxMin + i) * 16 + 8, bz = (s.czMin + j) * 16 + 8;
+                near.push({ x: bx, z: bz, d: bx * bx + bz * bz });
+            }
+        }
+        near.sort((a, b) => a.d - b.d);
+        near.slice(0, 5).forEach((q, i) => {
+            line((i === 0 ? 'Ближайший слайм-чанк' : 'Ещё слайм-чанк') + ' (' + Math.round(Math.sqrt(q.d)) + ' бл.)', q.x, q.z, ' — центр чанка 16×16');
+        });
+    } else {
+        note('Слайм-чанки (16×16 блоков) на таком масштабе не рисуются: выбери участок 6000×6000 блоков или меньше.');
+    }
+    note('Только Java Edition: в Bedrock алгоритмы другие. Точно: сид, слайм-чанки (1.8+), точки колец крепостей (1.19.3+; в 1.9–1.19.2 кольца после первого зависят от биомов). Примерно: игра сдвигает крепость не дальше 112 блоков от точки кольца к подходящему биому (круг на карте). Деревни, данжи и адские крепости не показаны: без генератора биомов их координаты были бы выдумкой.');
 }
+
 function xpForLevel(level) {
     // Формулы Java Edition: опыт с уровня на уровень и суммарный до уровня.
     const l = Math.max(0, Math.floor(level));
