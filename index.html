@@ -141,7 +141,7 @@
             <div class="input-group" id="loginForm">
                 <label class="sr-only" for="mcNickInput">Ник Minecraft</label>
                 <input type="text" id="mcNickInput" placeholder="Введи свой ник" maxlength="16"
-                       autocomplete="off" spellcheck="false" aria-describedby="nickHint">
+                       autocomplete="off" spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="nickHint">
                 <div id="nickHint" class="sr-only">От 3 до 16 символов: латиница, цифры и подчёркивание</div>
                 <button class="main-btn" id="saveBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gamepad"></use></svg> Загрузить мой скин</button>
                 <button class="nick-check" id="nickCheckBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg> Проверить, свободен ли ник</button>
@@ -1064,7 +1064,7 @@
                         <option value="ratio">По отношению</option>
                         <option value="hunger">По голоду</option>
                     </select>
-                    <label for="toolFoodSearch">Поиск</label><input type="text" id="toolFoodSearch" placeholder="стейк, хлеб…" autocomplete="off">
+                    <label for="toolFoodSearch">Поиск</label><input type="text" id="toolFoodSearch" placeholder="стейк, хлеб…" autocomplete="off" spellcheck="false" enterkeyhint="search">
                 </div>
                 <div class="tool-out" id="toolFoodTableOut"></div>
             </section>
@@ -1080,7 +1080,7 @@
                         <option value="lingering">Туманное</option>
                         <option value="arrow">Стрела</option>
                     </select>
-                    <label for="toolPotionSearch">Поиск</label><input type="text" id="toolPotionSearch" placeholder="сила, скорость…" autocomplete="off">
+                    <label for="toolPotionSearch">Поиск</label><input type="text" id="toolPotionSearch" placeholder="сила, скорость…" autocomplete="off" spellcheck="false" enterkeyhint="search">
                 </div>
                 <div class="tool-out" id="toolPotionTableOut"></div>
             </section>
