@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.29">
-    <link rel="stylesheet" href="style.css?v=9.29" id="appCss">
+    <meta name="app-version" content="9.32">
+    <link rel="stylesheet" href="style.css?v=9.32" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.29';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.32';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -47,7 +47,7 @@
 </head>
 <body>
     <div id="bootSplash" role="status" aria-label="Приложение загружается">
-        <img class="boot-gif" src="loader.gif?v=9.29" alt="" width="256" height="256">
+        <img class="boot-gif" src="loader.gif?v=9.32" alt="" width="256" height="256">
         <p class="boot-text" id="bootText">Загружаем приложение…</p>
         <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
     </div>
@@ -587,26 +587,66 @@
 
             <section class="tool-card">
                 <h3 class="tool-h">Карта мира по сиду</h3>
-                <p class="passport-note">Введи сид (число или слово) — карта покажет то, что можно посчитать точно по алгоритмам Minecraft Java Edition: кольца крепостей (128 позиций) и слайм-чанки. Сети не нужно.</p>
+                <p class="passport-note">Введи сид (число или слово). Карта строится в браузере по настоящим алгоритмам Minecraft Java Edition 1.21: настоящие биомы, деревни, храмы, крепости, древние города, испытательные камеры и другие структуры. Сети для расчёта не нужно.</p>
                 <div class="tool-row">
                     <label class="sr-only" for="toolSeed">Сид мира</label>
                     <input type="text" id="toolSeed" placeholder="Например: 12345 или моймир" maxlength="60" autocomplete="off" spellcheck="false">
                     <button class="small-btn" id="toolSeedRandom" type="button">Случайный</button>
                 </div>
-                <div class="tool-row">
-                    <label for="toolSeedScale">Размер участка</label>
-                    <select id="toolSeedScale">
-                        <option value="6000" selected>6000×6000 · 1-е кольцо и слайм-чанки</option>
-                        <option value="400">400×400 · слайм-чанки у 0,0</option>
-                        <option value="13000">13 000×13 000 · первые 2 кольца</option>
-                        <option value="25000">25 000×25 000 · первые 3 кольца</option>
-                        <option value="50000">50 000×50 000 · все 8 колец</option>
-                    </select>
+                <div class="tool-map-controls">
+                    <div class="mods-filter" id="toolScaleFilter">
+                        <button class="mods-pick" type="button" id="toolScalePick" aria-expanded="false" aria-controls="toolScaleMenu">
+                            <span class="mods-pick-title">Масштаб</span>
+                            <span class="mods-pick-value" id="toolScaleValue">4 000×4 000</span>
+                            <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
+                        </button>
+                        <select id="toolSeedScale" class="mods-native" tabindex="-1" aria-hidden="true">
+                            <option value="2">1 000×1 000 · близко</option>
+                            <option value="8" selected>4 000×4 000 · обычно</option>
+                            <option value="32">16 000×16 000 · далеко</option>
+                            <option value="128">65 000×65 000 · очень далеко</option>
+                        </select>
+                        <div class="mods-menu" id="toolScaleMenu" aria-hidden="true">
+                            <div class="mods-menu-list" role="listbox" aria-label="Масштаб карты"></div>
+                        </div>
+                    </div>
+                    <div class="mods-filter" id="toolStructFilter">
+                        <button class="mods-pick" type="button" id="toolStructPick" aria-expanded="false" aria-controls="toolStructMenu">
+                            <span class="mods-pick-title">Структуры</span>
+                            <span class="mods-pick-value" id="toolStructValue">Все</span>
+                            <span class="mods-pick-caret" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
+                        </button>
+                        <div class="mods-menu" id="toolStructMenu" aria-hidden="true">
+                            <div class="mods-menu-list tool-struct-list" id="toolStructList" role="group" aria-label="Что показывать на карте"></div>
+                        </div>
+                    </div>
                 </div>
-                <canvas id="toolSeedMap" width="640" height="640" class="tool-map" role="img" aria-label="Карта по сиду: слайм-чанки и кольца крепостей Java Edition"></canvas>
-                <div class="tool-out" id="toolSeedOut" role="status" aria-live="polite"></div>
-                <div class="tool-out" id="toolSeedList"></div>
-                <p class="passport-note">Зелёные клетки — слайм-чанки (16×16 блоков). Фиолетовые точки — крепости: точка кольца посчитана точно, а круг вокруг (112 блоков) — место, куда игра может сдвинуть крепость к подходящему биому. Крест — точка отсчёта 0,0 (не спавн). Координаты под картой можно нажать, чтобы скопировать.</p>
+                <div class="tool-map-wrap" id="toolMapWrap">
+                    <canvas id="toolSeedMap" width="512" height="512" class="tool-map" role="img" aria-label="Карта мира по сиду: биомы и структуры Java Edition 1.21"></canvas>
+                    <div class="tool-map-info" id="toolMapInfo" hidden>
+                        <div class="tool-map-info-head">
+                            <div class="tool-map-info-title" id="toolMapInfoTitle"></div>
+                            <button class="tool-map-info-close" id="toolMapInfoClose" type="button" aria-label="Закрыть карточку"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+                        </div>
+                        <div class="tool-map-info-sub" id="toolMapInfoSub"></div>
+                        <div class="tool-map-info-row">
+                            <span class="tool-map-coords" id="toolMapInfoCoords"></span>
+                            <button class="tool-map-copy" id="toolMapInfoCopy" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Копировать</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="tool-map-row">
+                    <div class="tool-map-modes" role="group" aria-label="Вид карты">
+                        <button class="studio-chip is-active" id="toolMap2d" type="button" aria-pressed="true">2D</button>
+                        <button class="studio-chip" id="toolMap3d" type="button" aria-pressed="false">3D</button>
+                    </div>
+                    <button class="small-btn tool-map-btn" id="toolMapZoomOut" type="button" aria-label="Отдалить карту">−</button>
+                    <button class="small-btn tool-map-btn" id="toolMapZoomIn" type="button" aria-label="Приблизить карту">+</button>
+                    <button class="small-btn tool-map-btn tool-map-center" id="toolMapCenter" type="button" aria-label="Показать спавн">К спавну</button>
+                </div>
+                <div class="tool-map-status" id="toolMapStatus" role="status" aria-live="polite">Загружаю движок карты…</div>
+                <div class="tool-out" id="toolSeedOut"></div>
+                <p class="passport-note tool-map-note">Тяни карту пальцем, масштаб меняй двумя пальцами, кнопками или в списке «Масштаб». Нажми на значок или на карту — покажу название, координаты и биом. 2D — вид сверху, 3D — наклонная карта. Данжи (комнаты со спавнером), шахты и клады игра ставит случайно при генерации пещер: точно по сиду их посчитать нельзя, поэтому на карте — структуры из списка «Структуры».</p>
             </section>
 
             <section class="tool-card">
@@ -841,11 +881,11 @@
         </div>
     </div>
 
-<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.29">v9.29</button>
+<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.32">v9.32</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.29');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.32');
             document.body.appendChild(app);
         })();
     </script>
