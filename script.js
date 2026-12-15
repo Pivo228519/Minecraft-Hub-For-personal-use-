@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.37'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.0'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -80,6 +80,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.0: большая переделка: новый взрослый дизайн, тёмная тема по умолчанию, выборы заменены на свои окна, «Инструменты» пересобраны из полезных калькуляторов, исправлены аддоны Bedrock.',
     'v9.37: добавлена кнопка «Обводка пикселей» в Мастерской (по умолчанию выключена, запоминается), улучшено создание скина по описанию, звук утки заменён на реальный клип.',
     'v9.36: иконка настроек заменена на шестерёнку, сглажены цветовые переходы фона.',
     'v9.35: удалена ссылка «Перейти к содержимому» (#appContainer), из-за которой приложение в Telegram съезжало.',
@@ -514,7 +515,7 @@ function blurIsOnByDefault() {
 
 function initTheme() {
     const saved = readStorage(THEME_KEY);
-    applyTheme(THEMES.includes(saved) ? saved : 'standard');
+    applyTheme(THEMES.includes(saved) ? saved : 'dark');
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
     if (ui.settingsBlurBtn) {
@@ -540,6 +541,7 @@ function initTheme() {
     if (ui.settingsLang) {
         populateLanguageSelect();
         ui.settingsLang.value = currentLanguage();
+        enhanceSelect(ui.settingsLang, 'Язык');
         ui.settingsLang.addEventListener('change', () => {
             setLanguage(ui.settingsLang.value);
         });
@@ -1706,6 +1708,66 @@ function modsFilterSync(filter) {
         item.classList.toggle('is-active', on);
         item.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+}
+function enhanceSelect(sel, title) {
+    if (!sel || sel.dataset.enhanced === '1') return null;
+    sel.dataset.enhanced = '1';
+    const filter = document.createElement('div');
+    filter.className = 'mods-filter settings-filter';
+    const pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'mods-pick';
+    pick.setAttribute('aria-expanded', 'false');
+    const titleEl = document.createElement('span');
+    titleEl.className = 'mods-pick-title';
+    titleEl.textContent = title || 'Выбор';
+    const valueEl = document.createElement('span');
+    valueEl.className = 'mods-pick-value';
+    const caret = document.createElement('span');
+    caret.className = 'mods-pick-caret';
+    caret.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg>';
+    pick.append(titleEl, valueEl, caret);
+    const menu = document.createElement('div');
+    menu.className = 'mods-menu';
+    menu.setAttribute('aria-hidden', 'true');
+    const list = document.createElement('div');
+    list.className = 'mods-menu-list';
+    menu.appendChild(list);
+    const parent = sel.parentNode;
+    parent.insertBefore(filter, sel);
+    filter.appendChild(pick);
+    sel.classList.add('mods-native');
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    filter.appendChild(sel);
+    filter.appendChild(menu);
+    const f = { filter, sel, pick, valueEl, menu, list, items: [] };
+    Array.from(sel.options).forEach((opt) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'mods-option';
+        item.setAttribute('role', 'option');
+        item.dataset.value = opt.value;
+        item.textContent = opt.textContent;
+        item.addEventListener('click', () => {
+            if (sel.value !== opt.value) {
+                sel.value = opt.value;
+                modsFilterSync(f);
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            modsFilterClose(f);
+        });
+        list.appendChild(item);
+        f.items.push(item);
+    });
+    pick.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (pick.getAttribute('aria-expanded') === 'true') modsFilterClose(f);
+        else modsFilterOpen(f);
+    });
+    MODS_FILTERS.push(f);
+    modsFilterSync(f);
+    return f;
 }
 function setupModsFilters() {
     const map = [
@@ -3549,7 +3611,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.37');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.0');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
