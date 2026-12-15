@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.29'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.30'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Скин в главном меню отвечает на нажатие: короткое «кря», как у утки, и модель на миг чуть сжимается.',
     'Экран загрузки снова в порядке: гифка с кубиком Minecraft Hub починена (после сжатия цвета сломались) и снова крутится при входе.',
     'Карта по сиду исправлена: убраны выдуманные деревни, данжи и адские крепости. Теперь на ней только точное из Java Edition — слайм-чанки и кольца крепостей (128 точек; реальная крепость стоит не дальше 112 блоков от точки кольца). Под картой честно написано, что точное, а что примерное.',
     'Новое: в «Мастерской» кнопка «Скин по описанию» — пишешь словами, нейросеть рисует картинку, а приложение собирает из неё готовый скин 64×64.',
@@ -256,6 +257,103 @@ function haptic(style = 'light') {
     try {
         if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style);
     } catch (e) {  }
+}
+
+// Звук утки «кря» без файла: синтезируем голосом через Web Audio.
+let duckAudio = null;
+function playDuckQuack() {
+    try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!duckAudio) duckAudio = new AC();
+        if (duckAudio.state === 'suspended') duckAudio.resume();
+        const ctx = duckAudio;
+        const now = ctx.currentTime;
+        const out = ctx.createGain();
+        out.gain.setValueAtTime(0.0001, now);
+        out.gain.exponentialRampToValueAtTime(0.55, now + 0.02);
+        out.gain.exponentialRampToValueAtTime(0.3, now + 0.11);
+        out.gain.exponentialRampToValueAtTime(0.0001, now + 0.27);
+
+        const formant = ctx.createBiquadFilter();
+        formant.type = 'bandpass';
+        formant.frequency.setValueAtTime(1350, now);
+        formant.frequency.exponentialRampToValueAtTime(950, now + 0.24);
+        formant.Q.value = 2.2;
+        const nasal = ctx.createBiquadFilter();
+        nasal.type = 'peaking';
+        nasal.frequency.value = 2100;
+        nasal.Q.value = 1.6;
+        nasal.gain.value = 9;
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(720, now);
+        osc1.frequency.exponentialRampToValueAtTime(360, now + 0.24);
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'square';
+        osc2.frequency.setValueAtTime(1080, now);
+        osc2.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.22;
+
+        // Дрожание голоса — чтобы «кря» звучало хрипло, по-утиному.
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.value = 52;
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.value = 38;
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc1.frequency);
+        lfoGain.connect(osc2.frequency);
+
+        osc1.connect(formant);
+        osc2.connect(g2);
+        g2.connect(formant);
+        formant.connect(nasal);
+        nasal.connect(out);
+        out.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        lfo.start(now);
+        osc1.stop(now + 0.3);
+        osc2.stop(now + 0.3);
+        lfo.stop(now + 0.3);
+    } catch (e) {  }
+}
+
+let duckAnimTimer = 0;
+function duckTap() {
+    if (ui.canvas) {
+        ui.canvas.classList.remove('skin-quack');
+        void ui.canvas.offsetWidth;
+        ui.canvas.classList.add('skin-quack');
+        clearTimeout(duckAnimTimer);
+        duckAnimTimer = setTimeout(() => {
+            if (ui.canvas) ui.canvas.classList.remove('skin-quack');
+        }, 360);
+    }
+    playDuckQuack();
+    haptic();
+}
+
+function bindDuckTap() {
+    if (!ui.canvas) return;
+    let down = null;
+    ui.canvas.addEventListener('pointerdown', (e) => {
+        if (e.isPrimary === false) return;
+        down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+    });
+    ui.canvas.addEventListener('pointerup', (e) => {
+        if (!down || e.pointerId !== down.id) return;
+        const dx = e.clientX - down.x;
+        const dy = e.clientY - down.y;
+        const dt = performance.now() - down.t;
+        down = null;
+        if (dx * dx + dy * dy <= 100 && dt <= 500) duckTap();
+    });
+    ui.canvas.addEventListener('pointercancel', () => { down = null; });
 }
 
 function notify(message) {
@@ -6009,6 +6107,7 @@ function bindEvents() {
     ui.shareBtn.addEventListener('click', shareProfile);
     ui.capeBtn.addEventListener('click', cycleGear);
     ui.animationBtn.addEventListener('click', toggleWalking);
+    bindDuckTap();
     ui.forumBtn.addEventListener('click', openForum);
     ui.passportBtn.addEventListener('click', openPassport);
 if (modsUi.btn) modsUi.btn.addEventListener('click', openMods);
