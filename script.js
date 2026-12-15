@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.0'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.01'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -80,6 +80,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.01: исправлено: страница больше не блокируется всплывающим окном «Что нового» при открытии, прокрутка и кнопки работают сразу.',
     'v10.0: большая переделка: новый взрослый дизайн, тёмная тема по умолчанию, выборы заменены на свои окна, «Инструменты» пересобраны из полезных калькуляторов, исправлены аддоны Bedrock.',
     'v9.37: добавлена кнопка «Обводка пикселей» в Мастерской (по умолчанию выключена, запоминается), улучшено создание скина по описанию, звук утки заменён на реальный клип.',
     'v9.36: иконка настроек заменена на шестерёнку, сглажены цветовые переходы фона.',
@@ -3611,7 +3612,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.0');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.01');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -7286,8 +7287,8 @@ function closeWhatsNew() {
 }
 
 function maybeShowWhatsNew() {
-    if (readStorage(SEEN_KEY) === APP_VERSION) return;
-    setTimeout(openWhatsNew, 700);
+    // Окно «Что нового» открывается только по кнопке версии, чтобы не блокировать прокрутку при загрузке.
+    return;
 }
 
 function cacheElements() {
