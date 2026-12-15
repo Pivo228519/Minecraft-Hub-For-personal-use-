@@ -1724,7 +1724,6 @@ body { overscroll-behavior-y: contain; }
     --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.32);
     color-scheme: dark;
 }
-html, body { overflow-x: hidden; }
 body {
     background: var(--bg);
     padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
