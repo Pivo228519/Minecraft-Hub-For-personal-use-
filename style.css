@@ -34,8 +34,6 @@ body {
     margin: 0;
     min-height: 100vh;
     min-height: 100dvh;
-    width: 100%;
-    max-width: 100%;
     overflow-x: hidden;
     padding: 40px 15px 40px;
     font-family: 'Montserrat', sans-serif;
@@ -1674,7 +1672,7 @@ body { top: 0 !important; }
 .shortcuts-list kbd { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 2px 6px; font-size: 11px; }
 
 :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
-html { overflow-x: hidden; scroll-padding-top: calc(var(--safe-top) + 72px); scroll-padding-bottom: calc(var(--safe-bottom) + 16px); }
+html { scroll-padding-top: calc(var(--safe-top) + 72px); scroll-padding-bottom: calc(var(--safe-bottom) + 16px); }
 .app-container { padding-top: max(16px, var(--safe-top)); padding-bottom: max(16px, var(--safe-bottom)); }
 input, textarea, select { font-size: max(16px, 1em); }
 
