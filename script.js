@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.30'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.31'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Карта мира по сиду теперь настоящая: цветные биомы и все структуры Java Edition 1.21 (деревни, храмы, крепости, древние города, испытательные камеры, руины портала и другие). Карта строится в браузере: сначала быстро, потом уточняется. Её можно двигать и приближать, переключать 2D/3D, а в списке «Структуры» — отключать ненужные. Масштаб выбирается в окне в стиле приложения. Нажатие на карту показывает биом, координаты и кнопку «Копировать».',
     'Скин в главном меню отвечает на нажатие: короткое «кря», как у утки, и модель на миг чуть сжимается.',
     'Экран загрузки снова в порядке: гифка с кубиком Minecraft Hub починена (после сжатия цвета сломались) и снова крутится при входе.',
     'Карта по сиду исправлена: убраны выдуманные деревни, данжи и адские крепости. Теперь на ней только точное из Java Edition — слайм-чанки и кольца крепостей (128 точек; реальная крепость стоит не дальше 112 блоков от точки кольца). Под картой честно написано, что точное, а что примерное.',
@@ -123,7 +124,9 @@ let nickCheckId = 0;
 
 const toolsUi = {
     btn: null, overlay: null, close: null,
-    seed: null, seedRandom: null, seedScale: null, seedMap: null, seedOut: null, seedList: null,
+    seed: null, seedRandom: null, seedScale: null, seedMap: null, seedOut: null,
+    mapStatus: null, mapInfo: null, mapInfoTitle: null, mapInfoSub: null, mapInfoCoords: null,
+    mapInfoCopy: null, mapInfoClose: null, map2d: null, map3d: null,
     xpFrom: null, xpTo: null, xpOut: null,
     coordX: null, coordZ: null, coordOut: null,
     distX1: null, distZ1: null, distX2: null, distZ2: null, distOut: null,
@@ -5521,37 +5524,6 @@ function mcIsSlimeChunk(seed, cx, cz) {
         BigInt(Math.imul(z, 389711));
     return new JavaRandom(BigInt.asIntN(64, sum) ^ 987234911n).nextInt(10) === 0;
 }
-// Быстрая таблица слайм-чанков для прямоугольника чанков (тот же расчёт, что mcIsSlimeChunk).
-function buildSlimeTable(seed, cxMin, cxMax, czMin, czMax) {
-    const w = cxMax - cxMin + 1, h = czMax - czMin + 1;
-    const table = new Uint8Array(w * h);
-    let count = 0;
-    const A = 0x5DEECE66Dn, C = 0xBn;
-    const zTerms = new Array(h);
-    for (let j = 0; j < h; j++) {
-        const zi = (czMin + j) | 0;
-        zTerms[j] = BigInt(Math.imul(zi, zi)) * 4392871n + BigInt(Math.imul(zi, 389711));
-    }
-    for (let i = 0; i < w; i++) {
-        const xi = (cxMin + i) | 0;
-        const base = BigInt.asIntN(64, seed +
-            BigInt(Math.imul(Math.imul(xi, xi), 4987142)) + BigInt(Math.imul(xi, 5947611)));
-        for (let j = 0; j < h; j++) {
-            const sum = BigInt.asIntN(64, base + zTerms[j]) ^ 987234911n;
-            let state = (BigInt.asUintN(64, sum) ^ A) & JAVA_RAND_MASK;
-            let slime = 0;
-            for (let tries = 0; tries < 4; tries++) {
-                state = (state * A + C) & JAVA_RAND_MASK;
-                const bits = Number(state >> 17n);
-                const val = bits % 10;
-                if (bits - val + 9 >= 0) { slime = val === 0 ? 1 : 0; break; }
-            }
-            table[j * w + i] = slime;
-            count += slime;
-        }
-    }
-    return { w: w, h: h, cxMin: cxMin, czMin: czMin, table: table, count: count };
-}
 // Кольца крепостей (Java 1.19.3+, включая 1.20–26.x): 128 точек, 8 колец.
 // Код повторяет ChunkGeneratorStructureState.generateRingPositions:
 // distance=32, spread=3, count=128; random.fork() тратит nextLong на каждую точку.
@@ -5578,18 +5550,825 @@ function mcStrongholds(seed) {
     }
     return out;
 }
-// Собираем только то, что считается точно: сид, кольца крепостей, слайм-чанки.
-function buildSeedWorld(seedText, range) {
-    const parsed = parseMcSeed(seedText);
-    const strongholds = mcStrongholds(parsed.seed);
-    let slime = null;
-    if (range <= 6000) {
-        const half = range / 2;
-        const cxMin = Math.floor(-half / 16), cxMax = Math.floor((half - 1) / 16);
-        const czMin = Math.floor(-half / 16), czMax = Math.floor((half - 1) / 16);
-        slime = buildSlimeTable(parsed.seed, cxMin, cxMax, czMin, czMax);
+
+function coordButton(x, z) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'X ' + x + ', Z ' + z;
+    b.setAttribute('aria-label', 'Скопировать X ' + x + ', Z ' + z);
+    b.addEventListener('click', async () => {
+        const text = x + ' ' + z;
+        try {
+            if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+            else throw new Error('no clip');
+            notify('Координаты скопированы: ' + text);
+        } catch (e) { notify('Координаты: ' + text); }
+    });
+    return b;
+}
+
+/* --- Карта мира по сиду: движок Cubiomes (WASM), Java Edition 1.21 --- */
+const SEEDMAP_VERSION = 28; // Cubiomes MCVersion: 1.21
+const SEEDMAP_CANVAS = 512;
+const SEEDMAP_ZOOMS = [
+    { bpp: 2, label: '1 000×1 000 · близко' },
+    { bpp: 8, label: '4 000×4 000 · обычно' },
+    { bpp: 32, label: '16 000×16 000 · далеко' },
+    { bpp: 128, label: '65 000×65 000 · очень далеко' }
+];
+const SEEDMAP_TILT_ANGLE = -0.5;
+const SEEDMAP_TILT_SQUASH = 0.62;
+const SEEDMAP_TYPES = [
+    { key: 'village', name: 'Деревня', color: '#ffd54f' },
+    { key: 'desert_pyramid', name: 'Пустынный храм', color: '#ffab40' },
+    { key: 'jungle_pyramid', name: 'Храм в джунглях', color: '#66bb6a' },
+    { key: 'swamp_hut', name: 'Хижина ведьмы', color: '#aed581' },
+    { key: 'igloo', name: 'Иглу', color: '#4dd0e1' },
+    { key: 'ocean_ruin', name: 'Океанские руины', color: '#26c6da', minor: true },
+    { key: 'shipwreck', name: 'Затонувший корабль', color: '#4fc3f7', minor: true },
+    { key: 'monument', name: 'Океанский монумент', color: '#42a5f5' },
+    { key: 'mansion', name: 'Лесной особняк', color: '#ba68c8' },
+    { key: 'pillager_outpost', name: 'Аванпост разбойников', color: '#ef5350' },
+    { key: 'ruined_portal', name: 'Руины портала', color: '#ce93d8', minor: true },
+    { key: 'ancient_city', name: 'Древний город', color: '#00bfa5' },
+    { key: 'trail_ruins', name: 'Тропические руины', color: '#f06292', minor: true },
+    { key: 'trial_chambers', name: 'Испытательные камеры', color: '#dce775', minor: true },
+    { key: 'stronghold', name: 'Крепость', color: '#c084fc' },
+    { key: 'spawn', name: 'Спавн', color: '#ffcc00' }
+];
+const SEEDMAP_TYPE_INFO = {};
+SEEDMAP_TYPES.forEach((t) => { SEEDMAP_TYPE_INFO[t.key] = t; });
+const SEEDMAP_BIOME_RU = {
+    ocean: 'Океан', deep_ocean: 'Глубокий океан', warm_ocean: 'Тёплый океан', lukewarm_ocean: 'Умеренно тёплый океан',
+    cold_ocean: 'Холодный океан', frozen_ocean: 'Замёрзший океан', deep_warm_ocean: 'Глубокий тёплый океан',
+    deep_lukewarm_ocean: 'Глубокий умеренно тёплый океан', deep_cold_ocean: 'Глубокий холодный океан', deep_frozen_ocean: 'Глубокий замёрзший океан',
+    river: 'Река', frozen_river: 'Замёрзшая река', beach: 'Пляж', snowy_beach: 'Снежный пляж', stony_shore: 'Каменистый берег',
+    plains: 'Луга', sunflower_plains: 'Подсолнечные луга', forest: 'Лес', flower_forest: 'Цветочный лес',
+    birch_forest: 'Берёзовый лес', old_growth_birch_forest: 'Старый берёзовый лес', dark_forest: 'Тёмный лес',
+    taiga: 'Тайга', old_growth_pine_taiga: 'Старая сосновая тайга', old_growth_spruce_taiga: 'Старая еловая тайга',
+    snowy_taiga: 'Снежная тайга', snowy_plains: 'Снежные луга', ice_spikes: 'Ледяные иглы',
+    swamp: 'Болото', mangrove_swamp: 'Мангровое болото', jungle: 'Джунгли', sparse_jungle: 'Редкие джунгли',
+    bamboo_jungle: 'Бамбуковые джунгли', savanna: 'Саванна', savanna_plateau: 'Саванна-плато', windswept_savanna: 'Ветреная саванна',
+    desert: 'Пустыня', badlands: 'Бесплодные земли', wooded_badlands: 'Лесистые бесплодные земли', eroded_badlands: 'Размытые бесплодные земли',
+    mushroom_fields: 'Грибные поля', mushroom_field_shore: 'Грибной берег',
+    windswept_hills: 'Ветреные холмы', windswept_forest: 'Ветреный лес', windswept_gravelly_hills: 'Ветреные гравийные холмы',
+    stony_peaks: 'Каменистые вершины', jagged_peaks: 'Острые вершины', frozen_peaks: 'Замёрзшие вершины', snowy_slopes: 'Снежные склоны',
+    meadow: 'Луг', grove: 'Роща', cherry_grove: 'Вишнёвая роща', deep_dark: 'Тёмная глубина',
+    dripstone_caves: 'Пещеры с капельником', lush_caves: 'Пышные пещеры', pale_garden: 'Бледный сад',
+    snowy_mountains: 'Снежные горы', desert_hills: 'Пустынные холмы', wooded_hills: 'Лесистые холмы', taiga_hills: 'Холмы тайги',
+    mountain_edge: 'Край гор', jungle_hills: 'Холмы джунглей', birch_forest_hills: 'Холмы берёзового леса',
+    snowy_taiga_hills: 'Холмы снежной тайги', giant_tree_taiga: 'Гигантская тайга', giant_tree_taiga_hills: 'Холмы гигантской тайги',
+    giant_spruce_taiga: 'Гигантская еловая тайга', giant_spruce_taiga_hills: 'Холмы гигантской еловой тайги',
+    seasonal_forest: 'Сезонный лес', rainforest: 'Тропический лес', shrubland: 'Кустарник', desert_lakes: 'Пустынные озёра',
+    taiga_mountains: 'Горы тайги', swamp_hills: 'Холмы болота', modified_jungle: 'Изменённые джунгли', modified_jungle_edge: 'Край изменённых джунглей',
+    tall_birch_hills: 'Холмы высоких берёз', dark_forest_hills: 'Холмы тёмного леса', snowy_taiga_mountains: 'Горы снежной тайги',
+    modified_gravelly_mountains: 'Изменённые гравийные горы', shattered_savanna_plateau: 'Разбитое саванна-плато',
+    modified_wooded_badlands_plateau: 'Изменённое лесистое плато', modified_badlands_plateau: 'Изменённое плато', bamboo_jungle_hills: 'Холмы бамбуковых джунглей'
+};
+
+const seedMap = {
+    worker: null,
+    ready: null,
+    pending: new Map(),
+    metaDone: false,
+    reqId: 0,
+    token: 0,
+    filterSeq: 0,
+    seedText: '',
+    parsed: null,
+    spawn: null,
+    cx: 0,
+    cz: 0,
+    bpp: 8,
+    tilt: false,
+    colors: {},
+    names: {},
+    layer: null,
+    markers: [],
+    strongholds: [],
+    enabled: {},
+    workerKeys: '',
+    info: null
+};
+SEEDMAP_TYPES.forEach((t) => { seedMap.enabled[t.key] = true; });
+let seedScaleFilter = null;
+let seedStructFilter = null;
+
+function seedMapStatus(text) {
+    if (toolsUi.mapStatus) toolsUi.mapStatus.textContent = text;
+}
+function seedMapWorker() {
+    if (seedMap.ready) return seedMap.ready;
+    seedMap.ready = new Promise((resolve, reject) => {
+        let worker;
+        try {
+            worker = new Worker('seedmap/seed-map-worker.js', { type: 'module' });
+        } catch (e) { reject(e); return; }
+        seedMap.worker = worker;
+        const timer = setTimeout(() => {
+            if (!seedMap.metaDone) reject(new Error('движок карты не ответил'));
+        }, 20000);
+        worker.onmessage = (ev) => {
+            const msg = ev.data || {};
+            if (msg.type === 'meta') {
+                clearTimeout(timer);
+                seedMap.metaDone = true;
+                const colors = {};
+                Object.keys(msg.colors || {}).forEach((id) => {
+                    const hex = String(msg.colors[id]);
+                    colors[id] = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+                });
+                seedMap.colors = colors;
+                seedMap.names = msg.names || {};
+                resolve(worker);
+                return;
+            }
+            const done = seedMap.pending.get(msg.id);
+            if (done) {
+                seedMap.pending.delete(msg.id);
+                done(msg);
+            }
+        };
+        worker.onerror = (ev) => {
+            clearTimeout(timer);
+            if (!seedMap.metaDone) reject(new Error((ev && ev.message) || 'ошибка движка карты'));
+        };
+    });
+    seedMap.ready.catch(() => { seedMap.ready = null; });
+    return seedMap.ready;
+}
+function seedMapCall(payload) {
+    return seedMapWorker().then((worker) => new Promise((resolve, reject) => {
+        const id = ++seedMap.reqId;
+        seedMap.pending.set(id, (msg) => {
+            if (msg.ok) resolve(msg);
+            else reject(new Error(msg.error || 'ошибка движка карты'));
+        });
+        worker.postMessage(Object.assign({ id: id }, payload));
+    }));
+}
+function seedMapFail(err, token) {
+    if (token !== seedMap.token) return;
+    console.warn('[Minecraft Hub] Карта по сиду:', err);
+    seedMapStatus('Карта не построилась: движок не загрузился. Проверь сеть и открой «Инструменты» ещё раз.');
+}
+function seedMapUpdateOut() {
+    if (!toolsUi.seedOut) return;
+    const p = seedMap.parsed;
+    const out = toolsUi.seedOut;
+    out.textContent = '';
+    if (!p) return;
+    const line = document.createElement('span');
+    line.className = 'tool-line';
+    line.textContent = (p.word
+        ? 'Сид «' + p.text + '» → ' + String(p.seed) + ' (так Java превращает слово в число).'
+        : 'Сид ' + String(p.seed) + '.');
+    if (seedMap.spawn) {
+        line.appendChild(document.createTextNode(' Спавн: '));
+        line.appendChild(coordButton(seedMap.spawn.x, seedMap.spawn.z));
+        line.appendChild(document.createTextNode(' — игрок появляется здесь.'));
+    } else {
+        line.appendChild(document.createTextNode(' Ищу точку спавна…'));
     }
-    return { parsed: parsed, strongholds: strongholds, slime: slime };
+    out.appendChild(line);
+}
+function seedMapWorkerKeys() {
+    const far = seedMap.bpp >= 32;
+    return SEEDMAP_TYPES
+        .filter((t) => t.key !== 'stronghold' && t.key !== 'spawn' && seedMap.enabled[t.key] && (!far || !t.minor))
+        .map((t) => t.key);
+}
+function seedMapBox() {
+    const worldWidth = (seedMap.tilt ? 768 : 512) * seedMap.bpp;
+    const half = Math.min(worldWidth / 2, 8000);
+    return {
+        x0: Math.floor(seedMap.cx - half),
+        z0: Math.floor(seedMap.cz - half),
+        x1: Math.ceil(seedMap.cx + half),
+        z1: Math.ceil(seedMap.cz + half)
+    };
+}
+function seedMapRequest(progressive) {
+    if (!seedMap.parsed) return;
+    const token = seedMap.token;
+    const filterSeq = seedMap.filterSeq;
+    const seedStr = seedMap.parsed.seed.toString();
+    const cellBlocks = (seedMap.tilt ? 3 : 2) * seedMap.bpp;
+    const worldWidth = (seedMap.tilt ? 768 : 512) * seedMap.bpp;
+    const left = seedMap.cx - worldWidth / 2;
+    const top = seedMap.cz - worldWidth / 2;
+    const keys = seedMapWorkerKeys();
+    seedMap.workerKeys = keys.join(',');
+    if (progressive) {
+        const cb2 = cellBlocks * 2;
+        const fx = Math.floor(left / cb2);
+        const fz = Math.floor(top / cb2);
+        seedMapCall({
+            type: 'render', seed: seedStr, x: fx, z: fz, w: 128, h: 128,
+            scale: cb2, y: cb2 >= 4 ? 15 : 63, structures: null
+        }).then((res) => {
+            if (token !== seedMap.token) return;
+            seedMapSetLayer(res.cells, 128, 128, fx * cb2, fz * cb2, cb2 * 128, false);
+            seedMapStatus('Карта уже видна, уточняю биомы и структуры…');
+        }).catch((err) => seedMapFail(err, token));
+    }
+    const x0 = Math.floor(left / cellBlocks);
+    const z0 = Math.floor(top / cellBlocks);
+    seedMapStatus('Строим карту…');
+    seedMapCall({
+        type: 'render', seed: seedStr, x: x0, z: z0, w: 256, h: 256,
+        scale: cellBlocks, y: cellBlocks >= 4 ? 15 : 63,
+        structures: keys, box: seedMapBox()
+    }).then((res) => {
+        if (token !== seedMap.token) return;
+        if (filterSeq === seedMap.filterSeq) seedMap.markers = res.markers || [];
+        seedMapSetLayer(res.cells, 256, 256, x0 * cellBlocks, z0 * cellBlocks, cellBlocks * 256, true);
+        seedMapUpdateStatusDone();
+    }).catch((err) => seedMapFail(err, token));
+}
+function seedMapSetLayer(cells, w, h, worldLeft, worldTop, worldSize, full) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const g = canvas.getContext('2d');
+    if (!g) return;
+    const img = g.createImageData(w, h);
+    const data = img.data;
+    const colors = seedMap.colors;
+    for (let i = 0; i < w * h; i++) {
+        const rgb = colors[cells[i]] || [36, 52, 78];
+        const o = i * 4;
+        data[o] = rgb[0];
+        data[o + 1] = rgb[1];
+        data[o + 2] = rgb[2];
+        data[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    seedMap.layer = { canvas: canvas, cells: cells, w: w, h: h, worldLeft: worldLeft, worldTop: worldTop, worldSize: worldSize, full: full };
+    seedMapDraw();
+}
+function seedMapBiomeAt(bx, bz) {
+    const L = seedMap.layer;
+    if (!L) return '';
+    const i = Math.floor(((bx - L.worldLeft) / L.worldSize) * L.w);
+    const j = Math.floor(((bz - L.worldTop) / L.worldSize) * L.h);
+    if (i < 0 || j < 0 || i >= L.w || j >= L.h) return '';
+    const id = L.cells[j * L.w + i];
+    const raw = String(seedMap.names[id] || '').split(':').pop();
+    if (!raw) return '';
+    return SEEDMAP_BIOME_RU[raw] || raw;
+}
+function seedMapTiltParams() {
+    return {
+        cos: Math.cos(SEEDMAP_TILT_ANGLE),
+        sin: Math.sin(SEEDMAP_TILT_ANGLE),
+        squash: SEEDMAP_TILT_SQUASH
+    };
+}
+function seedMapProject(bx, bz) {
+    const px = 256 + (bx - seedMap.cx) / seedMap.bpp;
+    const py = 256 + (bz - seedMap.cz) / seedMap.bpp;
+    if (!seedMap.tilt) return { x: px, y: py };
+    const t = seedMapTiltParams();
+    const dx = px - 256, dy = py - 256;
+    return {
+        x: 256 + t.cos * dx - t.sin * dy,
+        y: 256 + t.squash * (t.sin * dx + t.cos * dy)
+    };
+}
+function seedMapBlockAt(px, py) {
+    const dx = px - 256, dy = py - 256;
+    let u, v;
+    if (!seedMap.tilt) {
+        u = dx;
+        v = dy;
+    } else {
+        const t = seedMapTiltParams();
+        const yy = dy / t.squash;
+        u = dx * t.cos + yy * t.sin;
+        v = -dx * t.sin + yy * t.cos;
+    }
+    return { x: seedMap.cx + u * seedMap.bpp, z: seedMap.cz + v * seedMap.bpp };
+}
+function seedMapLayerTransform() {
+    const L = seedMap.layer;
+    const k = L.worldSize / L.w / seedMap.bpp;
+    const offX = 256 + (L.worldLeft - seedMap.cx) / seedMap.bpp;
+    const offZ = 256 + (L.worldTop - seedMap.cz) / seedMap.bpp;
+    if (!seedMap.tilt) return [k, 0, 0, k, offX, offZ];
+    const t = seedMapTiltParams();
+    const rx = offX - 256;
+    const rz = offZ - 256;
+    return [
+        t.cos * k, t.squash * t.sin * k,
+        -t.sin * k, t.squash * t.cos * k,
+        256 + t.cos * rx - t.sin * rz,
+        256 + t.squash * (t.sin * rx + t.cos * rz)
+    ];
+}
+function seedMapAllMarkers() {
+    const out = [];
+    if (seedMap.enabled.stronghold) {
+        seedMap.strongholds.forEach((q) => out.push({ key: 'stronghold', x: q.x, z: q.z, q: q }));
+    }
+    if (seedMap.enabled.spawn && seedMap.spawn) {
+        out.push({ key: 'spawn', x: seedMap.spawn.x, z: seedMap.spawn.z });
+    }
+    seedMap.markers.forEach((m) => {
+        if (seedMap.enabled[m.t]) out.push({ key: m.t, x: m.x, z: m.z });
+    });
+    return out;
+}
+function seedMapVisibleMarkers() {
+    const S = SEEDMAP_CANVAS;
+    return seedMapAllMarkers().filter((m) => {
+        const p = seedMapProject(m.x, m.z);
+        return p.x >= -12 && p.y >= -12 && p.x <= S + 12 && p.y <= S + 12;
+    });
+}
+function seedMapDrawPin(ctx, x, y, r, color) {
+    ctx.beginPath();
+    ctx.arc(x, y, r + (r < 4.5 ? 1 : 1.6), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4, 8, 16, 0.72)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = r < 4.5 ? 0.9 : 1.2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.stroke();
+    if (r >= 4) {
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.4, r * 0.3), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.fill();
+    }
+}
+function seedMapDrawStar(ctx, x, y, r, color) {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+        const ang = (Math.PI / 4) * i - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.36;
+        const px = x + Math.cos(ang) * rad;
+        const py = y + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.stroke();
+}
+function seedMapDrawMarkers(ctx) {
+    const S = SEEDMAP_CANVAS;
+    const list = seedMapAllMarkers();
+    const baseR = seedMap.bpp <= 2 ? 8 : seedMap.bpp <= 8 ? 7 : seedMap.bpp <= 32 ? 4 : 3.2;
+    const ringR = Math.max(4, 112 / seedMap.bpp);
+    list.forEach((m) => {
+        const p = seedMapProject(m.x, m.z);
+        if (p.x < -24 || p.y < -24 || p.x > S + 24 || p.y > S + 24) return;
+        const info = SEEDMAP_TYPE_INFO[m.key];
+        if (!info) return;
+        if (m.key === 'stronghold') {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
+            ctx.strokeStyle = info.color;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            seedMapDrawPin(ctx, p.x, p.y, baseR + 1, info.color);
+        } else if (m.key === 'spawn') {
+            seedMapDrawStar(ctx, p.x, p.y, baseR + 3, info.color);
+        } else {
+            seedMapDrawPin(ctx, p.x, p.y, baseR, info.color);
+        }
+    });
+}
+function seedMapDraw() {
+    const canvas = toolsUi.seedMap;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const S = SEEDMAP_CANVAS;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#081120';
+    ctx.fillRect(0, 0, S, S);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+    ctx.lineWidth = 1;
+    for (let i = 32; i < S; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i + 0.5, 0); ctx.lineTo(i + 0.5, S); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i + 0.5); ctx.lineTo(S, i + 0.5); ctx.stroke();
+    }
+    const L = seedMap.layer;
+    if (L) {
+        const tr = seedMapLayerTransform();
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.setTransform(tr[0], tr[1], tr[2], tr[3], tr[4], tr[5]);
+        ctx.drawImage(L.canvas, 0, 0);
+        ctx.restore();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+    } else {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.font = 'bold 15px Montserrat, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(seedMap.parsed ? 'Строю карту…' : 'Введи сид', S / 2, S / 2);
+        ctx.textAlign = 'left';
+    }
+    seedMapDrawMarkers(ctx);
+}
+function seedMapUpdateStatusDone() {
+    if (!seedMap.parsed) return;
+    if (!seedMap.layer) return;
+    const shown = seedMapVisibleMarkers().filter((m) => m.key !== 'spawn').length;
+    const worldWidth = (seedMap.tilt ? 768 : 512) * seedMap.bpp;
+    const limited = worldWidth / 2 > 8000;
+    let text = 'Карта готова · объектов в кадре: ' + shown + '.';
+    if (limited) text += ' Структуры ищутся в радиусе 8 000 блоков от центра карты.';
+    if (seedMap.bpp >= 32 && SEEDMAP_TYPES.some((t) => t.minor && seedMap.enabled[t.key])) {
+        text += ' На дальнем масштабе мелкие структуры скрыты — приблизь карту.';
+    }
+    text += ' Нажми на карту — покажу биом и координаты.';
+    seedMapStatus(text);
+}
+function seedMapSyncZoomUi() {
+    if (toolsUi.seedScale) toolsUi.seedScale.value = String(seedMap.bpp);
+    if (seedScaleFilter) {
+        modsFilterSync(seedScaleFilter);
+        seedScaleFilter.pick.classList.remove('is-changed');
+    }
+}
+function seedMapSyncStructFilter() {
+    if (!seedStructFilter) return;
+    let on = 0;
+    seedStructFilter.items.forEach((item) => {
+        const active = !!seedMap.enabled[item.dataset.key];
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-checked', active ? 'true' : 'false');
+        if (active) on++;
+    });
+    const total = SEEDMAP_TYPES.length;
+    seedStructFilter.valueEl.textContent = on === total ? 'Все' : on === 0 ? 'Нет' : on + ' из ' + total;
+    seedStructFilter.pick.classList.toggle('is-changed', on !== total);
+}
+function seedMapOnFilterChange() {
+    haptic();
+    const keys = seedMapWorkerKeys();
+    const keysChanged = keys.join(',') !== seedMap.workerKeys;
+    if (!keysChanged) {
+        seedMapHideInfo();
+        seedMapDraw();
+        if (seedMap.layer && seedMap.layer.full) seedMapUpdateStatusDone();
+        return;
+    }
+    const token = seedMap.token;
+    const seq = ++seedMap.filterSeq;
+    seedMap.workerKeys = keys.join(',');
+    seedMapStatus('Обновляю структуры…');
+    seedMapCall({ type: 'structures', seed: seedMap.parsed.seed.toString(), structures: keys, box: seedMapBox() })
+        .then((res) => {
+            if (token !== seedMap.token || seq !== seedMap.filterSeq) return;
+            seedMap.markers = res.markers || [];
+            seedMapDraw();
+            seedMapUpdateStatusDone();
+        }).catch((err) => seedMapFail(err, token));
+}
+function seedMapHideInfo() {
+    seedMap.info = null;
+    if (toolsUi.mapInfo) toolsUi.mapInfo.hidden = true;
+}
+function seedMapSetInfo(info) {
+    seedMap.info = info;
+    if (!toolsUi.mapInfo) return;
+    toolsUi.mapInfo.hidden = false;
+    toolsUi.mapInfoTitle.textContent = info.title;
+    toolsUi.mapInfoSub.textContent = info.sub || '';
+    toolsUi.mapInfoCoords.textContent = 'X ' + info.x + ' · Z ' + info.z;
+    const type = info.key ? SEEDMAP_TYPE_INFO[info.key] : null;
+    toolsUi.mapInfo.style.setProperty('--pin', type ? type.color : 'var(--primary)');
+}
+function seedMapCopyInfo() {
+    if (!seedMap.info) return;
+    const text = seedMap.info.x + ' ' + seedMap.info.z;
+    const done = () => { notify('Координаты скопированы: ' + text); haptic(); };
+    const fallback = () => {
+        try {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            area.remove();
+            done();
+        } catch (e) { notify('Координаты: ' + text); }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+        fallback();
+    }
+}
+function seedMapHit(px, py, maxDist) {
+    const list = seedMapAllMarkers();
+    let best = null;
+    let bestD = maxDist * maxDist;
+    list.forEach((m) => {
+        const p = seedMapProject(m.x, m.z);
+        const dx = p.x - px, dy = p.y - py;
+        const d = dx * dx + dy * dy;
+        if (d <= bestD) { bestD = d; best = m; }
+    });
+    return best;
+}
+function seedMapTap(px, py) {
+    const canvas = toolsUi.seedMap;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const k = SEEDMAP_CANVAS / (rect.width || 1);
+    const hit = seedMapHit(px, py, 20 * k);
+    const block = seedMapBlockAt(px, py);
+    const bx = Math.round(block.x), bz = Math.round(block.z);
+    if (hit) {
+        const info = SEEDMAP_TYPE_INFO[hit.key];
+        let sub = '';
+        if (hit.key === 'stronghold') sub = 'Кольцо ' + hit.q.ring + ' · точка кольца; реальная крепость — в круге 112 блоков вокруг';
+        else if (hit.key === 'spawn') sub = 'Точка появления игрока';
+        else sub = 'Структура Java Edition 1.21';
+        const biome = seedMapBiomeAt(hit.x, hit.z);
+        if (biome) sub += ' · биом: ' + biome;
+        seedMapSetInfo({ key: hit.key, title: info.name, sub: sub, x: hit.x, z: hit.z });
+        haptic();
+        return;
+    }
+    const biome = seedMapBiomeAt(bx, bz);
+    seedMapSetInfo({ key: null, title: 'Точка на карте', sub: biome ? 'Биом: ' + biome : 'Биом не определён', x: bx, z: bz });
+}
+function seedMapPanByScreen(dx, dy) {
+    const canvas = toolsUi.seedMap;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const k = SEEDMAP_CANVAS / (rect.width || 1);
+    const ddx = dx * k, ddy = dy * k;
+    let u, v;
+    if (!seedMap.tilt) {
+        u = ddx;
+        v = ddy;
+    } else {
+        const t = seedMapTiltParams();
+        const yy = ddy / t.squash;
+        u = ddx * t.cos + yy * t.sin;
+        v = -ddx * t.sin + yy * t.cos;
+    }
+    seedMap.cx -= u * seedMap.bpp;
+    seedMap.cz -= v * seedMap.bpp;
+    seedMapDraw();
+}
+function seedMapZoomTo(bpp, anchor) {
+    const ax = anchor ? anchor.x : 256;
+    const ay = anchor ? anchor.y : 256;
+    const block = seedMapBlockAt(ax, ay);
+    const dx = ax - 256, dy = ay - 256;
+    seedMap.bpp = bpp;
+    let u, v;
+    if (!seedMap.tilt) {
+        u = dx;
+        v = dy;
+    } else {
+        const t = seedMapTiltParams();
+        const yy = dy / t.squash;
+        u = dx * t.cos + yy * t.sin;
+        v = -dx * t.sin + yy * t.cos;
+    }
+    seedMap.cx = block.x - u * bpp;
+    seedMap.cz = block.z - v * bpp;
+    seedMapHideInfo();
+    seedMapSyncZoomUi();
+    seedMapDraw();
+    seedMapRequest(true);
+    haptic();
+}
+function seedMapZoomStep(dir, anchor) {
+    // dir > 0 — приблизить (меньше блоков на пиксель), dir < 0 — отдалить.
+    let idx = SEEDMAP_ZOOMS.findIndex((z) => z.bpp === seedMap.bpp);
+    if (idx < 0) idx = 1;
+    const next = Math.max(0, Math.min(SEEDMAP_ZOOMS.length - 1, idx - dir));
+    if (next === idx) return false;
+    seedMapZoomTo(SEEDMAP_ZOOMS[next].bpp, anchor);
+    return true;
+}
+function seedMapSetTilt(tilt) {
+    if (seedMap.tilt === tilt) return;
+    seedMap.tilt = tilt;
+    if (toolsUi.map2d) {
+        toolsUi.map2d.classList.toggle('is-active', !tilt);
+        toolsUi.map2d.setAttribute('aria-pressed', tilt ? 'false' : 'true');
+    }
+    if (toolsUi.map3d) {
+        toolsUi.map3d.classList.toggle('is-active', tilt);
+        toolsUi.map3d.setAttribute('aria-pressed', tilt ? 'true' : 'false');
+    }
+    seedMapHideInfo();
+    seedMapDraw();
+    seedMapRequest(true);
+    haptic();
+}
+function seedMapBindCanvas(canvas) {
+    if (canvas.dataset.mapBound) return;
+    canvas.dataset.mapBound = '1';
+    const pointers = new Map();
+    let gesture = null;
+    const toCanvas = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (clientX - rect.left) * SEEDMAP_CANVAS / (rect.width || 1),
+            y: (clientY - rect.top) * SEEDMAP_CANVAS / (rect.height || 1)
+        };
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        pointers.set(e.pointerId, { cx: e.clientX, cy: e.clientY });
+        if (pointers.size === 1) {
+            gesture = {
+                mode: 'tap', startX: e.clientX, startY: e.clientY,
+                lastX: e.clientX, lastY: e.clientY,
+                moved: false
+            };
+        } else if (pointers.size === 2) {
+            const pts = Array.from(pointers.values());
+            const dist = Math.hypot(pts[0].cx - pts[1].cx, pts[0].cy - pts[1].cy) || 1;
+            gesture = {
+                mode: 'pinch', startDist: dist, ratio0: 1,
+                mid: { x: (pts[0].cx + pts[1].cx) / 2, y: (pts[0].cy + pts[1].cy) / 2 },
+                moved: true, zooms: 0
+            };
+        }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { cx: e.clientX, cy: e.clientY });
+        if (!gesture) return;
+        if (gesture.mode === 'tap' && pointers.size === 1) {
+            if (!gesture.moved) {
+                const rect = canvas.getBoundingClientRect();
+                const k = SEEDMAP_CANVAS / (rect.width || 1);
+                if (Math.hypot(e.clientX - gesture.startX, e.clientY - gesture.startY) * k > 7) gesture.moved = true;
+            }
+            if (!gesture.moved) return;
+            seedMapPanByScreen(e.clientX - gesture.lastX, e.clientY - gesture.lastY);
+            gesture.lastX = e.clientX;
+            gesture.lastY = e.clientY;
+        } else if (gesture.mode === 'pinch' && pointers.size >= 2) {
+            const pts = Array.from(pointers.values()).slice(0, 2);
+            const dist = Math.hypot(pts[0].cx - pts[1].cx, pts[0].cy - pts[1].cy) || 1;
+            const mid = { x: (pts[0].cx + pts[1].cx) / 2, y: (pts[0].cy + pts[1].cy) / 2 };
+            const ddx = mid.x - gesture.mid.x;
+            const ddy = mid.y - gesture.mid.y;
+            if (ddx || ddy) {
+                seedMapPanByScreen(ddx, ddy);
+                gesture.mid = mid;
+            }
+            const ratio = dist / gesture.startDist;
+            if (gesture.zooms < 1 && ratio / gesture.ratio0 > 1.6) {
+                if (seedMapZoomStep(1, toCanvas(mid.x, mid.y))) gesture.zooms = 1;
+                gesture.ratio0 = ratio;
+            } else if (gesture.zooms > -1 && ratio / gesture.ratio0 < 0.625) {
+                if (seedMapZoomStep(-1, toCanvas(mid.x, mid.y))) gesture.zooms = -1;
+                gesture.ratio0 = ratio;
+            }
+        }
+    });
+    const finish = (e, canceled) => {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.delete(e.pointerId);
+        try { canvas.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        if (!gesture) return;
+        if (gesture.mode === 'tap') {
+            if (pointers.size > 0) return;
+            const g = gesture;
+            gesture = null;
+            if (canceled) return;
+            if (!g.moved) {
+                const pt = toCanvas(e.clientX, e.clientY);
+                seedMapTap(pt.x, pt.y);
+                return;
+            }
+            seedMapHideInfo();
+            seedMapRequest(false);
+            return;
+        }
+        if (gesture.mode === 'pinch') {
+            if (pointers.size > 0) { gesture.moved = true; return; }
+            gesture = null;
+            if (canceled) return;
+            seedMapHideInfo();
+            seedMapRequest(false);
+        }
+    };
+    canvas.addEventListener('pointerup', (e) => finish(e, false));
+    canvas.addEventListener('pointercancel', (e) => finish(e, true));
+    canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const pt = toCanvas(e.clientX, e.clientY);
+        seedMapZoomStep(e.deltaY < 0 ? 1 : -1, pt);
+    }, { passive: false });
+}
+function seedMapSetupUi() {
+    const sel = $('toolSeedScale');
+    const pick = $('toolScalePick');
+    const valueEl = $('toolScaleValue');
+    const menu = $('toolScaleMenu');
+    if (sel && pick && menu) {
+        const list = menu.querySelector('.mods-menu-list') || menu;
+        seedScaleFilter = { filter: pick.parentElement, sel: sel, pick: pick, valueEl: valueEl, menu: menu, list: list, items: [] };
+        Array.from(sel.options).forEach((opt) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'mods-option';
+            item.setAttribute('role', 'option');
+            item.setAttribute('aria-selected', 'false');
+            item.dataset.value = opt.value;
+            item.textContent = opt.textContent;
+            item.addEventListener('click', () => {
+                const bpp = parseInt(opt.value, 10) || 8;
+                sel.value = opt.value;
+                modsFilterClose(seedScaleFilter);
+                if (bpp !== seedMap.bpp) seedMapZoomTo(bpp);
+            });
+            list.appendChild(item);
+            seedScaleFilter.items.push(item);
+        });
+        pick.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pick.getAttribute('aria-expanded') === 'true') modsFilterClose(seedScaleFilter);
+            else modsFilterOpen(seedScaleFilter);
+        });
+        MODS_FILTERS.push(seedScaleFilter);
+        seedMapSyncZoomUi();
+    }
+    const sPick = $('toolStructPick');
+    const sMenu = $('toolStructMenu');
+    const sList = $('toolStructList');
+    const sValue = $('toolStructValue');
+    if (sPick && sMenu && sList) {
+        seedStructFilter = { filter: sPick.parentElement, pick: sPick, menu: sMenu, list: sList, valueEl: sValue, items: [] };
+        SEEDMAP_TYPES.forEach((t) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'mods-option is-active';
+            item.setAttribute('role', 'checkbox');
+            item.setAttribute('aria-checked', 'true');
+            item.dataset.key = t.key;
+            const dot = document.createElement('span');
+            dot.className = 'tool-struct-dot';
+            dot.style.background = t.color;
+            const label = document.createElement('span');
+            label.textContent = t.name;
+            item.appendChild(dot);
+            item.appendChild(label);
+            item.addEventListener('click', () => {
+                seedMap.enabled[t.key] = !seedMap.enabled[t.key];
+                seedMapSyncStructFilter();
+                seedMapOnFilterChange();
+            });
+            sList.appendChild(item);
+            seedStructFilter.items.push(item);
+        });
+        sPick.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (sPick.getAttribute('aria-expanded') === 'true') modsFilterClose(seedStructFilter);
+            else modsFilterOpen(seedStructFilter);
+        });
+        MODS_FILTERS.push(seedStructFilter);
+        seedMapSyncStructFilter();
+    }
+    const canvas = toolsUi.seedMap;
+    if (canvas) seedMapBindCanvas(canvas);
+    const on = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', fn);
+    };
+    on('toolMapZoomIn', () => seedMapZoomStep(1));
+    on('toolMapZoomOut', () => seedMapZoomStep(-1));
+    on('toolMapCenter', () => {
+        if (!seedMap.spawn) return;
+        seedMap.cx = seedMap.spawn.x;
+        seedMap.cz = seedMap.spawn.z;
+        seedMapHideInfo();
+        seedMapDraw();
+        seedMapRequest(true);
+        haptic();
+    });
+    on('toolMap2d', () => seedMapSetTilt(false));
+    on('toolMap3d', () => seedMapSetTilt(true));
+    on('toolMapInfoClose', () => seedMapHideInfo());
+    on('toolMapInfoCopy', () => seedMapCopyInfo());
 }
 function openTools() {
     if (!toolsUi.overlay) return;
@@ -5609,157 +6388,36 @@ function openTools() {
 function closeTools() {
     if (!toolsUi.overlay || toolsUi.overlay.hidden) return;
     toolsUi.overlay.hidden = true;
+    closeAllModsFilters();
     syncSheetOpen();
     updateBackButton();
     dropSheet();
     if (toolsTrigger && toolsTrigger.focus) toolsTrigger.focus();
 }
-function drawSeedMap(world, range) {
-    const canvas = toolsUi.seedMap;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const W = canvas.width, H = canvas.height;
-    const half = range / 2;
-    const toX = (x) => ((x + half) / range) * W;
-    const toY = (z) => ((z + half) / range) * H;
-    ctx.fillStyle = '#101c2c';
-    ctx.fillRect(0, 0, W, H);
-    // Слайм-чанки: зелёные клетки 16x16 блоков (точно, Java Edition).
-    if (world.slime) {
-        const s = world.slime;
-        const cell = (16 / range) * W;
-        ctx.fillStyle = 'rgba(74, 222, 128, 0.78)';
-        for (let j = 0; j < s.h; j++) {
-            for (let i = 0; i < s.w; i++) {
-                if (!s.table[j * s.w + i]) continue;
-                ctx.fillRect(toX((s.cxMin + i) * 16), toY((s.czMin + j) * 16), Math.max(1.5, cell), Math.max(1.5, cell));
-            }
-        }
-    }
-    // Сетка и подписи координат.
-    const step = range <= 500 ? 100 : range <= 6000 ? 1000 : range <= 13000 ? 2000 : range <= 25000 ? 5000 : 10000;
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1;
-    ctx.font = '11px sans-serif';
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    for (let v = -Math.floor(half / step) * step; v <= half; v += step) {
-        const px = toX(v);
-        const pz = toY(v);
-        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, pz); ctx.lineTo(W, pz); ctx.stroke();
-        ctx.fillText(String(v), px + 3, H - 6);
-    }
-    // Оси через 0,0.
-    const cx = toX(0), cy = toY(0);
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
-    // Крепости: круг 112 блоков — куда игра может сдвинуть крепость, и точка кольца.
-    const rad = (112 / range) * W;
-    world.strongholds.forEach((p) => {
-        if (Math.abs(p.x) > half + 112 || Math.abs(p.z) > half + 112) return;
-        const x = toX(p.x), y = toY(p.z);
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.75)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(x, y, Math.max(3, rad), 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#c084fc';
-        ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1; ctx.stroke();
-        if (p.x >= -half && p.x <= half && p.z >= -half && p.z <= half) {
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold 10px sans-serif';
-            ctx.fillText('Крепость ' + p.n, x + 7, y - 5);
-        }
-    });
-    // Точка отсчёта 0,0 (не спавн).
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(cx - 6, cy); ctx.lineTo(cx + 6, cy); ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.fillText('0,0', cx + 7, cy + 12);
-}
-function coordButton(x, z) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = 'X ' + x + ', Z ' + z;
-    b.setAttribute('aria-label', 'Скопировать X ' + x + ', Z ' + z);
-    b.addEventListener('click', async () => {
-        const text = x + ' ' + z;
-        try {
-            if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
-            else throw new Error('no clip');
-            notify('Координаты скопированы: ' + text);
-        } catch (e) { notify('Координаты: ' + text); }
-    });
-    return b;
-}
 function updateSeedMap() {
     if (!toolsUi.seedMap) return;
     const seedText = toolsUi.seed && toolsUi.seed.value.trim() ? toolsUi.seed.value.trim() : '0';
-    const range = toolsUi.seedScale ? parseInt(toolsUi.seedScale.value, 10) || 6000 : 6000;
-    const world = buildSeedWorld(seedText, range);
-    drawSeedMap(world, range);
-    const p = world.parsed;
-    if (toolsUi.seedOut) {
-        toolsUi.seedOut.textContent = (p.word
-            ? 'Сид «' + p.text + '» → ' + String(p.seed) + ' (так Java превращает слово в число). '
-            : 'Сид ' + String(p.seed) + '. ') +
-            '0,0 — точка отсчёта, а не спавн: реальный спавн игра ищет рядом, по биому.';
-    }
-    if (!toolsUi.seedList) return;
-    const list = toolsUi.seedList;
-    list.textContent = '';
-    const half = range / 2;
-    const head = (text) => { const el = document.createElement('span'); el.className = 'tool-head'; el.textContent = text; list.appendChild(el); };
-    const note = (text) => { const el = document.createElement('span'); el.className = 'tool-note'; el.textContent = text; list.appendChild(el); };
-    const line = (label, x, z, suffix) => {
-        const el = document.createElement('span');
-        el.className = 'tool-line';
-        el.textContent = label + ': ';
-        el.appendChild(coordButton(x, z));
-        if (suffix) el.appendChild(document.createTextNode(suffix));
-        list.appendChild(el);
-    };
-    const distOf = (q) => Math.round(Math.hypot(q.x, q.z));
-    // Крепости: в окне или ближайшие.
-    const shownSh = world.strongholds.filter((q) => Math.abs(q.x) <= half && Math.abs(q.z) <= half);
-    if (shownSh.length) {
-        shownSh.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-        head('Крепости в окне: ' + shownSh.length + ' · точка кольца (до поиска биома)');
-        shownSh.slice(0, 12).forEach((q) => {
-            line('Кольцо ' + q.ring + ' · №' + q.n + ' · ' + distOf(q) + ' бл. от 0,0', q.x, q.z, ' — реальная крепость в круге 112 блоков');
-        });
-        if (shownSh.length > 12) note('В списке 12 ближайших из ' + shownSh.length + ' в окне; остальные точки видны на карте.');
-    } else {
-        const nearest = world.strongholds.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 3);
-        head('В этом окне крепостей нет. Ближайшие:');
-        nearest.forEach((q) => {
-            line('Кольцо ' + q.ring + ' · №' + q.n + ' · ' + distOf(q) + ' бл. от 0,0', q.x, q.z, '');
-        });
-        note('Чтобы увидеть крепость на карте, выбери участок побольше.');
-    }
-    // Слайм-чанки: ближайшие к 0,0.
-    if (world.slime) {
-        const s = world.slime;
-        head('Слайм-чанки (точно, Java Edition): ' + s.count + ' из ' + (s.w * s.h) + ' чанков в окне');
-        const near = [];
-        for (let j = 0; j < s.h; j++) {
-            for (let i = 0; i < s.w; i++) {
-                if (!s.table[j * s.w + i]) continue;
-                const bx = (s.cxMin + i) * 16 + 8, bz = (s.czMin + j) * 16 + 8;
-                near.push({ x: bx, z: bz, d: bx * bx + bz * bz });
-            }
-        }
-        near.sort((a, b) => a.d - b.d);
-        near.slice(0, 5).forEach((q, i) => {
-            line((i === 0 ? 'Ближайший слайм-чанк' : 'Ещё слайм-чанк') + ' (' + Math.round(Math.sqrt(q.d)) + ' бл.)', q.x, q.z, ' — центр чанка 16×16');
-        });
-    } else {
-        note('Слайм-чанки (16×16 блоков) на таком масштабе не рисуются: выбери участок 6000×6000 блоков или меньше.');
-    }
-    note('Только Java Edition: в Bedrock алгоритмы другие. Точно: сид, слайм-чанки (1.8+), точки колец крепостей (1.19.3+; в 1.9–1.19.2 кольца после первого зависят от биомов). Примерно: игра сдвигает крепость не дальше 112 блоков от точки кольца к подходящему биому (круг на карте). Деревни, данжи и адские крепости не показаны: без генератора биомов их координаты были бы выдумкой.');
+    const parsed = parseMcSeed(seedText);
+    const token = ++seedMap.token;
+    seedMap.seedText = seedText;
+    seedMap.parsed = parsed;
+    seedMap.spawn = null;
+    seedMap.layer = null;
+    seedMap.markers = [];
+    seedMap.workerKeys = '';
+    seedMap.strongholds = mcStrongholds(parsed.seed);
+    seedMapHideInfo();
+    seedMapUpdateOut();
+    seedMapStatus('Загружаю движок карты…');
+    seedMapDraw();
+    seedMapCall({ type: 'spawn', seed: parsed.seed.toString() }).then((res) => {
+        if (token !== seedMap.token) return;
+        seedMap.spawn = res.spawn || { x: 0, z: 0 };
+        seedMap.cx = seedMap.spawn.x;
+        seedMap.cz = seedMap.spawn.z;
+        seedMapUpdateOut();
+        seedMapRequest(true);
+    }).catch((err) => seedMapFail(err, token));
 }
 
 function xpForLevel(level) {
@@ -5919,7 +6577,11 @@ function cacheElements() {
     ui.toolsBtn = $('toolsBtn');
     toolsUi.btn = $('toolsBtn'); toolsUi.overlay = $('toolsOverlay'); toolsUi.close = $('toolsClose');
     toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
-    toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut'); toolsUi.seedList = $('toolSeedList');
+    toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut');
+    toolsUi.mapStatus = $('toolMapStatus');
+    toolsUi.mapInfo = $('toolMapInfo'); toolsUi.mapInfoTitle = $('toolMapInfoTitle'); toolsUi.mapInfoSub = $('toolMapInfoSub');
+    toolsUi.mapInfoCoords = $('toolMapInfoCoords'); toolsUi.mapInfoCopy = $('toolMapInfoCopy'); toolsUi.mapInfoClose = $('toolMapInfoClose');
+    toolsUi.map2d = $('toolMap2d'); toolsUi.map3d = $('toolMap3d');
     toolsUi.xpFrom = $('toolXpFrom'); toolsUi.xpTo = $('toolXpTo'); toolsUi.xpOut = $('toolXpOut');
     toolsUi.coordX = $('toolCoordX'); toolsUi.coordZ = $('toolCoordZ'); toolsUi.coordOut = $('toolCoordOut');
     toolsUi.distX1 = $('toolDistX1'); toolsUi.distZ1 = $('toolDistZ1'); toolsUi.distX2 = $('toolDistX2'); toolsUi.distZ2 = $('toolDistZ2'); toolsUi.distOut = $('toolDistOut');
@@ -6088,7 +6750,7 @@ function bindEvents() {
         toolsUi.seed.value = String(Math.floor(Math.random() * 9000000000) + 1000000);
         updateSeedMap();
     });
-    if (toolsUi.seedScale) toolsUi.seedScale.addEventListener('change', updateSeedMap);
+    seedMapSetupUi();
     [toolsUi.xpFrom, toolsUi.xpTo].forEach((el) => { if (el) el.addEventListener('input', updateXpCalc); });
     [toolsUi.coordX, toolsUi.coordZ].forEach((el) => { if (el) el.addEventListener('input', updateCoordCalc); });
     [toolsUi.distX1, toolsUi.distZ1, toolsUi.distX2, toolsUi.distZ2].forEach((el) => { if (el) el.addEventListener('input', updateDistCalc); });

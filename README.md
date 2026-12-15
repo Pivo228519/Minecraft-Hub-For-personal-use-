@@ -32,16 +32,19 @@
 | `style.css` | темы, стекло, слабый режим, все окна |
 | `skinview3d.js` | 3D-вьювер скинов (отдельный файл, грузится только когда нужен 3D) |
 | `loader.gif` | экран загрузки при входе |
+| `seedmap/seed-map-worker.js` | фоновый расчёт карты мира по сиду (Web Worker) |
+| `seedmap/seed_engine.js`, `seedmap/seed_engine.wasm` | движок генерации Minecraft Java 1.21 (Cubiomes, MIT; сборка seedmaps-engine-wasm, MIT) |
 
 ## Версии
 
-Актуальная версия — **9.30** (см. CHANGELOG в приложении и git log).
+Актуальная версия — **9.31** (см. CHANGELOG в приложении и git log).
 
 ## Зависимости
 
 - Каталог скинов: [Mosaicary API](https://mosaicary.com/developers) — открытый, без ключа.
 - Моды: [Modrinth API v2](https://docs.modrinth.com/api/) — без ключа.
 - 3D: skinview3d (локальный файл с фолбэком на CDN).
+- Карта мира по сиду: Cubiomes (MIT) в виде WebAssembly, локальные файлы в `seedmap/`; считается в браузере, без сети.
 - Шрифт: Montserrat (Google Fonts).
 
 ## Правила разработки (для будущих правок)
