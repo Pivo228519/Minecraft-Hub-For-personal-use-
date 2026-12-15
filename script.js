@@ -1537,6 +1537,68 @@ function modsFilterOpen(filter) {
     requestAnimationFrame(() => { filter.menu.style.maxHeight = listH + 'px'; });
 }
 function closeAllModsFilters() { MODS_FILTERS.forEach(modsFilterClose); }
+function enhanceToolSelects() {
+    const selects = Array.from(document.querySelectorAll('#toolsOverlay select')).filter((sel) => sel.id !== 'toolSeedScale' && !sel.classList.contains('mods-native') && !(sel.parentElement && sel.parentElement.classList.contains('mods-filter')));
+    selects.forEach((sel) => {
+        const label = document.querySelector('label[for="' + sel.id + '"]');
+        const title = label ? label.textContent.trim() : sel.id;
+        const filter = document.createElement('div');
+        filter.className = 'mods-filter tool-filter';
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'mods-pick';
+        pick.setAttribute('aria-expanded', 'false');
+        const titleEl = document.createElement('span');
+        titleEl.className = 'mods-pick-title';
+        titleEl.textContent = title;
+        const valueEl = document.createElement('span');
+        valueEl.className = 'mods-pick-value';
+        const caret = document.createElement('span');
+        caret.className = 'mods-pick-caret';
+        caret.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-chevron-down"></use></svg>';
+        pick.append(titleEl, valueEl, caret);
+        const menu = document.createElement('div');
+        menu.className = 'mods-menu';
+        menu.setAttribute('aria-hidden', 'true');
+        const list = document.createElement('div');
+        list.className = 'mods-menu-list';
+        menu.appendChild(list);
+        const parent = sel.parentNode;
+        parent.insertBefore(filter, sel);
+        filter.appendChild(pick);
+        sel.classList.add('mods-native');
+        sel.tabIndex = -1;
+        sel.setAttribute('aria-hidden', 'true');
+        filter.appendChild(sel);
+        filter.appendChild(menu);
+        const f = { filter, sel, pick, valueEl, menu, list, items: [] };
+        Array.from(sel.options).forEach((opt) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'mods-option';
+            item.setAttribute('role', 'option');
+            item.dataset.value = opt.value;
+            item.textContent = opt.textContent;
+            item.addEventListener('click', () => {
+                if (sel.value !== opt.value) {
+                    sel.value = opt.value;
+                    modsFilterSync(f);
+                    sel.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                modsFilterClose(f);
+            });
+            list.appendChild(item);
+            f.items.push(item);
+        });
+        pick.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pick.getAttribute('aria-expanded') === 'true') modsFilterClose(f);
+            else modsFilterOpen(f);
+        });
+        MODS_FILTERS.push(f);
+        modsFilterSync(f);
+    });
+}
 function modsFilterSync(filter) {
     const opt = filter.sel.options[filter.sel.selectedIndex];
     const text = opt ? opt.textContent : '';
@@ -3350,6 +3412,7 @@ let workshopNick = '';
 let workshopView = '3d';
 let workshopScale = 6;
 let workshopTool = 'brush';
+let workshopMirrorEnabled = false;
 let workshopColor = '#00e5ff';
 let workshopUndoStack = [];
 let workshopRedoStack = [];
@@ -4591,6 +4654,53 @@ async function loadWorkshopTexture() {
     }
 }
 
+async function importWorkshopSkin(event) {
+    const input = event && event.target ? event.target : ui.workshopImportInput;
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\/png$/i.test(file.type) && !/\.png$/i.test(file.name)) {
+        notify('Нужен файл PNG');
+        if (input) input.value = '';
+        return;
+    }
+    let img = null;
+    try {
+        const url = URL.createObjectURL(file);
+        img = await loadImageSafe(url, 10000);
+        URL.revokeObjectURL(url);
+    } catch (e) { img = null; }
+    if (!img) { notify('Не удалось открыть PNG'); if (input) input.value = ''; return; }
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const okSize = (w === 64 && h === 64) || (w === 64 && h === 32) || (w === 128 && h === 128);
+    if (!okSize) {
+        notify('Размер PNG должен быть 64×64, 64×32 или 128×128');
+        if (input) input.value = '';
+        return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { notify('Ошибка холста'); if (input) input.value = ''; return; }
+    ctx.imageSmoothingEnabled = false;
+    if (w === 64 && h === 32) {
+        const fixed = legacySkinTo64x64(img);
+        if (fixed) ctx.drawImage(fixed, 0, 0, 64, 64);
+        else ctx.drawImage(img, 0, 0, 64, 32, 0, 0, 64, 32);
+    } else {
+        ctx.drawImage(img, 0, 0, w, h, 0, 0, 64, 64);
+    }
+    workshopTex = canvas;
+    workshopNick = (ui.nickname && ui.nickname.textContent.trim()) || 'imported';
+    workshopUndoStack = [];
+    workshopRedoStack = [];
+    drawWorkshop();
+    syncWorkshopModel();
+    renderWorkshopColors();
+    workshopAutosaveSoon();
+    notify('Скин импортирован');
+    if (input) input.value = '';
+}
 function drawWorkshop() {
     if (!workshopTex || !ui.workshopCanvas) return;
     const canvas = ui.workshopCanvas;
@@ -4864,6 +4974,44 @@ function workshopFill(x, y) {
     workshopAutosaveSoon();
 }
 
+function toggleWorkshopMirror() {
+    workshopMirrorEnabled = !workshopMirrorEnabled;
+    if (ui.workshopMirror) {
+        ui.workshopMirror.setAttribute('aria-pressed', workshopMirrorEnabled ? 'true' : 'false');
+        ui.workshopMirror.textContent = workshopMirrorEnabled ? 'Зеркало: вкл' : 'Зеркало: выкл';
+    }
+    notify(workshopMirrorEnabled ? 'Зеркало включено' : 'Зеркало выключено');
+}
+function mirrorSkinCoords(x, y) {
+    const selfBlocks = [
+        { x0: 0, y0: 0, w: 8, h: 8 },
+        { x0: 32, y0: 0, w: 8, h: 8 },
+        { x0: 16, y0: 16, w: 8, h: 12 },
+        { x0: 16, y0: 32, w: 8, h: 12 }
+    ];
+    for (const b of selfBlocks) {
+        if (x >= b.x0 && x < b.x0 + b.w && y >= b.y0 && y < b.y0 + b.h) {
+            return { x: b.x0 + (b.w - 1 - (x - b.x0)), y };
+        }
+    }
+    const pairs = [
+        { sx: 40, sy: 16, w: 4, h: 12, dx: 32, dy: 48 },
+        { sx: 40, sy: 32, w: 4, h: 12, dx: 48, dy: 48 },
+        { sx: 0, sy: 16, w: 4, h: 12, dx: 16, dy: 48 },
+        { sx: 0, sy: 32, w: 4, h: 12, dx: 0, dy: 48 }
+    ];
+    for (const p of pairs) {
+        if (x >= p.sx && x < p.sx + p.w && y >= p.sy && y < p.sy + p.h) {
+            const ox = x - p.sx, oy = y - p.sy;
+            return { x: p.dx + (p.w - 1 - ox), y: p.dy + oy };
+        }
+        if (x >= p.dx && x < p.dx + p.w && y >= p.dy && y < p.dy + p.h) {
+            const ox = x - p.dx, oy = y - p.dy;
+            return { x: p.sx + (p.w - 1 - ox), y: p.sy + oy };
+        }
+    }
+    return null;
+}
 function workshopPaintTexel(point) {
     if (!workshopTex || !point) return;
     const ctx = workshopTex.getContext('2d');
@@ -4886,6 +5034,16 @@ function workshopPaintTexel(point) {
     else {
         ctx.fillStyle = workshopColor;
         ctx.fillRect(point.x, point.y, 1, 1);
+    }
+    if (workshopMirrorEnabled) {
+        const mirrored = mirrorSkinCoords(point.x, point.y);
+        if (mirrored && (mirrored.x !== point.x || mirrored.y !== point.y)) {
+            if (workshopTool === 'eraser') ctx.clearRect(mirrored.x, mirrored.y, 1, 1);
+            else {
+                ctx.fillStyle = workshopColor;
+                ctx.fillRect(mirrored.x, mirrored.y, 1, 1);
+            }
+        }
     }
     if (workshopView === '2d') drawWorkshop();
     syncWorkshopModel();
@@ -5267,25 +5425,26 @@ async function uploadBlobForTelegram(blob, fileName) {
     return '';
 }
 
-async function saveWorkshopPng() {
+async function saveWorkshopPng(size) {
+    size = size || 64;
     if (!workshopTex) return;
-    const btn = ui.workshopSave;
+    const btn = size === 128 ? ui.workshopSaveHd : ui.workshopSave;
     btn.disabled = true;
     const oldHtml = btn.innerHTML;
     btn.textContent = '⏳ Готовим файл...';
     try {
         // Чистый холст 64x64 без сетки: готовая развёртка для игры.
         const clean = document.createElement('canvas');
-        clean.width = 64;
-        clean.height = 64;
+        clean.width = size;
+        clean.height = size;
         const cctx = clean.getContext('2d');
         if (!cctx) throw new Error('ctx');
         cctx.imageSmoothingEnabled = false;
-        cctx.drawImage(workshopTex, 0, 0, 64, 64);
+        cctx.drawImage(workshopTex, 0, 0, size, size);
         const blob = await new Promise((resolve) => clean.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('blob');
         const safe = String(workshopNick || 'skin').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'skin';
-        const fileName = safe + '-skin-64x64.png';
+        const fileName = safe + '-skin-' + size + 'x' + size + '.png';
 
         // 1) Прямая HTTPS-ссылка на файл, затем менеджер загрузок Telegram по этой ссылке.
         let tgState = 'no';
@@ -6998,6 +7157,10 @@ function cacheElements() {
     ui.workshopZoomIn = $('workshopZoomIn');
     ui.workshopZoomOut = $('workshopZoomOut');
     ui.workshopSave = $('workshopSave');
+    ui.workshopSaveHd = $('workshopSaveHd');
+    ui.workshopMirror = $('workshopMirror');
+    ui.workshopImport = $('workshopImport');
+    ui.workshopImportInput = $('workshopImportInput');
     ui.workshopPanUp = $('workshopPanUp');
     ui.workshopPanDown = $('workshopPanDown');
     ui.copyBtn = $('copyBtn');
@@ -7119,7 +7282,11 @@ function bindEvents() {
         syncWorkshopColorDot();
         syncWorkshopTools();
     });
-    ui.workshopSave.addEventListener('click', saveWorkshopPng);
+    ui.workshopSave.addEventListener('click', () => saveWorkshopPng(64));
+    if (ui.workshopSaveHd) ui.workshopSaveHd.addEventListener('click', () => saveWorkshopPng(128));
+    if (ui.workshopMirror) ui.workshopMirror.addEventListener('click', toggleWorkshopMirror);
+    if (ui.workshopImport) ui.workshopImport.addEventListener('click', () => ui.workshopImportInput && ui.workshopImportInput.click());
+    if (ui.workshopImportInput) ui.workshopImportInput.addEventListener('change', importWorkshopSkin);
     if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
     if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
@@ -7197,6 +7364,22 @@ function bindEvents() {
     toolsUi.raidDiff = $('toolRaidDiff'); toolsUi.raidOmen = $('toolRaidOmen'); toolsUi.raidEdition = $('toolRaidEdition'); toolsUi.raidOut = $('toolRaidOut');
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
+    [toolsUi.villBase, toolsUi.villDemand, toolsUi.villRep, toolsUi.villHero].forEach((el) => { if (el) el.addEventListener('input', updateVillPriceCalc); });
+    if (toolsUi.villMult) toolsUi.villMult.addEventListener('change', updateVillPriceCalc);
+    if (toolsUi.villEdition) toolsUi.villEdition.addEventListener('change', updateVillPriceCalc);
+    [toolsUi.repTrades, toolsUi.repCures, toolsUi.repHits].forEach((el) => { if (el) el.addEventListener('input', updateRepCalc); });
+    [toolsUi.spawnBlock, toolsUi.spawnSky].forEach((el) => { if (el) el.addEventListener('input', updateSpawnCalc); });
+    if (toolsUi.spawnDim) toolsUi.spawnDim.addEventListener('change', updateSpawnCalc);
+    if (toolsUi.spawnEdition) toolsUi.spawnEdition.addEventListener('change', updateSpawnCalc);
+    [toolsUi.armorDamage, toolsUi.armorProt].forEach((el) => { if (el) el.addEventListener('input', updateArmorCalc); });
+    if (toolsUi.armorType) toolsUi.armorType.addEventListener('change', updateArmorCalc);
+    [toolsUi.raidOmen].forEach((el) => { if (el) el.addEventListener('input', updateRaidCalc); });
+    if (toolsUi.raidDiff) toolsUi.raidDiff.addEventListener('change', updateRaidCalc);
+    if (toolsUi.raidEdition) toolsUi.raidEdition.addEventListener('change', updateRaidCalc);
+    if (toolsUi.villXp) toolsUi.villXp.addEventListener('input', updateVillXpCalc);
+    [toolsUi.mineEff, toolsUi.mineHaste].forEach((el) => { if (el) el.addEventListener('input', updateMineCalc); });
+    if (toolsUi.mineBlock) toolsUi.mineBlock.addEventListener('change', updateMineCalc);
+    if (toolsUi.mineTool) toolsUi.mineTool.addEventListener('change', updateMineCalc);
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);
@@ -7220,6 +7403,7 @@ if (modsUi.searchBtn) modsUi.searchBtn.addEventListener('click', () => loadMods(
 if (modsUi.query) modsUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadMods(true); } });
 [modsUi.category, modsUi.loader, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => loadMods(true)));
 setupModsFilters();
+enhanceToolSelects();
 if (modsUi.srcModrinth) modsUi.srcModrinth.addEventListener('click', () => modsSetSource('modrinth'));
 if (modsUi.srcCurse) modsUi.srcCurse.addEventListener('click', () => modsSetSource('curse'));
 if (modsUi.srcInside) modsUi.srcInside.addEventListener('click', () => modsSetSource('inside'));
