@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.28'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.29'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Экран загрузки снова в порядке: гифка с кубиком Minecraft Hub починена (после сжатия цвета сломались) и снова крутится при входе.',
     'Карта по сиду исправлена: убраны выдуманные деревни, данжи и адские крепости. Теперь на ней только точное из Java Edition — слайм-чанки и кольца крепостей (128 точек; реальная крепость стоит не дальше 112 блоков от точки кольца). Под картой честно написано, что точное, а что примерное.',
     'Новое: в «Мастерской» кнопка «Скин по описанию» — пишешь словами, нейросеть рисует картинку, а приложение собирает из неё готовый скин 64×64.',
     'Новое: раздел «Инструменты» — карта по сиду (слайм-чанки и кольца крепостей) и калькуляторы опыта, координат Незера, расстояния и площади.',

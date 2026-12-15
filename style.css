@@ -1550,6 +1550,7 @@ body.no-blur .gallery-card, body.no-blur .gallery-tab, body.no-blur .small-btn {
 .boot-gif {
     width: min(78vw, 300px);
     height: auto;
+    image-rendering: pixelated;
     border-radius: 18px;
     border: 1px solid rgba(255,255,255,.18);
     box-shadow: 0 18px 50px rgba(0,0,0,.5);
