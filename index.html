@@ -26,6 +26,7 @@
     }
     </script>
     <meta name="theme-color" content="#0f0c29">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="app-version" content="9.33">
     <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css?v=9.33" id="appCss">
@@ -70,7 +71,7 @@
 <body>
     <a class="skip-link" href="#appContainer">Перейти к содержимому</a>
     <div id="bootSplash" role="status" aria-label="Приложение загружается">
-        <img class="boot-gif" src="loader.gif?v=9.33" alt="" width="256" height="256">
+        <img class="boot-gif" src="loader.gif?v=9.33" alt="" width="256" height="256" fetchpriority="high" decoding="async">
         <p class="boot-text" id="bootText">Загружаем приложение…</p>
         <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
     </div>
@@ -1119,6 +1120,7 @@
             <div class="settings-row"><span>Тема</span><button class="small-btn" id="settingsThemeBtn" type="button">Сменить</button></div>
             <div class="settings-row"><span>Размытие</span><button class="small-btn" id="settingsBlurBtn" type="button" aria-pressed="false">Вкл/выкл</button></div>
             <div class="settings-row"><span>Язык</span><select id="settingsLang" class="settings-select" aria-label="Язык"></select></div>
+            <div class="settings-row"><span>Установка</span><button class="small-btn" id="settingsInstallBtn" type="button">Установить</button></div>
             <button class="small-btn" id="settingsClose" type="button">Закрыть</button>
         </div>
     </div>

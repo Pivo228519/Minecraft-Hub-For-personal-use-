@@ -17,6 +17,7 @@ const THEME_NAMES = { standard: 'стандартная', dark: 'тёмная' }
 const THEME_KEY = 'mc_theme';
 const BLUR_KEY = 'mc_blur';
 const LANG_KEY = 'mc_lang';
+let deferredInstallPrompt = null;
 const LANGUAGES = [
   { code: 'ru', name: 'Русский' },
   { code: 'en', name: 'English' },
@@ -586,6 +587,24 @@ function initTheme() {
         ui.settingsLang.value = currentLanguage();
         ui.settingsLang.addEventListener('change', () => {
             setLanguage(ui.settingsLang.value);
+        });
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (ui.settingsInstallBtn) ui.settingsInstallBtn.disabled = false;
+    });
+    if (ui.settingsInstallBtn) {
+        ui.settingsInstallBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) {
+                notify('Установка недоступна в этом браузере');
+                return;
+            }
+            deferredInstallPrompt.prompt();
+            try { await deferredInstallPrompt.userChoice; } catch (e) {}
+            deferredInstallPrompt = null;
+            if (ui.settingsInstallBtn) ui.settingsInstallBtn.disabled = true;
+            haptic();
         });
     }
 }
@@ -7181,6 +7200,7 @@ function cacheElements() {
     ui.settingsThemeBtn = $('settingsThemeBtn');
     ui.settingsBlurBtn = $('settingsBlurBtn');
     ui.settingsLang = $('settingsLang');
+    ui.settingsInstallBtn = $('settingsInstallBtn');
     ui.loginForm = $('loginForm');
     ui.profileCard = $('profileCard');
     ui.nickInput = $('mcNickInput');

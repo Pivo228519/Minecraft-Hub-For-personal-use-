@@ -11,7 +11,8 @@ const PRECACHE = [
   './seedmap/seed-map-worker.js',
   './seedmap/seed_engine.js',
   './seedmap/seed_engine.wasm',
-  './loader.gif'
+  './loader.gif',
+  './offline.html'
 ];
 
 self.addEventListener('install', (event) => {
@@ -41,7 +42,7 @@ self.addEventListener('fetch', (event) => {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+      }).catch(() => caches.match(req).then((r) => r || caches.match('./offline.html') || caches.match('./index.html')))
     );
     return;
   }
