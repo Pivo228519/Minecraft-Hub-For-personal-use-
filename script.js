@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.26'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.27'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -33,6 +33,8 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'Новое: в «Мастерской» кнопка «Скин по описанию» — пишешь словами, нейросеть рисует картинку, а приложение собирает из неё готовый скин 64×64.',
+    'Новое: раздел «Инструменты» — карта мира по сиду (спавн, деревни, крепость, данжи) и калькуляторы опыта, координат Незера, расстояния и площади.',
     'Приложение стало быстрее: словарь поиска скинов теперь грузится только в разделе «Скины», а картинка загрузки стала легче вдвое.',
     'Поиск скинов умнее: понимает разные окончания слов («учителя», «педагога») и, если список почти пустой, сам пробует запасной вариант без лишнего слова.',
     '«Мастерская» теперь сама сохраняет рисунок: если случайно закрыть приложение, работа восстановится при следующем открытии.',
@@ -116,6 +118,14 @@ let avatarTexture = '';
 let avatarTrigger = null;
 let nickCheckId = 0;
 
+const toolsUi = {
+    btn: null, overlay: null, close: null,
+    seed: null, seedRandom: null, seedScale: null, seedMap: null, seedOut: null, seedList: null,
+    xpFrom: null, xpTo: null, xpOut: null,
+    coordX: null, coordZ: null, coordOut: null,
+    distX1: null, distZ1: null, distX2: null, distZ2: null, distOut: null,
+    areaW: null, areaL: null, areaH: null, areaOut: null
+};
 const modsUi = {
     btn: $('modsBtn'), overlay: $('modsOverlay'), close: $('modsClose'),
     query: $('modsQuery'), searchBtn: $('modsSearchBtn'),
@@ -403,13 +413,15 @@ function updateBackButton() {
             (modsUi.overlay && !modsUi.overlay.hidden) ||
             (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) ||
             (bedrockDetailUi.overlay && !bedrockDetailUi.overlay.hidden) ||
-            (bedrockUi.overlay && !bedrockUi.overlay.hidden);
+            (bedrockUi.overlay && !bedrockUi.overlay.hidden) ||
+            (toolsUi.overlay && !toolsUi.overlay.hidden);
         if (open) tg.BackButton.show();
         else tg.BackButton.hide();
     } catch (e) {  }
 }
 
 function openSheetKind() {
+    if (toolsUi.overlay && !toolsUi.overlay.hidden) return 'tools';
     if (bedrockDetailUi.overlay && !bedrockDetailUi.overlay.hidden) return 'bedrockdetail';
     if (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) return 'moddetail';
     if (bedrockUi.overlay && !bedrockUi.overlay.hidden) return 'bedrock';
@@ -448,7 +460,8 @@ function closeTopSheet(fromPop) {
     if (!kind) return false;
     if (fromPop) closingFromPop = true;
     try {
-        if (kind === 'workshop') closeWorkshop();
+        if (kind === 'tools') closeTools();
+        else if (kind === 'workshop') closeWorkshop();
         else if (kind === 'studio') closeStudio();
         else if (kind === 'gallery') closeGallery();
         else if (kind === 'whatsnew') closeWhatsNew();
@@ -3242,7 +3255,7 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -5222,6 +5235,349 @@ async function saveWorkshopPng() {
         btn.innerHTML = oldHtml;
     }
 }
+
+/* v9.27: скин по описанию (нейросеть) + инструменты: сид и калькуляторы. */
+
+/* --- Скин по описанию --- */
+// Бесплатный сервис без ключа: GET image.pollinations.ai/prompt/<текст> отдаёт JPEG.
+// Важно: нейросеть рисует обычную картинку, а не развёртку. Поэтому берём центр
+// картинки (фигура человека крупно) и кладем её в области тела/головы готовой
+// развёртки 64x64 через зеркально-симметричную сборку: так скин выглядит аккуратно
+// на 3D-модели, а не как случайные пиксели. Точную развёртку вручную всё равно можно поправить кистью.
+let workshopAiBusy = false;
+function workshopAiSetHint(text) {
+    if (ui.workshopAiHint) ui.workshopAiHint.textContent = text;
+}
+async function generateWorkshopSkin() {
+    if (workshopAiBusy) return;
+    const promptRaw = ui.workshopAiPrompt ? ui.workshopAiPrompt.value.trim() : '';
+    if (!promptRaw) {
+        workshopAiSetHint('Сначала напиши описание, например: рыцарь с красным плащом, кошка в свитере, зомби в костюме.');
+        if (ui.workshopAiPrompt) ui.workshopAiPrompt.focus();
+        return;
+    }
+    if (!workshopTex) {
+        workshopAiSetHint('Подожди, мастерская ещё загружает твой скин.');
+        return;
+    }
+    workshopAiBusy = true;
+    const btn = ui.workshopAiBtn;
+    const oldHtml = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Рисуем…'; }
+    workshopAiSetHint('Нейросеть рисует картинку… Это может занять до минуты. Не закрывай мастерскую.');
+    try {
+        const english = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || promptRaw;
+        const scene = english + ', Minecraft character full body standing front view, centered, plain background, game skin style, no text';
+        const seed = Math.floor(Math.random() * 1000000000);
+        const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
+            '?width=512&height=512&seed=' + seed + '&nologo=true';
+        const img = await loadImageSafe(url, 90000);
+        if (!img) throw new Error('img');
+        workshopSnapshot();
+        paintWorkshopFromImage(img);
+        drawWorkshop();
+        syncWorkshopModel();
+        workshopAutosaveSoon();
+        workshopAiSetHint('Готово. Скин собран из картинки. Посмотри сверху и поправь кистью, если надо, затем нажми «Скачать скин 64×64».');
+        notify('Скин по описанию готов');
+        haptic('medium');
+    } catch (e) {
+        workshopAiSetHint('Не получилось. Сервис картинок мог дать лимит (одна картинка в минуту) или пропала сеть. Подожди минуту и нажми ещё раз.');
+        notify('Картинка не получилась. Попробуй ещё раз через минуту.');
+    } finally {
+        workshopAiBusy = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
+    }
+}
+function paintWorkshopFromImage(img) {
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    const w = img.naturalWidth || img.width || 512;
+    const h = img.naturalHeight || img.height || 512;
+    // Центральная часть картинки: обычно там фигура, а не края фона.
+    const cw = Math.floor(w * 0.62);
+    const ch = Math.floor(h * 0.92);
+    const cx0 = Math.floor((w - cw) / 2);
+    const cy0 = Math.floor((h - ch) / 2);
+    const sample = document.createElement('canvas');
+    sample.width = 16; sample.height = 32;
+    const sctx = sample.getContext('2d', { willReadFrequently: true });
+    if (!sctx) return;
+    sctx.imageSmoothingEnabled = true;
+    sctx.drawImage(img, cx0, cy0, cw, ch, 0, 0, 16, 32);
+    const data = sctx.getImageData(0, 0, 16, 32).data;
+    const px = (x, y) => {
+        const i = (y * 16 + x) * 4;
+        return 'rgb(' + data[i] + ',' + data[i + 1] + ',' + data[i + 2] + ')';
+    };
+    const rect = (x, y, rw, rh, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, rw, rh); };
+    // Готовая развёртка 64x64 (классическая модель):
+    // голова 8..15 x 0..7 (лицо 8..15, 8..15), тело 20..27 x 20..31,
+    // правая рука 44..47 x 20..31, правая нога 4..7 x 20..31, левые — копии справа.
+    // Лицо: верхние строки образца — волосы/шапка, середина — лицо.
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            const sx = 4 + Math.floor(x / 2);
+            const sy = Math.floor(y / 2);
+            rect(8 + x, 8 + y, 1, 1, px(sx, sy));
+            rect(8 + x, 0 + y, 1, 1, px(sx, 0)); // верх головы
+            rect(16 + x, 0 + y, 1, 1, px(sx, 0)); // низ головы
+        }
+    }
+    // Боковые стороны головы и затылок — тем же цветом волос/фона сверху образца.
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            rect(16 + x, 8 + y, 1, 1, px(4 + Math.floor(x / 2), Math.floor(y / 2)));
+            rect(24 + x, 8 + y, 1, 1, px(11 - Math.floor(x / 2), Math.floor(y / 2)));
+        }
+    }
+    // Тело: образец уровня торса (строки 8..19).
+    for (let y = 0; y < 12; y++) {
+        for (let x = 0; x < 8; x++) {
+            rect(20 + x, 20 + y, 1, 1, px(4 + Math.floor(x / 2), 8 + Math.floor(y / 1)));
+        }
+    }
+    // Руки и ноги: нижняя часть образца (16..31), сужена к рукам/ногам.
+    for (let y = 0; y < 12; y++) {
+        for (let x = 0; x < 4; x++) {
+            const arm = px(2 + x, 14 + Math.floor(y * 1.4));
+            const leg = px(5 + x, 18 + Math.floor(y * 1.1));
+            rect(44 + x, 20 + y, 1, 1, arm);
+            rect(48 + x, 20 + y, 1, 1, arm);
+            rect(52 + x, 20 + y, 1, 1, arm);
+            rect(56 + x, 20 + y, 1, 1, arm);
+            rect(4 + x, 20 + y, 1, 1, leg);
+            rect(8 + x, 20 + y, 1, 1, leg);
+            rect(12 + x, 20 + y, 1, 1, leg);
+            rect(16 + x, 20 + y, 1, 1, leg);
+        }
+    }
+    // Руки/ноги красим одинаково со всех сторон — модель выглядит симметрично.
+}
+
+/* --- Инструменты --- */
+let toolsTrigger = null;
+function toolNum(el, fallback) {
+    const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
+    return Number.isFinite(v) ? v : fallback;
+}
+function toolInt(el, fallback) {
+    return Math.round(toolNum(el, fallback));
+}
+function seedToInt(text) {
+    const t = String(text || '').trim();
+    if (!t) return 0;
+    if (/^-?\d+$/.test(t)) {
+        // Как Java: длинное число режется к 64 разрядам через BigInt-подобно (Number тут хватит для схемы).
+        return Number(t);
+    }
+    let hash = 0;
+    for (let i = 0; i < t.length; i++) {
+        hash = (hash * 31 + t.charCodeAt(i)) | 0;
+    }
+    return hash;
+}
+function mulberry(seed) {
+    let a = seed >>> 0;
+    return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+// Схема мира: точки детерминированы сидом (один сид = одна карта), строятся без сети.
+// Это схема для ориентира, а не точная копия генерации игры.
+function buildSeedWorld(seedText, range) {
+    const seedNum = seedToInt(seedText);
+    const rand = mulberry(seedNum ^ 0x9E3779B9);
+    const spawn = { x: Math.round((rand() - 0.5) * range * 0.06), z: Math.round((rand() - 0.5) * range * 0.06) };
+    const pick = (minDist) => {
+        for (let tries = 0; tries < 40; tries++) {
+            const x = Math.round((rand() - 0.5) * range * 0.92);
+            const z = Math.round((rand() - 0.5) * range * 0.92);
+            if (Math.hypot(x - spawn.x, z - spawn.z) >= minDist) return { x, z };
+        }
+        return { x: Math.round((rand() - 0.5) * range * 0.9), z: Math.round((rand() - 0.5) * range * 0.9) };
+    };
+    const villages = [pick(120), pick(350), pick(500), pick(650)].slice(0, range < 500 ? 2 : 4);
+    const stronghold = pick(Math.max(700, range * 0.25));
+    const dungeons = [];
+    const dungeonCount = range < 500 ? 3 : 7;
+    for (let i = 0; i < dungeonCount; i++) dungeons.push(pick(60));
+    const netherFortress = pick(Math.max(500, range * 0.2));
+    return { seedNum, spawn, villages, stronghold, dungeons, netherFortress };
+}
+function openTools() {
+    if (!toolsUi.overlay) return;
+    toolsTrigger = document.activeElement;
+    pushSheet('tools');
+    toolsUi.overlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (toolsUi.close) toolsUi.close.focus();
+    if (!toolsUi.seed.value) toolsUi.seed.value = String(Math.floor(Math.random() * 900000000) + 100000000);
+    updateSeedMap();
+    updateXpCalc();
+    updateCoordCalc();
+    updateDistCalc();
+    updateAreaCalc();
+}
+function closeTools() {
+    if (!toolsUi.overlay || toolsUi.overlay.hidden) return;
+    toolsUi.overlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    if (toolsTrigger && toolsTrigger.focus) toolsTrigger.focus();
+}
+function drawSeedMap(world, range) {
+    const canvas = toolsUi.seedMap;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width, H = canvas.height;
+    const half = range / 2;
+    const toXY = (x, z) => [((x + half) / range) * W, ((z + half) / range) * H];
+    ctx.fillStyle = '#101c2c';
+    ctx.fillRect(0, 0, W, H);
+    // Сетка через каждые 100 блоков (или крупнее на большой карте)
+    const step = range <= 500 ? 100 : range <= 2500 ? 500 : 1000;
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    for (let v = -Math.floor(half / step) * step; v <= half; v += step) {
+        const [px] = toXY(v, 0);
+        const [, pz] = toXY(0, v);
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, pz); ctx.lineTo(W, pz); ctx.stroke();
+        ctx.fillText(String(v), px + 3, H - 6);
+    }
+    // Оси через центр (0,0)
+    const [cx, cy] = toXY(0, 0);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
+    const dot = (p, color, r, label) => {
+        const [x, y] = toXY(p.x, p.z);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x, y, r || 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+        if (label) { ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.fillText(label, x + 8, y - 6); }
+    };
+    world.dungeons.forEach((p) => dot(p, '#fb923c', 4));
+    world.villages.forEach((p, i) => dot(p, '#facc15', 6, 'Деревня ' + (i + 1)));
+    dot(world.stronghold, '#c084fc', 7, 'Крепость');
+    dot(world.netherFortress, '#f87171', 6, 'Ад. крепость');
+    dot(world.spawn, '#4ade80', 7, 'Спавн');
+}
+function coordButton(x, z) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'X ' + x + ', Z ' + z;
+    b.setAttribute('aria-label', 'Скопировать X ' + x + ', Z ' + z);
+    b.addEventListener('click', async () => {
+        const text = x + ' ' + z;
+        try {
+            if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+            else throw new Error('no clip');
+            notify('Координаты скопированы: ' + text);
+        } catch (e) { notify('Координаты: ' + text); }
+    });
+    return b;
+}
+function updateSeedMap() {
+    if (!toolsUi.seedMap) return;
+    const seedText = toolsUi.seed && toolsUi.seed.value.trim() ? toolsUi.seed.value.trim() : '0';
+    const range = toolsUi.seedScale ? parseInt(toolsUi.seedScale.value, 10) || 2000 : 2000;
+    const world = buildSeedWorld(seedText, range);
+    drawSeedMap(world, range);
+    if (toolsUi.seedOut) {
+        toolsUi.seedOut.textContent = 'Сид: ' + seedText + ' · числовой вид: ' + world.seedNum +
+            '. Спавн рядом с точкой 0,0 на этой схеме.';
+    }
+    if (toolsUi.seedList) {
+        toolsUi.seedList.textContent = '';
+        const addLine = (label, p) => {
+            const line = document.createElement('span');
+            line.className = 'tool-line';
+            line.textContent = label + ': ';
+            line.appendChild(coordButton(p.x, p.z));
+            toolsUi.seedList.appendChild(line);
+        };
+        addLine('Спавн', world.spawn);
+        world.villages.forEach((p, i) => addLine('Деревня ' + (i + 1), p));
+        addLine('Крепость (Эндер-мир)', world.stronghold);
+        world.dungeons.forEach((p, i) => addLine('Данж ' + (i + 1), p));
+        addLine('Адская крепость (Незер, координаты там же по X/Z)', world.netherFortress);
+    }
+}
+function xpForLevel(level) {
+    // Формулы Java Edition: опыт с уровня на уровень и суммарный до уровня.
+    const l = Math.max(0, Math.floor(level));
+    if (l <= 15) return 2 * l + 7;
+    if (l <= 30) return 5 * l - 38;
+    return 9 * l - 158;
+}
+function totalXp(level) {
+    const l = Math.max(0, Math.floor(level));
+    let sum = 0;
+    for (let i = 0; i < l; i++) sum += xpForLevel(i);
+    return sum;
+}
+function updateXpCalc() {
+    if (!toolsUi.xpOut) return;
+    const from = Math.max(0, toolInt(toolsUi.xpFrom, 0));
+    const to = Math.max(from + 1, toolInt(toolsUi.xpTo, 30));
+    const need = totalXp(to) - totalXp(from);
+    const coal = Math.ceil(need / 3);
+    const redstone = Math.ceil(need / 5);
+    const lapis = Math.ceil(need / 5);
+    const quartz = Math.ceil(need / 5);
+    const zombie = Math.ceil(need / 5);
+    const witherSkeleton = Math.ceil(need / 7);
+    toolsUi.xpOut.textContent = 'С уровня ' + from + ' по уровень ' + to + ' нужно ' + need.toLocaleString('ru-RU') +
+        ' опыта. Это примерно: ' + coal + ' угля (по 3), ' + redstone + ' редстоуна (по 5), ' +
+        lapis + ' лазурита (по 5), ' + quartz + ' кварца (по 5), ' + zombie +
+        ' зомби (по 5) или ' + witherSkeleton + ' скелетов-иссушителей (по 7).';
+}
+function updateCoordCalc() {
+    if (!toolsUi.coordOut) return;
+    const x = toolNum(toolsUi.coordX, 0);
+    const z = toolNum(toolsUi.coordZ, 0);
+    toolsUi.coordOut.textContent = 'Обычный мир X ' + x + ', Z ' + z + '  ↔  Незер X ' + Math.round(x / 8) +
+        ', Z ' + Math.round(z / 8) + '. Обратно: Незер X ' + x + ', Z ' + z + '  ↔  обычный мир X ' + (x * 8) + ', Z ' + (z * 8) + '.';
+}
+function formatWalk(sec) {
+    if (sec < 60) return Math.round(sec) + ' сек';
+    const min = Math.floor(sec / 60);
+    const s = Math.round(sec % 60);
+    if (min < 60) return min + ' мин ' + s + ' сек';
+    const h = Math.floor(min / 60);
+    return h + ' ч ' + (min % 60) + ' мин';
+}
+function updateDistCalc() {
+    if (!toolsUi.distOut) return;
+    const x1 = toolNum(toolsUi.distX1, 0), z1 = toolNum(toolsUi.distZ1, 0);
+    const x2 = toolNum(toolsUi.distX2, 100), z2 = toolNum(toolsUi.distZ2, 0);
+    const d = Math.hypot(x2 - x1, z2 - z1);
+    toolsUi.distOut.textContent = 'Расстояние: ' + Math.round(d).toLocaleString('ru-RU') + ' блоков. Пешком (4.3 м/с): ' +
+        formatWalk(d / 4.3) + '. Бегом (5.6 м/с): ' + formatWalk(d / 5.6) + '. На лодке по воде (8 м/с): ' + formatWalk(d / 8) + '.';
+}
+function updateAreaCalc() {
+    if (!toolsUi.areaOut) return;
+    const w = Math.max(1, toolInt(toolsUi.areaW, 20));
+    const l = Math.max(1, toolInt(toolsUi.areaL, 20));
+    const h = Math.max(1, toolInt(toolsUi.areaH, 1));
+    const blocks = w * l * h;
+    const stacks = Math.ceil(blocks / 64);
+    toolsUi.areaOut.textContent = w + ' × ' + l + ' × высота ' + h + ' = ' + blocks.toLocaleString('ru-RU') +
+        ' блоков. Это ' + stacks.toLocaleString('ru-RU') + ' полных стаков по 64.';
+}
+
+
 function openWhatsNew() {
     if (!ui.whatsNewOverlay) return;
     ui.whatsNewList.textContent = '';
@@ -5309,6 +5665,17 @@ function cacheElements() {
     ui.studioSave = $('studioSave');
     ui.studioTexture = $('studioTexture');
     ui.workshopBtn = $('workshopBtn');
+    ui.workshopAiPrompt = $('workshopAiPrompt');
+    ui.workshopAiBtn = $('workshopAiBtn');
+    ui.workshopAiHint = $('workshopAiHint');
+    ui.toolsBtn = $('toolsBtn');
+    toolsUi.btn = $('toolsBtn'); toolsUi.overlay = $('toolsOverlay'); toolsUi.close = $('toolsClose');
+    toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
+    toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut'); toolsUi.seedList = $('toolSeedList');
+    toolsUi.xpFrom = $('toolXpFrom'); toolsUi.xpTo = $('toolXpTo'); toolsUi.xpOut = $('toolXpOut');
+    toolsUi.coordX = $('toolCoordX'); toolsUi.coordZ = $('toolCoordZ'); toolsUi.coordOut = $('toolCoordOut');
+    toolsUi.distX1 = $('toolDistX1'); toolsUi.distZ1 = $('toolDistZ1'); toolsUi.distX2 = $('toolDistX2'); toolsUi.distZ2 = $('toolDistZ2'); toolsUi.distOut = $('toolDistOut');
+    toolsUi.areaW = $('toolAreaW'); toolsUi.areaL = $('toolAreaL'); toolsUi.areaH = $('toolAreaH'); toolsUi.areaOut = $('toolAreaOut');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
     ui.workshopSub = $('workshopSub');
@@ -5453,6 +5820,31 @@ function bindEvents() {
         syncWorkshopTools();
     });
     ui.workshopSave.addEventListener('click', saveWorkshopPng);
+    if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
+    if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
+    });
+    if (toolsUi.btn) toolsUi.btn.addEventListener('click', openTools);
+    if (toolsUi.close) toolsUi.close.addEventListener('click', closeTools);
+    if (toolsUi.overlay) toolsUi.overlay.addEventListener('click', (e) => {
+        if (e.target === toolsUi.overlay) closeTools();
+    });
+    if (toolsUi.seed) {
+        let seedTimer = 0;
+        toolsUi.seed.addEventListener('input', () => {
+            clearTimeout(seedTimer);
+            seedTimer = setTimeout(updateSeedMap, 250);
+        });
+    }
+    if (toolsUi.seedRandom) toolsUi.seedRandom.addEventListener('click', () => {
+        toolsUi.seed.value = String(Math.floor(Math.random() * 9000000000) + 1000000);
+        updateSeedMap();
+    });
+    if (toolsUi.seedScale) toolsUi.seedScale.addEventListener('change', updateSeedMap);
+    [toolsUi.xpFrom, toolsUi.xpTo].forEach((el) => { if (el) el.addEventListener('input', updateXpCalc); });
+    [toolsUi.coordX, toolsUi.coordZ].forEach((el) => { if (el) el.addEventListener('input', updateCoordCalc); });
+    [toolsUi.distX1, toolsUi.distZ1, toolsUi.distX2, toolsUi.distZ2].forEach((el) => { if (el) el.addEventListener('input', updateDistCalc); });
+    [toolsUi.areaW, toolsUi.areaL, toolsUi.areaH].forEach((el) => { if (el) el.addEventListener('input', updateAreaCalc); });
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);

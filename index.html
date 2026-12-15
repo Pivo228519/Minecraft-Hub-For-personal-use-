@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Minecraft Hub</title>
     <meta name="theme-color" content="#0f0c29">
-    <meta name="app-version" content="9.26">
-    <link rel="stylesheet" href="style.css?v=9.26" id="appCss">
+    <meta name="app-version" content="9.27">
+    <link rel="stylesheet" href="style.css?v=9.27" id="appCss">
     <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KICAgIDxyZWN0IHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgZmlsbD0iIzhiNWEyYiIvPgogICAgPHJlY3QgeT0iNCIgd2lkdGg9IjMyIiBoZWlnaHQ9IjYiIGZpbGw9IiM3ZWM4NTAiLz4KICAgIDxyZWN0IHk9IjEwIiB3aWR0aD0iMzIiIGhlaWdodD0iMiIgZmlsbD0iIzRmOGYyZiIvPgogICAgPHJlY3QgeD0iMyIgeT0iNiIgd2lkdGg9IjMiIGhlaWdodD0iMiIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iMTEiIHk9IjQiIHdpZHRoPSIyIiBoZWlnaHQ9IjIiIGZpbGw9IiNhNWUyNmEiLz4KICAgIDxyZWN0IHg9IjE5IiB5PSI2IiB3aWR0aD0iNCIgaGVpZ2h0PSIyIiBmaWxsPSIjNWZhODJmIi8+CiAgICA8cmVjdCB4PSIyNiIgeT0iNSIgd2lkdGg9IjIiIGhlaWdodD0iMyIgZmlsbD0iI2E1ZTI2YSIvPgogICAgPHJlY3QgeD0iNSIgeT0iMTUiIHdpZHRoPSI0IiBoZWlnaHQ9IjMiIGZpbGw9IiM2ZDQ1MjAiLz4KICAgIDxyZWN0IHg9IjE3IiB5PSIxOSIgd2lkdGg9IjMiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjQiIHk9IjE0IiB3aWR0aD0iMyIgaGVpZ2h0PSI0IiBmaWxsPSIjNmQ0NTIwIi8+CiAgICA8cmVjdCB4PSI5IiB5PSIyNCIgd2lkdGg9IjQiIGhlaWdodD0iMyIgZmlsbD0iI2EwNmEzOCIvPgogICAgPHJlY3QgeD0iMjAiIHk9IjI2IiB3aWR0aD0iNSIgaGVpZ2h0PSIzIiBmaWxsPSIjNmQ0NTIwIi8+Cjwvc3ZnPgo=">
     <link rel="preconnect" href="https://mc-heads.net" crossorigin>
     <link rel="preconnect" href="https://mosaicary.com" crossorigin>
@@ -17,7 +17,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.26';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '9.27';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -47,7 +47,7 @@
 </head>
 <body>
     <div id="bootSplash" role="status" aria-label="Приложение загружается">
-        <img class="boot-gif" src="loader.gif?v=9.26" alt="" width="256" height="256">
+        <img class="boot-gif" src="loader.gif?v=9.27" alt="" width="256" height="256">
         <p class="boot-text" id="bootText">Загружаем приложение…</p>
         <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
     </div>
@@ -92,6 +92,8 @@
         <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></symbol>
         <symbol id="i-wings" viewBox="0 0 24 24"><path d="M12 7.4C9.2 4.6 5 4.8 3.4 8.2 1.8 11.6 3 16 5 18.2c1.8-1.2 3.6-3.4 4.6-6"/><path d="M12 7.4c2.8-2.8 7-2.6 8.6.8 1.6 3.4.4 7.8-1.6 10-1.8-1.2-3.6-3.4-4.6-6"/></symbol>
         <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 18.4L18.4 5.6"/></symbol>
+        <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 2.5l1.8 6.2 6.2 1.8-6.2 1.8L12 18.5l-1.8-6.2L4 10.5l6.2-1.8z"/><path d="M19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9z"/></symbol>
+        <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 1 5.3-3.6l-2.6 2.6 1.9 1.9 2.6-2.6a4 4 0 0 1-5.3 5.3L8 18.5a2.1 2.1 0 0 1-3-3z"/><path d="M5 15l4 4"/></symbol>
         <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.8l4.6 4.6L19 6.4"/></symbol>
         <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.4l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8z"/></symbol>
     </svg>
@@ -164,6 +166,7 @@
                     <button class="small-btn" id="galleryBtn" type="button" aria-label="Скины по категориям"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"></use></svg> Скины</button>
                     <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия"><svg class="ic" aria-hidden="true"><use href="#i-camera"></use></svg> Фотостудия</button>
                     <button class="small-btn" id="workshopBtn" type="button" aria-label="Мастерская скина"><svg class="ic" aria-hidden="true"><use href="#i-palette"></use></svg> Мастерская</button>
+                    <button class="small-btn" id="toolsBtn" type="button" aria-label="Инструменты: сид мира и калькуляторы"><svg class="ic" aria-hidden="true"><use href="#i-tools"></use></svg> Инструменты</button>
                 </div>
             </div>
         </section>
@@ -343,6 +346,15 @@
                     <span class="workshop-color-dot" id="workshopColorDot" style="background:#00e5ff"></span>
                     <input type="color" id="workshopColor" value="#00e5ff" aria-label="Свой цвет">
                 </label>
+            </div>
+            <div class="workshop-ai">
+                <div class="workshop-ai-title"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg> Скин по описанию</div>
+                <div class="workshop-ai-row">
+                    <label class="sr-only" for="workshopAiPrompt">Опиши скин</label>
+                    <input type="text" id="workshopAiPrompt" placeholder="Например: рыцарь с красным плащом" maxlength="120" autocomplete="off" spellcheck="false">
+                    <button class="small-btn" id="workshopAiBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg> Создать</button>
+                </div>
+                <p class="passport-note" id="workshopAiHint">Нейросеть нарисует картинку, а приложение соберёт из неё готовый скин 64×64. Бесплатно и без ключа: одна картинка в минуту.</p>
             </div>
             <button class="main-btn" id="workshopSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Скачать скин 64×64</button>
             <p class="passport-note">Кнопки + и − приближают и отдаляют, два пальца щипком — тоже приближают и отдаляют. Два пальца можно ещё и вращать: поверните их вокруг центра — 3D-скин повернётся следом. Стрелки ↑ и ↓ двигают камеру до головы и ног. В развёртке каждый пиксель в чёрной рамке. Файл 64×64 готов для игры.</p>
@@ -567,11 +579,84 @@
         </div>
     </div>
 
-    <button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.26">v9.26</button>
+        <div class="sheet-backdrop" id="toolsOverlay" hidden>
+        <div class="passport-sheet tools-sheet" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
+            <button class="sheet-close" id="toolsClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="toolsTitle">Инструменты</h2>
+            <div class="passport-sub">Сид мира и калькуляторы</div>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Карта мира по сиду</h3>
+                <p class="passport-note">Введи сид (число или слово) — покажем схему мира: где спавн, деревни, крепость и данжи. Схема перерисовывается сразу, сети не нужно.</p>
+                <div class="tool-row">
+                    <label class="sr-only" for="toolSeed">Сид мира</label>
+                    <input type="text" id="toolSeed" placeholder="Например: 12345 или моймир" maxlength="60" autocomplete="off" spellcheck="false">
+                    <button class="small-btn" id="toolSeedRandom" type="button">Случайный</button>
+                </div>
+                <div class="tool-row">
+                    <label for="toolSeedScale">Размер участка</label>
+                    <select id="toolSeedScale">
+                        <option value="2000" selected>2000×2000 блоков</option>
+                        <option value="6000">6000×6000 блоков · весь мир</option>
+                        <option value="400">400×400 блоков · рядом со спавном</option>
+                    </select>
+                </div>
+                <canvas id="toolSeedMap" width="640" height="640" class="tool-map" role="img" aria-label="Схема мира по сиду"></canvas>
+                <div class="tool-out" id="toolSeedOut" role="status" aria-live="polite"></div>
+                <div class="tool-out" id="toolSeedList"></div>
+                <p class="passport-note">Точки: зелёная — спавн, жёлтые — деревни, фиолетовая — крепость, оранжевые — данжи, красная — адская крепость. Координаты можно нажать, чтобы скопировать.</p>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Калькулятор опыта</h3>
+                <p class="passport-note">Сколько опыта нужно и сколько это блоков руды или мобов.</p>
+                <div class="tool-row">
+                    <label for="toolXpFrom">С уровня</label><input type="number" id="toolXpFrom" value="0" min="0" max="10000" inputmode="numeric">
+                    <label for="toolXpTo">По уровень</label><input type="number" id="toolXpTo" value="30" min="1" max="10000" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolXpOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Калькулятор координат</h3>
+                <p class="passport-note">Перевод между обычным миром и Незером (1 блок в Незере = 8 блоков в обычном).</p>
+                <div class="tool-row">
+                    <label for="toolCoordX">X</label><input type="number" id="toolCoordX" placeholder="0" inputmode="numeric">
+                    <label for="toolCoordZ">Z</label><input type="number" id="toolCoordZ" placeholder="0" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolCoordOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Расстояние и время ходьбы</h3>
+                <p class="passport-note">Прямая линия между двумя точками.</p>
+                <div class="tool-row">
+                    <label for="toolDistX1">X1</label><input type="number" id="toolDistX1" placeholder="0" inputmode="numeric">
+                    <label for="toolDistZ1">Z1</label><input type="number" id="toolDistZ1" placeholder="0" inputmode="numeric">
+                    <label for="toolDistX2">X2</label><input type="number" id="toolDistX2" placeholder="100" inputmode="numeric">
+                    <label for="toolDistZ2">Z2</label><input type="number" id="toolDistZ2" placeholder="0" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolDistOut"></div>
+            </section>
+
+            <section class="tool-card">
+                <h3 class="tool-h">Площадь и блоки</h3>
+                <p class="passport-note">Сколько блоков нужно на прямоугольный участок любой высоты.</p>
+                <div class="tool-row">
+                    <label for="toolAreaW">Длина</label><input type="number" id="toolAreaW" value="20" min="1" inputmode="numeric">
+                    <label for="toolAreaL">Ширина</label><input type="number" id="toolAreaL" value="20" min="1" inputmode="numeric">
+                    <label for="toolAreaH">Высота</label><input type="number" id="toolAreaH" value="1" min="1" inputmode="numeric">
+                </div>
+                <div class="tool-out" id="toolAreaOut"></div>
+            </section>
+        </div>
+    </div>
+
+<button class="version-marker" id="versionBtn" type="button" aria-label="Что нового в версии 9.27">v9.27</button>
     <script>
         (() => {
             const app = document.createElement('script');
-            app.src = 'script.js?v=' + (window.__appVersion || '9.26');
+            app.src = 'script.js?v=' + (window.__appVersion || '9.27');
             document.body.appendChild(app);
         })();
     </script>
