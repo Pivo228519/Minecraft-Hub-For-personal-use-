@@ -5470,7 +5470,7 @@ async function saveWorkshopPng(size) {
             const file = new File([blob], fileName, { type: 'image/png' });
             if (navigator.canShare({ files: [file] })) {
                 try {
-                    await navigator.share({ files: [file], title: 'Скин ' + safe, text: 'Развёртка скина 64x64 из Minecraft Hub' });
+                    await navigator.share({ files: [file], title: 'Скин ' + safe, text: 'Развёртка скина ' + size + 'x' + size + ' из Minecraft Hub' });
                     notify('Скин отправлен через окно «Поделиться»');
                     haptic('medium');
                     return;
@@ -6890,11 +6890,11 @@ function updateSpawnCalc() {
     if (dim === 'overworld') {
         hostile = block === 0 && sky <= 7;
         passive = edition === 'bedrock' ? block >= 7 : block >= 9;
-        note = 'Враждебные: блок-свет 0 и небо ≤ 7. Пассивные: блок-свет ≥ ' + (edition === 'bedrock' ? 7 : 9) + '.';
+        note = 'Враждебные: блок-свет 0 и внутреннее небо ≤ 7 (спавн случайный). Пассивные: блок-свет ≥ ' + (edition === 'bedrock' ? 7 : 9) + '.';
     } else if (dim === 'nether') {
         hostile = block <= 7;
         passive = false;
-        note = 'В Незере враждебные спавнятся при блок-свете ≤ 7 (эндермены/скелеты/иссушители/пиглины — до 11 в Java 1.19+).';
+        note = 'В Незере порог зависит от моба: в Java иссушители/эндермены ≤ 7, остальные ≤ 11; в Bedrock эндермены/скелеты/иссушители ≤ 7, остальные ≤ 11. Спавн также случайный.';
     } else {
         hostile = block === 0;
         passive = false;
