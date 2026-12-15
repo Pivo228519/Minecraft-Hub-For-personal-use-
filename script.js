@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.36'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.37'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -80,6 +80,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v9.37: добавлена кнопка «Обводка пикселей» в Мастерской (по умолчанию выключена, запоминается), улучшено создание скина по описанию, звук утки заменён на реальный клип.',
     'v9.36: иконка настроек заменена на шестерёнку, сглажены цветовые переходы фона.',
     'v9.35: удалена ссылка «Перейти к содержимому» (#appContainer), из-за которой приложение в Telegram съезжало.',
     'v9.34: исправлены CSP для Google Translate, перенос сайта на GitHub Pages, упрощён viewport и центрирование для Telegram.',
@@ -318,67 +319,18 @@ function haptic(style = 'light') {
     } catch (e) {  }
 }
 
-// Звук утки «кря» без файла: синтезируем голосом через Web Audio.
-let duckAudio = null;
+// Звук утки «кря»: настоящий клип, встроенный в приложение для офлайн-работы.
+let duckAudioEl = null;
 function playDuckQuack() {
     try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!duckAudio) duckAudio = new AC();
-        if (duckAudio.state === 'suspended') duckAudio.resume();
-        const ctx = duckAudio;
-        const now = ctx.currentTime;
-        const out = ctx.createGain();
-        out.gain.setValueAtTime(0.0001, now);
-        out.gain.exponentialRampToValueAtTime(0.55, now + 0.02);
-        out.gain.exponentialRampToValueAtTime(0.3, now + 0.11);
-        out.gain.exponentialRampToValueAtTime(0.0001, now + 0.27);
-
-        const formant = ctx.createBiquadFilter();
-        formant.type = 'bandpass';
-        formant.frequency.setValueAtTime(1350, now);
-        formant.frequency.exponentialRampToValueAtTime(950, now + 0.24);
-        formant.Q.value = 2.2;
-        const nasal = ctx.createBiquadFilter();
-        nasal.type = 'peaking';
-        nasal.frequency.value = 2100;
-        nasal.Q.value = 1.6;
-        nasal.gain.value = 9;
-
-        const osc1 = ctx.createOscillator();
-        osc1.type = 'sawtooth';
-        osc1.frequency.setValueAtTime(720, now);
-        osc1.frequency.exponentialRampToValueAtTime(360, now + 0.24);
-        const osc2 = ctx.createOscillator();
-        osc2.type = 'square';
-        osc2.frequency.setValueAtTime(1080, now);
-        osc2.frequency.exponentialRampToValueAtTime(520, now + 0.24);
-        const g2 = ctx.createGain();
-        g2.gain.value = 0.22;
-
-        // Дрожание голоса — чтобы «кря» звучало хрипло, по-утиному.
-        const lfo = ctx.createOscillator();
-        lfo.type = 'sine';
-        lfo.frequency.value = 52;
-        const lfoGain = ctx.createGain();
-        lfoGain.gain.value = 38;
-        lfo.connect(lfoGain);
-        lfoGain.connect(osc1.frequency);
-        lfoGain.connect(osc2.frequency);
-
-        osc1.connect(formant);
-        osc2.connect(g2);
-        g2.connect(formant);
-        formant.connect(nasal);
-        nasal.connect(out);
-        out.connect(ctx.destination);
-
-        osc1.start(now);
-        osc2.start(now);
-        lfo.start(now);
-        osc1.stop(now + 0.3);
-        osc2.stop(now + 0.3);
-        lfo.stop(now + 0.3);
+        if (!duckAudioEl) {
+            duckAudioEl = new Audio('sounds/mac-quack.mp3');
+            duckAudioEl.preload = 'auto';
+            duckAudioEl.volume = 0.5;
+        }
+        duckAudioEl.currentTime = 0;
+        const p = duckAudioEl.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
     } catch (e) {  }
 }
 
@@ -3558,6 +3510,7 @@ let workshopView = '3d';
 let workshopScale = 6;
 let workshopTool = 'brush';
 let workshopMirrorEnabled = false;
+let workshopPixelOutlineEnabled = readStorage('mc_workshop_pixel_outline', '0') === '1';
 let workshopColor = '#00e5ff';
 let workshopUndoStack = [];
 let workshopRedoStack = [];
@@ -3596,7 +3549,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.36');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.37');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -4618,6 +4571,10 @@ async function openWorkshop() {
     ui.workshopClose.focus();
     renderWorkshopColors();
     syncWorkshopTools();
+    if (ui.workshopPixelOutlineBtn) {
+        ui.workshopPixelOutlineBtn.classList.toggle('is-active', workshopPixelOutlineEnabled);
+        ui.workshopPixelOutlineBtn.setAttribute('aria-pressed', workshopPixelOutlineEnabled ? 'true' : 'false');
+    }
     const sheet = ui.workshopOverlay.querySelector('.passport-sheet');
     const boxWidth = (sheet && sheet.clientWidth ? sheet.clientWidth : 380) - 40;
     workshopScale = WORKSHOP_SCALES.filter((scale) => 64 * scale <= boxWidth).pop() || 4;
@@ -4709,7 +4666,7 @@ function syncWorkshopModel() {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, 512, 512);
     ctx.drawImage(workshopTex, 0, 0, 512, 512);
-    const template = workshopGridTemplateCanvas();
+    const template = workshopPixelOutlineEnabled ? workshopGridTemplateCanvas() : null;
     if (template) {
         // Сетку режем по прозрачным местам скина: линии только там, где есть рисунок.
         ctx.save();
@@ -4860,6 +4817,7 @@ function drawWorkshop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(workshopTex, 0, 0, canvas.width, canvas.height);
 
+    if (workshopPixelOutlineEnabled) {
     // Чёрная рамка вокруг каждого пикселя: пользователь видит, где он рисует.
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.lineWidth = 1;
@@ -4885,6 +4843,7 @@ function drawWorkshop() {
         ctx.lineTo(canvas.width, i);
     }
     ctx.stroke();
+    }
 }
 
 function skinPaletteColors(limit) {
@@ -5015,6 +4974,17 @@ function syncWorkshopTools() {
     if (ui.workshopUndo) ui.workshopUndo.disabled = !workshopUndoStack.length;
     if (ui.workshopRedo) ui.workshopRedo.disabled = !workshopRedoStack.length;
     syncWorkshopControls();
+}
+
+function toggleWorkshopPixelOutline() {
+    workshopPixelOutlineEnabled = !workshopPixelOutlineEnabled;
+    writeStorage('mc_workshop_pixel_outline', workshopPixelOutlineEnabled ? '1' : '0');
+    if (ui.workshopPixelOutlineBtn) {
+        ui.workshopPixelOutlineBtn.classList.toggle('is-active', workshopPixelOutlineEnabled);
+        ui.workshopPixelOutlineBtn.setAttribute('aria-pressed', workshopPixelOutlineEnabled ? 'true' : 'false');
+    }
+    if (workshopView === '2d') drawWorkshop();
+    syncWorkshopModel();
 }
 
 function workshopSnapshot() {
@@ -5656,6 +5626,45 @@ async function saveWorkshopPng(size) {
 // развёртки 64x64 через зеркально-симметричную сборку: так скин выглядит аккуратно
 // на 3D-модели, а не как случайные пиксели. Точную развёртку вручную всё равно можно поправить кистью.
 let workshopAiBusy = false;
+async function workshopFallbackCatalogSkin(prompt) {
+    try {
+        await ensureGalleryDict();
+        const smart = gallerySmartQuery(prompt) || String(prompt || '').trim();
+        window.__galleryActiveQuery = smart;
+        window.__gallerySearchWords = gallerySearchWords(smart);
+        const data = await fetchJson(galleryUrl('popular', 1, smart), 12000);
+        const list = Array.isArray(data && data.skins) ? data.skins : [];
+        const filtered = list.filter(galleryItemMatches);
+        const item = (filtered.length ? filtered : list)[0];
+        if (!item || !item.png) return false;
+        const img = await loadImageSafe(item.png, 12000);
+        if (!img) return false;
+        const fixed = legacySkinTo64x64(img) || img;
+        const canvas = document.createElement('canvas');
+        canvas.width = 64; canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return false;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(fixed, 0, 0, 64, 64);
+        workshopSnapshot();
+        workshopTex = canvas;
+        workshopNick = (ui.nickname && ui.nickname.textContent.trim()) || 'Скин';
+        workshopUndoStack = [];
+        workshopRedoStack = [];
+        drawWorkshop();
+        if (workshopViewer) {
+            try { await workshopViewer.loadSkin(workshopTex); } catch (e) {  }
+            syncWorkshopModel();
+        }
+        workshopAutosaveSoon();
+        workshopAiSetHint('ИИ не справился — подставлен похожий скин из каталога: «' + (item.name || 'Скин') + '».');
+        notify('Подставлен скин из каталога');
+        haptic('medium');
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
 function workshopAiSetHint(text) {
     if (ui.workshopAiHint) ui.workshopAiHint.textContent = text;
 }
@@ -5693,8 +5702,11 @@ async function generateWorkshopSkin() {
         notify('Скин по описанию готов');
         haptic('medium');
     } catch (e) {
-        workshopAiSetHint('Не получилось. Сервис картинок мог дать лимит (одна картинка в минуту) или пропала сеть. Подожди минуту и нажми ещё раз.');
-        notify('Картинка не получилась. Попробуй ещё раз через минуту.');
+        const ok = await workshopFallbackCatalogSkin(promptRaw);
+        if (!ok) {
+            workshopAiSetHint('Не получилось. Сервис картинок мог дать лимит (одна картинка в минуту) или пропала сеть. Подожди минуту и нажми ещё раз.');
+            notify('Картинка не получилась. Попробуй ещё раз через минуту.');
+        }
     } finally {
         workshopAiBusy = false;
         if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
@@ -5718,53 +5730,75 @@ function paintWorkshopFromImage(img) {
     sctx.imageSmoothingEnabled = true;
     sctx.drawImage(img, cx0, cy0, cw, ch, 0, 0, 16, 32);
     const data = sctx.getImageData(0, 0, 16, 32).data;
-    const px = (x, y) => {
+    const samplePx = (x, y) => {
+        x = Math.max(0, Math.min(15, x | 0));
+        y = Math.max(0, Math.min(31, y | 0));
         const i = (y * 16 + x) * 4;
-        return 'rgb(' + data[i] + ',' + data[i + 1] + ',' + data[i + 2] + ')';
+        if (data[i + 3] >= 40) return 'rgb(' + data[i] + ',' + data[i + 1] + ',' + data[i + 2] + ')';
+        // Ищем непрозрачный пиксель рядом, чтобы не было чёрных дыр.
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                const xi = Math.max(0, Math.min(15, x + dx));
+                const yi = Math.max(0, Math.min(31, y + dy));
+                const j = (yi * 16 + xi) * 4;
+                if (data[j + 3] >= 40) return 'rgb(' + data[j] + ',' + data[j + 1] + ',' + data[j + 2] + ')';
+            }
+        }
+        return '#8b5a2b';
     };
     const rect = (x, y, rw, rh, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, rw, rh); };
-    // Готовая развёртка 64x64 (классическая модель):
-    // голова 8..15 x 0..7 (лицо 8..15, 8..15), тело 20..27 x 20..31,
-    // правая рука 44..47 x 20..31, правая нога 4..7 x 20..31, левые — копии справа.
-    // Лицо: верхние строки образца — волосы/шапка, середина — лицо.
-    for (let y = 0; y < 8; y++) {
-        for (let x = 0; x < 8; x++) {
-            const sx = 4 + Math.floor(x / 2);
-            const sy = Math.floor(y / 2);
-            rect(8 + x, 8 + y, 1, 1, px(sx, sy));
-            rect(8 + x, 0 + y, 1, 1, px(sx, 0)); // верх головы
-            rect(16 + x, 0 + y, 1, 1, px(sx, 0)); // низ головы
+    const fillRegion = (x0, y0, rw, rh, sx0, sy0, sw, sh) => {
+        for (let y = 0; y < rh; y++) {
+            for (let x = 0; x < rw; x++) {
+                const sx = sx0 + Math.floor(x * sw / rw);
+                const sy = sy0 + Math.floor(y * sh / rh);
+                rect(x0 + x, y0 + y, 1, 1, samplePx(sx, sy));
+            }
         }
-    }
-    // Боковые стороны головы и затылок — тем же цветом волос/фона сверху образца.
-    for (let y = 0; y < 8; y++) {
-        for (let x = 0; x < 8; x++) {
-            rect(16 + x, 8 + y, 1, 1, px(4 + Math.floor(x / 2), Math.floor(y / 2)));
-            rect(24 + x, 8 + y, 1, 1, px(11 - Math.floor(x / 2), Math.floor(y / 2)));
-        }
-    }
-    // Тело: образец уровня торса (строки 8..19).
-    for (let y = 0; y < 12; y++) {
-        for (let x = 0; x < 8; x++) {
-            rect(20 + x, 20 + y, 1, 1, px(4 + Math.floor(x / 2), 8 + Math.floor(y / 1)));
-        }
-    }
-    // Руки и ноги: нижняя часть образца (16..31), сужена к рукам/ногам.
-    for (let y = 0; y < 12; y++) {
-        for (let x = 0; x < 4; x++) {
-            const arm = px(2 + x, 14 + Math.floor(y * 1.4));
-            const leg = px(5 + x, 18 + Math.floor(y * 1.1));
-            rect(44 + x, 20 + y, 1, 1, arm);
-            rect(48 + x, 20 + y, 1, 1, arm);
-            rect(52 + x, 20 + y, 1, 1, arm);
-            rect(56 + x, 20 + y, 1, 1, arm);
-            rect(4 + x, 20 + y, 1, 1, leg);
-            rect(8 + x, 20 + y, 1, 1, leg);
-            rect(12 + x, 20 + y, 1, 1, leg);
-            rect(16 + x, 20 + y, 1, 1, leg);
-        }
-    }
-    // Руки/ноги красим одинаково со всех сторон — модель выглядит симметрично.
+    };
+    // Голова: все 6 сторон.
+    fillRegion(8, 8, 8, 8, 4, 2, 8, 6);   // лицо
+    fillRegion(8, 0, 8, 8, 4, 0, 8, 2);   // верх
+    fillRegion(16, 0, 8, 8, 4, 0, 8, 2);  // низ
+    fillRegion(16, 8, 8, 8, 4, 2, 8, 6);  // правая сторона
+    fillRegion(24, 8, 8, 8, 7, 2, 4, 6);  // затылок (зеркало)
+    fillRegion(0, 8, 8, 8, 4, 2, 8, 6);   // левая сторона
+    // Тело: все 6 сторон.
+    const torsoX = 4, torsoY = 8, torsoW = 8, torsoH = 10;
+    fillRegion(20, 20, 8, 12, torsoX, torsoY, torsoW, torsoH); // перед
+    fillRegion(32, 20, 8, 12, torsoX, torsoY, torsoW, torsoH); // зад (зеркало)
+    fillRegion(16, 20, 4, 12, torsoX, torsoY, 4, torsoH);      // правая сторона
+    fillRegion(28, 20, 4, 12, torsoX + 4, torsoY, 4, torsoH);  // левая сторона
+    fillRegion(20, 16, 8, 4, torsoX, torsoY, torsoW, 4);       // верх
+    fillRegion(28, 16, 8, 4, torsoX, torsoY, torsoW, 4);       // низ
+    // Правая рука: все 6 сторон.
+    fillRegion(44, 20, 4, 12, 2, 14, 4, 12); // перед
+    fillRegion(52, 20, 4, 12, 2, 14, 4, 12); // зад
+    fillRegion(40, 20, 4, 12, 2, 14, 4, 12); // правый бок
+    fillRegion(48, 20, 4, 12, 2, 14, 4, 12); // левый бок
+    fillRegion(44, 16, 4, 4, 2, 14, 4, 4);   // верх
+    fillRegion(48, 16, 4, 4, 2, 14, 4, 4);   // низ
+    // Левая рука: все 6 сторон.
+    fillRegion(36, 52, 4, 12, 2, 14, 4, 12); // перед
+    fillRegion(44, 52, 4, 12, 2, 14, 4, 12); // зад
+    fillRegion(32, 52, 4, 12, 2, 14, 4, 12); // правый бок
+    fillRegion(40, 52, 4, 12, 2, 14, 4, 12); // левый бок
+    fillRegion(36, 48, 4, 4, 2, 14, 4, 4);   // верх
+    fillRegion(40, 48, 4, 4, 2, 14, 4, 4);   // низ
+    // Правая нога: все 6 сторон.
+    fillRegion(4, 20, 4, 12, 5, 18, 4, 12); // перед
+    fillRegion(12, 20, 4, 12, 5, 18, 4, 12); // зад
+    fillRegion(0, 20, 4, 12, 5, 18, 4, 12);  // правый бок
+    fillRegion(8, 20, 4, 12, 5, 18, 4, 12);  // левый бок
+    fillRegion(4, 16, 4, 4, 5, 18, 4, 4);    // верх
+    fillRegion(8, 16, 4, 4, 5, 18, 4, 4);    // низ
+    // Левая нога: все 6 сторон.
+    fillRegion(20, 52, 4, 12, 5, 18, 4, 12); // перед
+    fillRegion(28, 52, 4, 12, 5, 18, 4, 12); // зад
+    fillRegion(16, 52, 4, 12, 5, 18, 4, 12); // правый бок
+    fillRegion(24, 52, 4, 12, 5, 18, 4, 12); // левый бок
+    fillRegion(20, 48, 4, 4, 5, 18, 4, 4);   // верх
+    fillRegion(24, 48, 4, 4, 5, 18, 4, 4);   // низ
 }
 
 /* --- Инструменты --- */
@@ -7314,6 +7348,7 @@ function cacheElements() {
     ui.workshopPick = $('workshopPick');
     ui.workshopUndo = $('workshopUndo');
     ui.workshopRedo = $('workshopRedo');
+    ui.workshopPixelOutlineBtn = $('workshopPixelOutlineBtn');
     ui.workshopView3d = $('workshopView3d');
     ui.workshopView2d = $('workshopView2d');
     ui.workshopZoomIn = $('workshopZoomIn');
@@ -7432,6 +7467,7 @@ function bindEvents() {
     ui.workshopPick.addEventListener('click', () => setWorkshopTool('pick'));
     ui.workshopUndo.addEventListener('click', workshopUndo);
     ui.workshopRedo.addEventListener('click', workshopRedo);
+    if (ui.workshopPixelOutlineBtn) ui.workshopPixelOutlineBtn.addEventListener('click', toggleWorkshopPixelOutline);
     ui.workshopView3d.addEventListener('click', () => setWorkshopView('3d'));
     ui.workshopView2d.addEventListener('click', () => setWorkshopView('2d'));
     ui.workshopZoomIn.addEventListener('click', () => workshopZoom(1));

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mc-hub-v9.36-2';
+const CACHE_NAME = 'mc-hub-v9.37-2';
 const PRECACHE = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const PRECACHE = [
   './seedmap/seed_engine.js',
   './seedmap/seed_engine.wasm',
   './loader.gif',
-  './offline.html'
+  './offline.html',
+  './sounds/mac-quack.mp3'
 ];
 
 self.addEventListener('install', (event) => {
