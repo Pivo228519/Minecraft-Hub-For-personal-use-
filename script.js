@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.33'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '9.34'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -80,6 +80,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v9.34: исправлены CSP для Google Translate, перенос сайта на GitHub Pages, упрощён viewport и центрирование для Telegram.',
     'v9.33: добавлены таблицы еды и зелий, конвертер опыта/уровней, калькуляторы торговли жителей, спавна мобов, брони, рейда, добычи.',
     'v9.33: добавлены новые калькуляторы — цена сделки с жителем, репутация жителя, спавн мобов по свету, защита брони и Protection, волны рейда, опыт жителя до мастера, время добычи блока.',
     'v9.33: объединены новые калькуляторы «Инструментов» (печь, зелья, падение, еда, маяк, проводник, прочность, портал, элитры, день/ночь, зачарование, чанк, мобы) с настоящей картой мира по сиду (биомы и структуры Java 1.21), звуком «кря» у скина и починенной гифкой загрузки.',
@@ -3593,7 +3594,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.33');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '9.34');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
