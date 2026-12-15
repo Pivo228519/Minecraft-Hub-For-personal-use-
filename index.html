@@ -108,8 +108,7 @@
     <div class="snow" id="snow" aria-hidden="true"></div>
 
     <main class="app-container" id="appContainer">
-        <button class="theme-btn" id="themeBtn" type="button" aria-label="Сменить тему"><svg class="ic" aria-hidden="true"><use href="#i-moon"></use></svg></button>
-        <button class="theme-btn blur-btn" id="blurBtn" type="button" aria-label="Включить или выключить размытие" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-blur"></use></svg></button>
+        <button class="theme-btn" id="settingsBtn" type="button" aria-label="Настройки"><svg class="ic" aria-hidden="true"><use href="#i-blur"></use></svg></button>
         <h1>MINECRAFT HUB</h1>
         <div class="subtitle">YOUR MINECRAFT WORLD</div>
 
@@ -173,8 +172,8 @@
         </section>
 
         <button class="btn-glass" id="forumBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> НА ФОРУМ</button>
-        <p class="disclaimer">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. <a href="privacy.html">Политика конфиденциальности</a> · <a href="security.html">Безопасность</a> · <a href="https://github.com/sponsors/Pivo228519">Поддержать</a></p>
     </main>
+    <p class="disclaimer">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT. <a href="privacy.html">Политика конфиденциальности</a> · <a href="security.html">Безопасность</a> · <a href="https://github.com/sponsors/Pivo228519">Поддержать</a></p>
 
     <div class="sheet-backdrop" id="passportOverlay" hidden>
         <div class="passport-sheet" id="passportSheet" role="dialog" aria-modal="true" aria-labelledby="passportTitle">
@@ -1093,6 +1092,14 @@
                 <li><kbd>Ctrl/Cmd + Shift + R</kbd> — загрузить резервную копию данных</li>
             </ul>
             <button class="small-btn" id="shortcutsClose" type="button">Закрыть</button>
+        </div>
+    </div>
+    <div class="sheet-backdrop" id="settingsOverlay" hidden>
+        <div class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+            <h2 id="settingsTitle">Настройки</h2>
+            <div class="settings-row"><span>Тема</span><button class="small-btn" id="settingsThemeBtn" type="button">Сменить</button></div>
+            <div class="settings-row"><span>Размытие</span><button class="small-btn" id="settingsBlurBtn" type="button" aria-pressed="false">Вкл/выкл</button></div>
+            <button class="small-btn" id="settingsClose" type="button">Закрыть</button>
         </div>
     </div>
     <script>

@@ -494,7 +494,7 @@ function applyTheme(theme) {
 
 function applyBlur(on) {
     document.body.classList.toggle('no-blur', !on);
-    if (ui.blurBtn) ui.blurBtn.setAttribute('aria-pressed', on ? 'false' : 'true');
+    if (ui.settingsBlurBtn) ui.settingsBlurBtn.setAttribute('aria-pressed', on ? 'false' : 'true');
     writeStorage(BLUR_KEY, on ? 'on' : 'off');
 }
 
@@ -509,21 +509,26 @@ function initTheme() {
     applyTheme(THEMES.includes(saved) ? saved : 'standard');
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
-    if (ui.blurBtn) {
-        ui.blurBtn.addEventListener('click', () => {
+    if (ui.settingsBlurBtn) {
+        ui.settingsBlurBtn.addEventListener('click', () => {
             const off = document.body.classList.contains('no-blur');
             applyBlur(off);
             notify(off ? ' Размытие включено' : ' Размытие выключено: интерфейс без размытия');
             haptic();
         });
     }
-    ui.themeBtn.addEventListener('click', () => {
-        themeIndex = (themeIndex + 1) % THEMES.length;
-        const next = THEMES[themeIndex];
-        applyTheme(next);
-        notify('Тема: ' + THEME_NAMES[next]);
-        haptic();
-    });
+    if (ui.settingsThemeBtn) {
+        ui.settingsThemeBtn.addEventListener('click', () => {
+            themeIndex = (themeIndex + 1) % THEMES.length;
+            const next = THEMES[themeIndex];
+            applyTheme(next);
+            notify('Тема: ' + THEME_NAMES[next]);
+            haptic();
+        });
+    }
+    if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) ui.settingsOverlay.hidden = false; });
+    if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) ui.settingsOverlay.hidden = true; });
+    if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) ui.settingsOverlay.hidden = true; });
 }
 
 function detectTelegram() {
@@ -7111,8 +7116,11 @@ function maybeShowWhatsNew() {
 function cacheElements() {
     ui.toast = $('toast');
     ui.snow = $('snow');
-    ui.themeBtn = $('themeBtn');
-    ui.blurBtn = $('blurBtn');
+    ui.settingsBtn = $('settingsBtn');
+    ui.settingsOverlay = $('settingsOverlay');
+    ui.settingsClose = $('settingsClose');
+    ui.settingsThemeBtn = $('settingsThemeBtn');
+    ui.settingsBlurBtn = $('settingsBlurBtn');
     ui.loginForm = $('loginForm');
     ui.profileCard = $('profileCard');
     ui.nickInput = $('mcNickInput');
