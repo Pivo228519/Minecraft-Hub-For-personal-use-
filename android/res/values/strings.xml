@@ -10,4 +10,14 @@
     <string name="sc_workshop_short">Мастерская</string>
     <string name="sc_workshop_long">Minecraft Hub: Мастерская скинов</string>
     <string name="sc_disabled">Ярлык временно недоступен</string>
+
+    <string name="loading_text">Загружаем Minecraft Hub…</string>
+    <string name="loading_offline_text">Открываем офлайн-копию…</string>
+    <string name="error_title">Не удалось загрузить Minecraft Hub</string>
+    <string name="error_detail_network">Проверьте подключение к интернету или откройте офлайн-копию.</string>
+    <string name="error_detail_timeout">Сайт долго не отвечает. Проверьте интернет или откройте офлайн-копию.</string>
+    <string name="error_detail_http">Сайт вернул ошибку. Повторите попытку или откройте офлайн-копию.</string>
+    <string name="error_detail_offline">Не удалось открыть вшитую копию сайта. Переустановите приложение.</string>
+    <string name="btn_retry">Повторить</string>
+    <string name="btn_offline">Открыть офлайн-копию</string>
 </resources>
