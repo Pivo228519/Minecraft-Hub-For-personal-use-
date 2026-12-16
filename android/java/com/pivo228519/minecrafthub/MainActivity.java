@@ -2,10 +2,10 @@ package com.pivo228519.minecrafthub;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -46,6 +46,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.URLDecoder;
 import java.util.HashMap;
 import java.util.Map;
@@ -58,7 +60,7 @@ public class MainActivity extends Activity {
     // Fake https origin served from APK assets, so the hub keeps a secure origin offline.
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String LOCAL_URL = "https://" + ASSET_HOST + "/index.html";
-    private static final String UA_SUFFIX = " MinecraftHubApp/1.1";
+    private static final String UA_SUFFIX = " MinecraftHubApp/1.2";
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
     private static final long LOAD_TIMEOUT_MS = 18000L;
@@ -136,6 +138,24 @@ public class MainActivity extends Activity {
         "      r.readAsDataURL(blob);\n" +
         "    });\n" +
         "  }\n" +
+        "  var blobMap = {};\n" +
+        "  try {\n" +
+        "    var origCreate = URL.createObjectURL;\n" +
+        "    if (origCreate) {\n" +
+        "      URL.createObjectURL = function(blob){\n" +
+        "        var u = origCreate.call(URL, blob);\n" +
+        "        try { if (blob && /^blob:/i.test(String(u))) blobMap[u] = blob; } catch (e) {}\n" +
+        "        return u;\n" +
+        "      };\n" +
+        "    }\n" +
+        "    var origRevoke = URL.revokeObjectURL;\n" +
+        "    if (origRevoke) {\n" +
+        "      URL.revokeObjectURL = function(u){\n" +
+        "        try { delete blobMap[u]; } catch (e) {}\n" +
+        "        return origRevoke.call(URL, u);\n" +
+        "      };\n" +
+        "    }\n" +
+        "  } catch (e) {}\n" +
         "  window.__mcHubSaveUrl = function(href, name){\n" +
         "    try {\n" +
         "      if (!href) return false;\n" +
@@ -149,7 +169,9 @@ public class MainActivity extends Activity {
         "        return true;\n" +
         "      }\n" +
         "      if (/^blob:/i.test(href)) {\n" +
-        "        fetch(href).then(function(r){ return r.blob(); }).then(function(blob){\n" +
+        "        var stored = blobMap[href];\n" +
+        "        var getBlob = stored ? Promise.resolve(stored) : fetch(href).then(function(r){ return r.blob(); });\n" +
+        "        getBlob.then(function(blob){\n" +
         "          var mime = blob.type || 'application/octet-stream';\n" +
         "          return toBase64(blob).then(function(b64){ B.saveBase64(nm, mime, b64); });\n" +
         "        }).catch(function(){ try { B.toastMsg('Не удалось сохранить файл'); } catch (e) {} });\n" +
@@ -158,6 +180,33 @@ public class MainActivity extends Activity {
         "      return false;\n" +
         "    } catch (e) { return false; }\n" +
         "  };\n" +
+        "  function shareWithSystem(data){\n" +
+        "    try {\n" +
+        "      var parts = [];\n" +
+        "      if (data) {\n" +
+        "        if (data.title) parts.push(String(data.title));\n" +
+        "        if (data.text) parts.push(String(data.text));\n" +
+        "        if (data.url) parts.push(String(data.url));\n" +
+        "      }\n" +
+        "      if (B && typeof B.shareText === 'function') { B.shareText(parts.join('\\n')); return true; }\n" +
+        "    } catch (e) {}\n" +
+        "    return false;\n" +
+        "  }\n" +
+        "  try {\n" +
+        "    if (typeof navigator.share !== 'function') {\n" +
+        "      navigator.share = function(data){ if (shareWithSystem(data)) return Promise.resolve(); return Promise.reject(new Error('share')); };\n" +
+        "    }\n" +
+        "  } catch (e) {}\n" +
+        "  try {\n" +
+        "    var origOpen = window.open;\n" +
+        "    window.open = function(u, n, f){\n" +
+        "      try {\n" +
+        "        var s = String(u || '');\n" +
+        "        if (/^https?:\\/\\/(t|telegram)\\.me\\/share\\//i.test(s) && B && typeof B.shareUrl === 'function') { B.shareUrl(s); return null; }\n" +
+        "      } catch (e) {}\n" +
+        "      return origOpen ? origOpen.apply(window, arguments) : null;\n" +
+        "    };\n" +
+        "  } catch (e) {}\n" +
         "  function handleAnchor(a){\n" +
         "    if (!a || !a.getAttribute) return false;\n" +
         "    var href = a.href || a.getAttribute('href') || '';\n" +
@@ -298,7 +347,8 @@ public class MainActivity extends Activity {
             public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
                 if (url == null) return;
                 if (url.startsWith("http://") || url.startsWith("https://")) {
-                    enqueueDownload(url, null, contentDisposition, mimetype);
+                    String guess = URLUtil.guessFileName(url, contentDisposition, mimetype);
+                    startDownload(url, guess, null);
                 } else if (url.startsWith("blob:") || url.startsWith("data:")) {
                     String name = URLUtil.guessFileName(url, contentDisposition, mimetype);
                     String js = "window.__mcHubSaveUrl && window.__mcHubSaveUrl(" + JSONObject.quote(url) + "," + JSONObject.quote(name) + ")";
@@ -424,35 +474,162 @@ public class MainActivity extends Activity {
 
     // ---------- Download helpers ----------
 
-    private void enqueueDownload(String url, String name, String contentDisposition, String mimeType) {
+    private void deleteQuietly(Uri uri) {
+        if (uri == null) return;
         try {
-            String fileName;
-            if (name != null && !name.trim().isEmpty()) {
-                fileName = sanitizeName(name);
+            getContentResolver().delete(uri, null, null);
+        } catch (Throwable t) { }
+    }
+
+    private void copyStream(InputStream in, OutputStream out) throws IOException {
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+    }
+
+    // Downloads a file to public Downloads without DownloadManager.
+    // Empty callbackId: shows app toasts. With callbackId: reports the real result to the hub page.
+    private void startDownload(final String rawUrl, final String rawName, final String callbackId) {
+        if (rawUrl == null || !(rawUrl.startsWith("http://") || rawUrl.startsWith("https://"))) {
+            finishDownload(callbackId, false, "Не удалось скачать файл");
+            return;
+        }
+        final String name = sanitizeName(rawName != null && !rawName.trim().isEmpty()
+            ? rawName : URLUtil.guessFileName(rawUrl, null, null));
+        if (callbackId == null || callbackId.isEmpty()) toast("Скачивание началось: " + name);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                doDownload(rawUrl, name, callbackId);
+            }
+        }).start();
+    }
+
+    private void doDownload(String startUrl, String fileName, String callbackId) {
+        HttpURLConnection conn = null;
+        Uri outUri = null;
+        File legacyFile = null;
+        try {
+            String url = startUrl;
+            int code = 0;
+            for (int hop = 0; hop < 6; hop++) {
+                if (!(url.startsWith("http://") || url.startsWith("https://"))) throw new IOException("bad url");
+                URL u = new URL(url);
+                conn = (HttpURLConnection) u.openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                conn.setRequestProperty("User-Agent", baseUserAgent.isEmpty() ? "Mozilla/5.0" : baseUserAgent + UA_SUFFIX);
+                conn.setRequestProperty("Accept", "*/*");
+                try {
+                    String cookie = CookieManager.getInstance().getCookie(url);
+                    if (cookie != null && !cookie.isEmpty()) conn.setRequestProperty("Cookie", cookie);
+                } catch (Throwable t) { }
+                code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (loc == null) throw new IOException("bad redirect");
+                    url = new URL(u, loc).toString();
+                    continue;
+                }
+                break;
+            }
+            if (conn == null) throw new IOException("no connection");
+            if (code < 200 || code >= 300) throw new IOException("HTTP " + code);
+            String ct = conn.getContentType();
+            String mime = guessMime(fileName);
+            if ("application/octet-stream".equals(mime) && ct != null) {
+                String baseType = ct.split(";")[0].trim().toLowerCase();
+                if (baseType.startsWith("image/") || baseType.equals("application/java-archive")
+                    || baseType.equals("application/zip") || baseType.equals("application/x-zip-compressed")) {
+                    mime = baseType;
+                }
+            }
+            InputStream in = conn.getInputStream();
+            if (in == null) throw new IOException("no stream");
+            String savedName = fileName;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                outUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (outUri == null) {
+                    in.close();
+                    throw new IOException("insert failed");
+                }
+                OutputStream os = getContentResolver().openOutputStream(outUri);
+                if (os == null) {
+                    in.close();
+                    throw new IOException("open failed");
+                }
+                try {
+                    copyStream(in, os);
+                    os.flush();
+                } finally {
+                    try { in.close(); } catch (Throwable t) { }
+                    try { os.close(); } catch (Throwable t) { }
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                getContentResolver().update(outUri, done, null, null);
+                try (Cursor c = getContentResolver().query(outUri, new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        String dn = c.getString(0);
+                        if (dn != null && !dn.isEmpty()) savedName = dn;
+                    }
+                } catch (Throwable t) { }
             } else {
-                fileName = sanitizeName(URLUtil.guessFileName(url, contentDisposition, mimeType));
+                if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    in.close();
+                    throw new IOException("no permission");
+                }
+                File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (!dir.exists()) dir.mkdirs();
+                legacyFile = uniqueFile(dir, fileName);
+                FileOutputStream fos = new FileOutputStream(legacyFile);
+                try {
+                    copyStream(in, fos);
+                    fos.flush();
+                } finally {
+                    try { in.close(); } catch (Throwable t) { }
+                    try { fos.close(); } catch (Throwable t) { }
+                }
+                savedName = legacyFile.getName();
             }
-            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-            req.addRequestHeader("User-Agent", baseUserAgent.isEmpty() ? "Mozilla/5.0" : baseUserAgent + UA_SUFFIX);
-            try {
-                String cookie = CookieManager.getInstance().getCookie(url);
-                if (cookie != null && !cookie.isEmpty()) req.addRequestHeader("Cookie", cookie);
-            } catch (Throwable t) { }
-            if (mimeType != null && !mimeType.isEmpty()) req.setMimeType(mimeType);
-            req.setTitle(fileName);
-            req.setDescription("Minecraft Hub");
-            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            if (dm == null) {
-                toast("Не удалось начать скачивание");
-                return;
-            }
-            dm.enqueue(req);
-            toast("Скачивание в Downloads: " + fileName);
+            finishDownload(callbackId, true, savedName);
         } catch (Throwable t) {
             Log.w(TAG, "Download failed", t);
-            toast("Не удалось начать скачивание");
+            deleteQuietly(outUri);
+            if (legacyFile != null) {
+                try { legacyFile.delete(); } catch (Throwable t2) { }
+            }
+            finishDownload(callbackId, false, "Не удалось скачать файл");
+        } finally {
+            if (conn != null) {
+                try { conn.disconnect(); } catch (Throwable t) { }
+            }
+        }
+    }
+
+    private void finishDownload(final String callbackId, final boolean ok, final String info) {
+        if (callbackId != null && !callbackId.isEmpty()) {
+            final String js = "window.__mcHubDownloadResult && window.__mcHubDownloadResult("
+                + JSONObject.quote(callbackId) + "," + (ok ? "true" : "false") + ","
+                + JSONObject.quote(info == null ? "" : info) + ")";
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (webView != null) webView.evaluateJavascript(js, null);
+                    } catch (Throwable t) { }
+                }
+            });
+        } else {
+            toast(ok ? ("Сохранено в Загрузки: " + info) : (info == null ? "Не удалось скачать файл" : info));
         }
     }
 
@@ -475,7 +652,8 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    private void saveBytes(String rawName, String rawMime, byte[] data) {
+    // Writes data to public Downloads. Returns "" on success or an error message.
+    private String saveBytesNow(String rawName, String rawMime, byte[] data) {
         final String name = sanitizeName(rawName);
         String m = rawMime;
         if (m == null || m.isEmpty() || "application/octet-stream".equals(m)) {
@@ -483,16 +661,20 @@ public class MainActivity extends Activity {
         }
         final String mime = m;
         if (Build.VERSION.SDK_INT >= 29) {
+            Uri uri = null;
             try {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                 v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                 v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                 v.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-                if (uri == null) throw new IOException("insert failed");
+                uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) return "Не удалось создать файл";
                 OutputStream os = getContentResolver().openOutputStream(uri);
-                if (os == null) throw new IOException("open failed");
+                if (os == null) {
+                    deleteQuietly(uri);
+                    return "Не удалось открыть файл";
+                }
                 try {
                     os.write(data);
                     os.flush();
@@ -502,12 +684,12 @@ public class MainActivity extends Activity {
                 ContentValues done = new ContentValues();
                 done.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 getContentResolver().update(uri, done, null, null);
-                toast("Сохранено в Downloads: " + name);
+                return "";
             } catch (Throwable t) {
                 Log.w(TAG, "Save failed", t);
-                toast("Не удалось сохранить файл");
+                deleteQuietly(uri);
+                return "Не удалось сохранить файл";
             }
-            return;
         }
         if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             pendingSaveName = name;
@@ -523,27 +705,23 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-            return;
+            return "Нет доступа к памяти";
         }
-        writeLegacy(name, data);
+        return writeLegacyNow(name, data);
     }
 
-    private void writeLegacy(String name, byte[] data) {
+    private void saveBytes(String rawName, String rawMime, byte[] data) {
+        final String name = sanitizeName(rawName);
+        String err = saveBytesNow(name, rawMime, data);
+        if (err == null || err.isEmpty()) toast("Сохранено в Downloads: " + name);
+        else toast(err);
+    }
+
+    private String writeLegacyNow(String name, byte[] data) {
         try {
             File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
             if (!dir.exists()) dir.mkdirs();
-            File f = new File(dir, name);
-            String base = name, ext = "";
-            int dot = name.lastIndexOf('.');
-            if (dot > 0) {
-                base = name.substring(0, dot);
-                ext = name.substring(dot);
-            }
-            int i = 1;
-            while (f.exists()) {
-                f = new File(dir, base + " (" + i + ")" + ext);
-                i++;
-            }
+            File f = uniqueFile(dir, name);
             FileOutputStream fos = new FileOutputStream(f);
             try {
                 fos.write(data);
@@ -551,11 +729,27 @@ public class MainActivity extends Activity {
             } finally {
                 fos.close();
             }
-            toast("Сохранено в Downloads: " + f.getName());
+            return "";
         } catch (Throwable t) {
             Log.w(TAG, "Legacy save failed", t);
-            toast("Не удалось сохранить файл");
+            return "Не удалось сохранить файл";
         }
+    }
+
+    private static File uniqueFile(File dir, String name) {
+        File f = new File(dir, name);
+        String base = name, ext = "";
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            base = name.substring(0, dot);
+            ext = name.substring(dot);
+        }
+        int i = 1;
+        while (f.exists()) {
+            f = new File(dir, base + " (" + i + ")" + ext);
+            i++;
+        }
+        return f;
     }
 
     private void toast(final String msg) {
@@ -570,21 +764,87 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void shareFromShareUrl(String url) {
+        if (url == null) return;
+        String text = "";
+        String link = "";
+        try {
+            Uri uri = Uri.parse(url);
+            link = uri.getQueryParameter("url");
+            text = uri.getQueryParameter("text");
+        } catch (Throwable t) { }
+        String msg;
+        if (link != null && !link.isEmpty()) {
+            msg = (text != null && !text.isEmpty()) ? (text + "\n" + link) : link;
+        } else {
+            msg = url;
+        }
+        shareTextToSystem(msg);
+    }
+
+    private void shareTextToSystem(final String text) {
+        final String value = text == null ? "" : text.trim();
+        if (value.isEmpty()) return;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, value);
+                    send.putExtra(Intent.EXTRA_SUBJECT, "Minecraft Hub");
+                    Intent chooser = Intent.createChooser(send, "Поделиться");
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(chooser);
+                } catch (Throwable t) {
+                    toast("Не удалось открыть окно «Поделиться»");
+                }
+            }
+        });
+    }
+
     public class Bridge {
         @JavascriptInterface
         public void downloadUrl(final String url, final String name) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    if (url == null) return;
-                    if (url.startsWith("http://") || url.startsWith("https://")) {
-                        enqueueDownload(url, name, null, null);
-                    } else if (url.startsWith("blob:") || url.startsWith("data:")) {
-                        String js = "window.__mcHubSaveUrl && window.__mcHubSaveUrl(" + JSONObject.quote(url) + "," + JSONObject.quote(name == null ? "file" : name) + ")";
-                        webView.evaluateJavascript(js, null);
+            if (url == null) return;
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                startDownload(url, name, null);
+            } else if (url.startsWith("blob:") || url.startsWith("data:")) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            if (webView != null) {
+                                String js = "window.__mcHubSaveUrl && window.__mcHubSaveUrl(" + JSONObject.quote(url) + "," + JSONObject.quote(name == null ? "file" : name) + ")";
+                                webView.evaluateJavascript(js, null);
+                            }
+                        } catch (Throwable t) { }
                     }
-                }
-            });
+                });
+            }
+        }
+
+        @JavascriptInterface
+        public void downloadUrlAsync(final String url, final String name, final String callbackId) {
+            if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                startDownload(url, name, callbackId);
+            } else {
+                finishDownload(callbackId, false, "Не удалось скачать файл");
+            }
+        }
+
+        // Synchronous save for the hub page: returns "" on success or an error text.
+        @JavascriptInterface
+        public String saveBase64Sync(final String name, final String mime, final String b64) {
+            if (b64 == null) return "Нет данных";
+            final byte[] data;
+            try {
+                data = Base64.decode(b64, Base64.DEFAULT);
+            } catch (Throwable t) {
+                Log.w(TAG, "Base64 decode failed", t);
+                return "Не удалось сохранить файл";
+            }
+            return saveBytesNow(name, mime, data);
         }
 
         @JavascriptInterface
@@ -604,6 +864,16 @@ public class MainActivity extends Activity {
                     saveBytes(name, m, data);
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public void shareText(final String text) {
+            shareTextToSystem(text);
+        }
+
+        @JavascriptInterface
+        public void shareUrl(final String url) {
+            shareFromShareUrl(url);
         }
 
         @JavascriptInterface
@@ -710,8 +980,14 @@ public class MainActivity extends Activity {
                 if (host.equalsIgnoreCase(LIVE_HOST) || host.equalsIgnoreCase(ASSET_HOST)) {
                     return false;
                 }
+                if ("t.me".equalsIgnoreCase(host) || "telegram.me".equalsIgnoreCase(host)) {
+                    if (uri.getPath() != null && uri.getPath().startsWith("/share/")) {
+                        shareFromShareUrl(uri.toString());
+                        return true;
+                    }
+                }
                 if (isDirectFile(uri)) {
-                    enqueueDownload(uri.toString(), null, null, null);
+                    startDownload(uri.toString(), null, null);
                     return true;
                 }
                 openExternal(uri);
@@ -906,7 +1182,8 @@ public class MainActivity extends Activity {
                 new Thread(new Runnable() {
                     @Override
                     public void run() {
-                        writeLegacy(n, d);
+                        String err = writeLegacyNow(n, d);
+                        toast((err == null || err.isEmpty()) ? ("Сохранено в Downloads: " + n) : err);
                     }
                 }).start();
             } else {
