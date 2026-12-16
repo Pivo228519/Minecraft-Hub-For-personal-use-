@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.12'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.13'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.13: улучшено: «Скин по описанию» переводит описание на английский (translateSkinPrompt: цвета, броня/одежда, существа, предметы) и подставляет английские слова в начало промпта, поэтому нейросеть рисует то, что просят; русский запрос сохраняется целиком.',
     'v10.12: улучшено: «Скин по описанию» теперь учитывает все слова запроса (русский запрос сохраняется целиком, английские ключевые слова добавляются), сэмплинг идёт напрямую в родном разрешении граней (8×8, 8×12, 4×12) вместо сжатия в 16×32, цвета усилены по контрасту/насыщенности и сокращены по оттенкам — скин чётче; лимит сервиса картинок — одна картинка в 45 секунд.',
     'v10.11: улучшено: «Скин по описанию» в «Мастерской» теперь аккуратнее — фон картинки определяется и убирается, фигура обрезается по контуру, пропорции головы/торса/рук/ног приведены к Minecraft (8/12/12), все 6 сторон каждой части заполнены; промпт просит полную фигуру на однотонном фоне.',
     'v10.10: исправлено: в «Мастерской» старый коричневый черновик (mc_workshop_draft, записанный фолбэком #8b5a2b) больше не восстанавливается поверх загруженного скина — такие черновики отбрасываются и удаляются; автосохранение больше не срабатывает при загрузке скина, только после реальных правок; при восстановлении черновика 3D-вид синхронизируется с 2D; шторки в режиме «без размытия» сделаны плотнее (classic ~rgba(28,38,58,.94), тёмная тема ~.92), чтобы фон не просвечивал.',
@@ -3716,7 +3717,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.12');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.13');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -5897,6 +5898,55 @@ async function workshopFallbackCatalogSkin(prompt) {
 function workshopAiSetHint(text) {
     if (ui.workshopAiHint) ui.workshopAiHint.textContent = text;
 }
+function translateSkinPrompt(promptRaw) {
+    const dict = {
+        // цвета
+        'красн': 'red', 'син': 'blue', 'голуб': 'light blue', 'зелен': 'green',
+        'черн': 'black', 'бел': 'white', 'золот': 'gold', 'серебр': 'silver',
+        'сер': 'gray', 'фиолет': 'purple', 'розов': 'pink', 'оранж': 'orange',
+        'желт': 'yellow', 'коричнев': 'brown', 'бирюзов': 'turquoise',
+        // броня и одежда
+        'рыцар': 'knight', 'плащ': 'cloak', 'доспех': 'armor', 'шлем': 'helmet',
+        'меч': 'sword', 'щит': 'shield', 'корон': 'crown', 'костюм': 'suit',
+        'свитер': 'sweater', 'шляп': 'hat', 'плать': 'dress', 'футболк': 't-shirt',
+        'куртк': 'jacket', 'штан': 'pants', 'ботинк': 'boots', 'перчатк': 'gloves',
+        'капюшон': 'hood', 'маск': 'mask', 'очк': 'glasses', 'крыль': 'wings',
+        'рог': 'horns', 'хвост': 'tail', 'волос': 'hair', 'бород': 'beard',
+        // существа
+        'кошк': 'cat', 'кот': 'cat', 'собак': 'dog', 'волк': 'wolf', 'лис': 'fox',
+        'медвед': 'bear', 'зайц': 'rabbit', 'тигр': 'tiger', 'лев': 'lion',
+        'панд': 'panda', 'пингвин': 'penguin', 'дракон': 'dragon', 'зомби': 'zombie',
+        'скелет': 'skeleton', 'принцесс': 'princess', 'вампир': 'vampire',
+        'ведм': 'witch', 'ангел': 'angel', 'демон': 'demon', 'робот': 'robot',
+        'ниндз': 'ninja', 'самура': 'samurai', 'ковбо': 'cowboy', 'пират': 'pirate',
+        'единорог': 'unicorn', 'феникс': 'phoenix',
+        // прочее
+        'дерев': 'tree', 'камен': 'stone', 'огон': 'fire', 'лед': 'ice', 'лёд': 'ice',
+        'снег': 'snow', 'вод': 'water', 'цветок': 'flower', 'роз': 'rose',
+        'звезд': 'star', 'лун': 'moon', 'солнц': 'sun', 'книг': 'book',
+        'посох': 'staff', 'факел': 'torch'
+    };
+    const stop = new Set(['с','в','на','и','из','у','без','под','по','к','от','до','за','о','об','для','но','а','или','ли','же','бы','не','ни','это','этот','эта','это','этот','тот','та','то']);
+    const endings = ['ами','ями','ях','ами','ами','иях','иями','ого','ому','ыми','ым','ом','ой','ую','его','ему','ем','ам','ами','ах','ов','ев','ей','ям','ями','ях','ый','ая','ое','ые','а','я','ы','и','у','ю','е','о','ь','й'].sort((a, b) => b.length - a.length);
+    const tokens = String(promptRaw || '').toLowerCase().split(/[^а-яёa-z0-9]+/).filter(Boolean);
+    const out = [];
+    const seen = new Set();
+    for (const tok of tokens) {
+        if (stop.has(tok)) continue;
+        let eng = dict[tok];
+        if (!eng) {
+            let base = tok;
+            for (const e of endings) {
+                if (base.length > e.length + 1 && base.endsWith(e)) { base = base.slice(0, -e.length); break; }
+            }
+            eng = dict[base];
+        }
+        if (eng && !seen.has(eng)) { seen.add(eng); out.push(eng); }
+    }
+    return out.join(' ');
+}
+
+
 async function generateWorkshopSkin() {
     if (workshopAiBusy) return;
     const promptRaw = ui.workshopAiPrompt ? ui.workshopAiPrompt.value.trim() : '';
@@ -5915,8 +5965,10 @@ async function generateWorkshopSkin() {
     if (btn) { btn.disabled = true; btn.textContent = 'Рисуем…'; }
     workshopAiSetHint('Нейросеть рисует картинку… Это может занять до минуты. Не закрывай мастерскую.');
     try {
-        const english = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || '';
-        const scene = promptRaw + (english && english !== promptRaw ? ', ' + english : '') + ', full body character, front view, centered, plain solid light gray background, whole figure visible, standing pose, no text, no logo';
+        const translated = translateSkinPrompt(promptRaw);
+        const gallery = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || '';
+        const english = translated || gallery;
+        const scene = (english ? english + ', ' : '') + promptRaw + ', full body character, front view, centered, plain solid light gray background, whole figure visible, standing pose, no text, no logo';
         const seed = Math.floor(Math.random() * 1000000000);
         const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
             '?width=512&height=512&seed=' + seed + '&nologo=true';
