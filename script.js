@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.10'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.11'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.11: улучшено: «Скин по описанию» в «Мастерской» теперь аккуратнее — фон картинки определяется и убирается, фигура обрезается по контуру, пропорции головы/торса/рук/ног приведены к Minecraft (8/12/12), все 6 сторон каждой части заполнены; промпт просит полную фигуру на однотонном фоне.',
     'v10.10: исправлено: в «Мастерской» старый коричневый черновик (mc_workshop_draft, записанный фолбэком #8b5a2b) больше не восстанавливается поверх загруженного скина — такие черновики отбрасываются и удаляются; автосохранение больше не срабатывает при загрузке скина, только после реальных правок; при восстановлении черновика 3D-вид синхронизируется с 2D; шторки в режиме «без размытия» сделаны плотнее (classic ~rgba(28,38,58,.94), тёмная тема ~.92), чтобы фон не просвечивал.',
     'v10.09: исправлено: в шторках «Аватарка» и «Мастерская» 3D-скин снова рендерится с реальной текстурой (CSP img-src не разрешал blob:-URL, из-за чего мастерская показывала коричневый силуэт); кнопки в мастерской больше не перекрываются на 360px (полная ширина, вертикальный стек); шторки сделаны менее прозрачными в теме «как раньше» (glass-strong 0.52 → 0.85).',
     'v10.07: добавлена отдельная тема «как раньше» (прежний вид хаба v9.37: неоновые голубые акценты, сине-фиолетовый фон с бликами и снежинками, стеклянные карточки) — теперь тема по умолчанию; текущая светлая тема оставлена как «стандартная», тёмная (зелёные акценты) — третьим вариантом. Одноразовая миграция: у кого была сохранена «стандартная» тема прежних версий, при первом запуске включается «как раньше».',
@@ -3646,7 +3647,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.10');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.11');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -5834,7 +5835,7 @@ async function generateWorkshopSkin() {
     workshopAiSetHint('Нейросеть рисует картинку… Это может занять до минуты. Не закрывай мастерскую.');
     try {
         const english = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || promptRaw;
-        const scene = english + ', Minecraft character full body standing front view, centered, plain background, game skin style, no text';
+        const scene = english + ', full body character, front view, centered, plain solid light gray background, whole figure visible, standing pose, no text, no logo';
         const seed = Math.floor(Math.random() * 1000000000);
         const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
             '?width=512&height=512&seed=' + seed + '&nologo=true';
@@ -5863,32 +5864,195 @@ function paintWorkshopFromImage(img) {
     const ctx = workshopTex.getContext('2d');
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 64, 64);
     const w = img.naturalWidth || img.width || 512;
     const h = img.naturalHeight || img.height || 512;
-    // Центральная часть картинки: обычно там фигура, а не края фона.
-    const cw = Math.floor(w * 0.62);
-    const ch = Math.floor(h * 0.92);
-    const cx0 = Math.floor((w - cw) / 2);
-    const cy0 = Math.floor((h - ch) / 2);
+    const src = document.createElement('canvas');
+    src.width = w; src.height = h;
+    const sctx = src.getContext('2d', { willReadFrequently: true });
+    if (!sctx) return;
+    sctx.drawImage(img, 0, 0, w, h);
+    let data = null;
+    try { data = sctx.getImageData(0, 0, w, h).data; } catch (e) { data = null; }
+
+    const fallbackOld = () => {
+        const cw = Math.floor(w * 0.62);
+        const ch = Math.floor(h * 0.92);
+        const cx0 = Math.floor((w - cw) / 2);
+        const cy0 = Math.floor((h - ch) / 2);
+        const sample = document.createElement('canvas');
+        sample.width = 16; sample.height = 32;
+        const ss = sample.getContext('2d', { willReadFrequently: true });
+        if (!ss) return;
+        ss.imageSmoothingEnabled = true;
+        ss.drawImage(img, cx0, cy0, cw, ch, 0, 0, 16, 32);
+        const d = ss.getImageData(0, 0, 16, 32).data;
+        const samplePx = (x, y) => {
+            x = Math.max(0, Math.min(15, x | 0));
+            y = Math.max(0, Math.min(31, y | 0));
+            const i = (y * 16 + x) * 4;
+            if (d[i + 3] >= 40) return 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')';
+            for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                    const xi = Math.max(0, Math.min(15, x + dx));
+                    const yi = Math.max(0, Math.min(31, y + dy));
+                    const j = (yi * 16 + xi) * 4;
+                    if (d[j + 3] >= 40) return 'rgb(' + d[j] + ',' + d[j + 1] + ',' + d[j + 2] + ')';
+                }
+            }
+            return '#8b5a2b';
+        };
+        const rect = (x, y, rw, rh, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, rw, rh); };
+        const fillRegion = (x0, y0, rw, rh, sx0, sy0, sw, sh) => {
+            for (let y = 0; y < rh; y++) {
+                for (let x = 0; x < rw; x++) {
+                    const sx = sx0 + Math.floor(x * sw / rw);
+                    const sy = sy0 + Math.floor(y * sh / rh);
+                    rect(x0 + x, y0 + y, 1, 1, samplePx(sx, sy));
+                }
+            }
+        };
+        fillRegion(8, 8, 8, 8, 4, 2, 8, 6);
+        fillRegion(8, 0, 8, 8, 4, 0, 8, 2);
+        fillRegion(16, 0, 8, 8, 4, 0, 8, 2);
+        fillRegion(16, 8, 8, 8, 4, 2, 8, 6);
+        fillRegion(24, 8, 8, 8, 7, 2, 4, 6);
+        fillRegion(0, 8, 8, 8, 4, 2, 8, 6);
+        const torsoX = 4, torsoY = 8, torsoW = 8, torsoH = 10;
+        fillRegion(20, 20, 8, 12, torsoX, torsoY, torsoW, torsoH);
+        fillRegion(32, 20, 8, 12, torsoX, torsoY, torsoW, torsoH);
+        fillRegion(16, 20, 4, 12, torsoX, torsoY, 4, torsoH);
+        fillRegion(28, 20, 4, 12, torsoX + 4, torsoY, 4, torsoH);
+        fillRegion(20, 16, 8, 4, torsoX, torsoY, torsoW, 4);
+        fillRegion(28, 16, 8, 4, torsoX, torsoY, torsoW, 4);
+        fillRegion(44, 20, 4, 12, 2, 14, 4, 12);
+        fillRegion(52, 20, 4, 12, 2, 14, 4, 12);
+        fillRegion(40, 20, 4, 12, 2, 14, 4, 12);
+        fillRegion(48, 20, 4, 12, 2, 14, 4, 12);
+        fillRegion(44, 16, 4, 4, 2, 14, 4, 4);
+        fillRegion(48, 16, 4, 4, 2, 14, 4, 4);
+        fillRegion(36, 52, 4, 12, 2, 14, 4, 12);
+        fillRegion(44, 52, 4, 12, 2, 14, 4, 12);
+        fillRegion(32, 52, 4, 12, 2, 14, 4, 12);
+        fillRegion(40, 52, 4, 12, 2, 14, 4, 12);
+        fillRegion(36, 48, 4, 4, 2, 14, 4, 4);
+        fillRegion(40, 48, 4, 4, 2, 14, 4, 4);
+        fillRegion(4, 20, 4, 12, 5, 18, 4, 12);
+        fillRegion(12, 20, 4, 12, 5, 18, 4, 12);
+        fillRegion(0, 20, 4, 12, 5, 18, 4, 12);
+        fillRegion(8, 20, 4, 12, 5, 18, 4, 12);
+        fillRegion(4, 16, 4, 4, 5, 18, 4, 4);
+        fillRegion(8, 16, 4, 4, 5, 18, 4, 4);
+        fillRegion(20, 52, 4, 12, 5, 18, 4, 12);
+        fillRegion(28, 52, 4, 12, 5, 18, 4, 12);
+        fillRegion(16, 52, 4, 12, 5, 18, 4, 12);
+        fillRegion(24, 52, 4, 12, 5, 18, 4, 12);
+        fillRegion(20, 48, 4, 4, 5, 18, 4, 4);
+        fillRegion(24, 48, 4, 4, 5, 18, 4, 4);
+    };
+
+    if (!data) { fallbackOld(); return; }
+
+    const buckets = new Map();
+    const edgePixels = [];
+    const addEdge = (x, y) => {
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+        let bucket;
+        if (a < 40) bucket = 't';
+        else bucket = (r >> 4) * 256 + (g >> 4) * 16 + (b >> 4);
+        buckets.set(bucket, (buckets.get(bucket) || 0) + 1);
+        edgePixels.push({ x, y, r, g, b, a, bucket });
+    };
+    for (let x = 0; x < w; x++) { addEdge(x, 0); addEdge(x, h - 1); }
+    for (let y = 1; y < h - 1; y++) { addEdge(0, y); addEdge(w - 1, y); }
+    let dominantBucket = null, dominantCount = 0;
+    for (const [k, v] of buckets) { if (v > dominantCount) { dominantCount = v; dominantBucket = k; } }
+    const edgeTotal = edgePixels.length;
+    const dominantShare = dominantCount / edgeTotal;
+    const isTransparentBg = dominantBucket === 't' && dominantShare > 0.35;
+    const isSolidBg = dominantBucket !== 't' && dominantShare > 0.5;
+    if (!isTransparentBg && !isSolidBg) { fallbackOld(); return; }
+
+    let bgR = 0, bgG = 0, bgB = 0, bgN = 0;
+    if (!isTransparentBg) {
+        for (const p of edgePixels) {
+            if (p.bucket === dominantBucket) { bgR += p.r; bgG += p.g; bgB += p.b; bgN++; }
+        }
+        if (bgN) { bgR = Math.round(bgR / bgN); bgG = Math.round(bgG / bgN); bgB = Math.round(bgB / bgN); }
+    }
+    const colorDist = (r, g, b, r2, g2, b2) => {
+        const dr = r - r2, dg = g - g2, db = b - b2;
+        return Math.sqrt(dr*dr + dg*dg + db*db);
+    };
+    const isBg = (x, y) => {
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+        if (a < 40) return true;
+        if (isTransparentBg) return false;
+        return colorDist(r, g, b, bgR, bgG, bgB) < 55;
+    };
+
+    let minX = w, minY = h, maxX = -1, maxY = -1, fgCount = 0;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (!isBg(x, y)) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+                fgCount++;
+            }
+        }
+    }
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    if (fgCount < w * h * 0.02 || bw < 8 || bh < 8) { fallbackOld(); return; }
+
     const sample = document.createElement('canvas');
     sample.width = 16; sample.height = 32;
-    const sctx = sample.getContext('2d', { willReadFrequently: true });
-    if (!sctx) return;
-    sctx.imageSmoothingEnabled = true;
-    sctx.drawImage(img, cx0, cy0, cw, ch, 0, 0, 16, 32);
-    const data = sctx.getImageData(0, 0, 16, 32).data;
+    const ss = sample.getContext('2d', { willReadFrequently: true });
+    if (!ss) { fallbackOld(); return; }
+    ss.imageSmoothingEnabled = true;
+    ss.clearRect(0, 0, 16, 32);
+    const drawRegion = (sx, sy, sw, sh, dx, dy, dw, dh) => {
+        try { ss.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh); } catch (e) {}
+    };
+    const bx = minX, by = minY;
+    const headH = Math.max(1, Math.floor(bh * 0.25));
+    const headW = Math.max(1, Math.floor(bw * 0.6));
+    const headX = bx + Math.floor((bw - headW) / 2);
+    drawRegion(headX, by, headW, headH, 4, 0, 8, 8);
+    drawRegion(headX, by, headW, headH, 0, 0, 4, 8);
+    drawRegion(headX, by, headW, headH, 12, 0, 4, 8);
+    const torsoTop = by + headH;
+    const torsoH = Math.max(1, Math.floor(bh * 0.375));
+    const torsoW = Math.max(1, Math.floor(bw * 0.7));
+    const torsoX = bx + Math.floor((bw - torsoW) / 2);
+    drawRegion(torsoX, torsoTop, torsoW, torsoH, 4, 8, 8, 12);
+    const armTop = by + Math.floor(bh * 0.2);
+    const armH = Math.max(1, Math.floor(bh * 0.42));
+    const armW = Math.max(1, Math.floor(bw * 0.18));
+    drawRegion(bx, armTop, armW, armH, 0, 8, 4, 12);
+    drawRegion(bx + bw - armW, armTop, armW, armH, 12, 8, 4, 12);
+    const legsTop = by + headH + torsoH;
+    const legsH = Math.max(1, bh - headH - torsoH);
+    const legW = Math.max(1, Math.floor(bw * 0.5));
+    drawRegion(bx, legsTop, legW, legsH, 4, 20, 4, 12);
+    drawRegion(bx + legW, legsTop, legW, legsH, 8, 20, 4, 12);
+
+    const d = ss.getImageData(0, 0, 16, 32).data;
     const samplePx = (x, y) => {
         x = Math.max(0, Math.min(15, x | 0));
         y = Math.max(0, Math.min(31, y | 0));
         const i = (y * 16 + x) * 4;
-        if (data[i + 3] >= 40) return 'rgb(' + data[i] + ',' + data[i + 1] + ',' + data[i + 2] + ')';
-        // Ищем непрозрачный пиксель рядом, чтобы не было чёрных дыр.
+        if (d[i + 3] >= 40) return 'rgb(' + d[i] + ',' + d[i + 1] + ',' + d[i + 2] + ')';
         for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
                 const xi = Math.max(0, Math.min(15, x + dx));
                 const yi = Math.max(0, Math.min(31, y + dy));
                 const j = (yi * 16 + xi) * 4;
-                if (data[j + 3] >= 40) return 'rgb(' + data[j] + ',' + data[j + 1] + ',' + data[j + 2] + ')';
+                if (d[j + 3] >= 40) return 'rgb(' + d[j] + ',' + d[j + 1] + ',' + d[j + 2] + ')';
             }
         }
         return '#8b5a2b';
@@ -5903,50 +6067,44 @@ function paintWorkshopFromImage(img) {
             }
         }
     };
-    // Голова: все 6 сторон.
-    fillRegion(8, 8, 8, 8, 4, 2, 8, 6);   // лицо
-    fillRegion(8, 0, 8, 8, 4, 0, 8, 2);   // верх
-    fillRegion(16, 0, 8, 8, 4, 0, 8, 2);  // низ
-    fillRegion(16, 8, 8, 8, 4, 2, 8, 6);  // правая сторона
-    fillRegion(24, 8, 8, 8, 7, 2, 4, 6);  // затылок (зеркало)
-    fillRegion(0, 8, 8, 8, 4, 2, 8, 6);   // левая сторона
-    // Тело: все 6 сторон.
-    const torsoX = 4, torsoY = 8, torsoW = 8, torsoH = 10;
-    fillRegion(20, 20, 8, 12, torsoX, torsoY, torsoW, torsoH); // перед
-    fillRegion(32, 20, 8, 12, torsoX, torsoY, torsoW, torsoH); // зад (зеркало)
-    fillRegion(16, 20, 4, 12, torsoX, torsoY, 4, torsoH);      // правая сторона
-    fillRegion(28, 20, 4, 12, torsoX + 4, torsoY, 4, torsoH);  // левая сторона
-    fillRegion(20, 16, 8, 4, torsoX, torsoY, torsoW, 4);       // верх
-    fillRegion(28, 16, 8, 4, torsoX, torsoY, torsoW, 4);       // низ
-    // Правая рука: все 6 сторон.
-    fillRegion(44, 20, 4, 12, 2, 14, 4, 12); // перед
-    fillRegion(52, 20, 4, 12, 2, 14, 4, 12); // зад
-    fillRegion(40, 20, 4, 12, 2, 14, 4, 12); // правый бок
-    fillRegion(48, 20, 4, 12, 2, 14, 4, 12); // левый бок
-    fillRegion(44, 16, 4, 4, 2, 14, 4, 4);   // верх
-    fillRegion(48, 16, 4, 4, 2, 14, 4, 4);   // низ
-    // Левая рука: все 6 сторон.
-    fillRegion(36, 52, 4, 12, 2, 14, 4, 12); // перед
-    fillRegion(44, 52, 4, 12, 2, 14, 4, 12); // зад
-    fillRegion(32, 52, 4, 12, 2, 14, 4, 12); // правый бок
-    fillRegion(40, 52, 4, 12, 2, 14, 4, 12); // левый бок
-    fillRegion(36, 48, 4, 4, 2, 14, 4, 4);   // верх
-    fillRegion(40, 48, 4, 4, 2, 14, 4, 4);   // низ
-    // Правая нога: все 6 сторон.
-    fillRegion(4, 20, 4, 12, 5, 18, 4, 12); // перед
-    fillRegion(12, 20, 4, 12, 5, 18, 4, 12); // зад
-    fillRegion(0, 20, 4, 12, 5, 18, 4, 12);  // правый бок
-    fillRegion(8, 20, 4, 12, 5, 18, 4, 12);  // левый бок
-    fillRegion(4, 16, 4, 4, 5, 18, 4, 4);    // верх
-    fillRegion(8, 16, 4, 4, 5, 18, 4, 4);    // низ
-    // Левая нога: все 6 сторон.
-    fillRegion(20, 52, 4, 12, 5, 18, 4, 12); // перед
-    fillRegion(28, 52, 4, 12, 5, 18, 4, 12); // зад
-    fillRegion(16, 52, 4, 12, 5, 18, 4, 12); // правый бок
-    fillRegion(24, 52, 4, 12, 5, 18, 4, 12); // левый бок
-    fillRegion(20, 48, 4, 4, 5, 18, 4, 4);   // верх
-    fillRegion(24, 48, 4, 4, 5, 18, 4, 4);   // низ
+    fillRegion(8, 8, 8, 8, 4, 0, 8, 8);
+    fillRegion(8, 0, 8, 8, 4, 0, 8, 2);
+    fillRegion(16, 0, 8, 8, 4, 0, 8, 2);
+    fillRegion(16, 8, 8, 8, 4, 0, 8, 8);
+    fillRegion(24, 8, 8, 8, 4, 0, 8, 8);
+    fillRegion(0, 8, 8, 8, 4, 0, 8, 8);
+    fillRegion(20, 20, 8, 12, 4, 8, 8, 12);
+    fillRegion(32, 20, 8, 12, 4, 8, 8, 12);
+    fillRegion(16, 20, 4, 12, 4, 8, 4, 12);
+    fillRegion(28, 20, 4, 12, 8, 8, 4, 12);
+    fillRegion(20, 16, 8, 4, 4, 8, 8, 4);
+    fillRegion(28, 16, 8, 4, 4, 8, 8, 4);
+    fillRegion(44, 20, 4, 12, 12, 8, 4, 12);
+    fillRegion(52, 20, 4, 12, 12, 8, 4, 12);
+    fillRegion(40, 20, 4, 12, 12, 8, 4, 12);
+    fillRegion(48, 20, 4, 12, 12, 8, 4, 12);
+    fillRegion(44, 16, 4, 4, 12, 8, 4, 4);
+    fillRegion(48, 16, 4, 4, 12, 8, 4, 4);
+    fillRegion(36, 52, 4, 12, 0, 8, 4, 12);
+    fillRegion(44, 52, 4, 12, 0, 8, 4, 12);
+    fillRegion(32, 52, 4, 12, 0, 8, 4, 12);
+    fillRegion(40, 52, 4, 12, 0, 8, 4, 12);
+    fillRegion(36, 48, 4, 4, 0, 8, 4, 4);
+    fillRegion(40, 48, 4, 4, 0, 8, 4, 4);
+    fillRegion(4, 20, 4, 12, 8, 20, 4, 12);
+    fillRegion(12, 20, 4, 12, 8, 20, 4, 12);
+    fillRegion(0, 20, 4, 12, 8, 20, 4, 12);
+    fillRegion(8, 20, 4, 12, 8, 20, 4, 12);
+    fillRegion(4, 16, 4, 4, 8, 20, 4, 4);
+    fillRegion(8, 16, 4, 4, 8, 20, 4, 4);
+    fillRegion(20, 52, 4, 12, 4, 20, 4, 12);
+    fillRegion(28, 52, 4, 12, 4, 20, 4, 12);
+    fillRegion(16, 52, 4, 12, 4, 20, 4, 12);
+    fillRegion(24, 52, 4, 12, 4, 20, 4, 12);
+    fillRegion(20, 48, 4, 4, 4, 20, 4, 4);
+    fillRegion(24, 48, 4, 4, 4, 20, 4, 4);
 }
+
 
 /* --- Инструменты --- */
 let toolsTrigger = null;
