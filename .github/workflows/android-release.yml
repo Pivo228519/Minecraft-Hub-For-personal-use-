@@ -40,21 +40,10 @@ jobs:
           set -euo pipefail
           TAG="android-v1.0"
           APK="android/build/Minecraft-Hub-1.0.apk"
+          NOTES="Minecraft Hub 1.0 (Android). Живой сайт хаба + офлайн-копия внутри APK. Ярлыки: Инструменты, Моды, Мастерская. Скачивание скинов, модов и аддонов в Downloads. Кнопка «Назад» закрывает шторку, с главного экрана — приложение. Pull-to-refresh. minSdk 24, targetSdk 35. Автор: Pivo228519. NOT AN OFFICIAL MINECRAFT PRODUCT."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$TAG" "$APK" \
-              --title "Minecraft Hub 1.0 (Android)" \
-              --notes "Первое Android-приложение Minecraft Hub.
-
-- Открывает живой сайт хаба и сам подхватывает его обновления.
-- Офлайн-режим: вшитая копия сайта в APK.
-- Ярлыки на иконке: Инструменты, Моды, Мастерская.
-- Скачивание скинов, модов и аддонов в папку Downloads.
-- Кнопка «Назад»: закрывает шторку хаба, с главного экрана — закрывает приложение.
-- Pull-to-refresh.
-- minSdk 24 (Android 7.0+), targetSdk 35 (Android 15), проверено на Android 13.
-
-Автор: Pivo228519. NOT AN OFFICIAL MINECRAFT PRODUCT."
+            gh release create "$TAG" "$APK" --title "Minecraft Hub 1.0 (Android)" --notes "$NOTES"
           fi
           gh release view "$TAG" --json url,isDraft,isPrerelease,assets
