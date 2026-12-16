@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.07'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.10'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.10: исправлено: в «Мастерской» старый коричневый черновик (mc_workshop_draft, записанный фолбэком #8b5a2b) больше не восстанавливается поверх загруженного скина — такие черновики отбрасываются и удаляются; автосохранение больше не срабатывает при загрузке скина, только после реальных правок; при восстановлении черновика 3D-вид синхронизируется с 2D; шторки в режиме «без размытия» сделаны плотнее (classic ~rgba(28,38,58,.94), тёмная тема ~.92), чтобы фон не просвечивал.',
     'v10.09: исправлено: в шторках «Аватарка» и «Мастерская» 3D-скин снова рендерится с реальной текстурой (CSP img-src не разрешал blob:-URL, из-за чего мастерская показывала коричневый силуэт); кнопки в мастерской больше не перекрываются на 360px (полная ширина, вертикальный стек); шторки сделаны менее прозрачными в теме «как раньше» (glass-strong 0.52 → 0.85).',
     'v10.07: добавлена отдельная тема «как раньше» (прежний вид хаба v9.37: неоновые голубые акценты, сине-фиолетовый фон с бликами и снежинками, стеклянные карточки) — теперь тема по умолчанию; текущая светлая тема оставлена как «стандартная», тёмная (зелёные акценты) — третьим вариантом. Одноразовая миграция: у кого была сохранена «стандартная» тема прежних версий, при первом запуске включается «как раньше».',
     'v10.06: стандартная тема снова всегда тёмная (как в 10.03), автоподбор по теме Telegram и автопереключение по themeChanged отключены; тема меняется только кнопкой в настройках и сохраняется. Остальные улучшения 10.05 сохранены.',
@@ -3645,7 +3646,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.09');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.10');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -4634,6 +4635,9 @@ function workshopAutosaveSoon() {
     clearTimeout(workshopDraftTimer);
     workshopDraftTimer = setTimeout(workshopAutosaveNow, 600);
 }
+function isBrownishPixel(r, g, b) {
+    return Math.abs(r - 139) <= 24 && Math.abs(g - 90) <= 24 && Math.abs(b - 43) <= 24;
+}
 function workshopLoadDraft(nick) {
     try {
         const raw = readStorage(WORKSHOP_DRAFT_KEY);
@@ -4641,6 +4645,47 @@ function workshopLoadDraft(nick) {
         const draft = JSON.parse(raw);
         if (!draft || !Array.isArray(draft.pixels) || !draft.pixels.length) return false;
         if (String(draft.nick || '').toLowerCase() !== String(nick || '').toLowerCase()) return false;
+
+        // Проверяем черновик на «коричневый» фолбэк #8b5a2b ДО применения,
+        // чтобы не красить холст поверх нормально загруженного скина.
+        let draftBrown = 0, draftOpaque = 0;
+        for (let i = 0; i + 5 < draft.pixels.length; i += 6) {
+            const a = draft.pixels[i + 5];
+            if (a < 128) continue;
+            draftOpaque++;
+            if (isBrownishPixel(draft.pixels[i + 2], draft.pixels[i + 3], draft.pixels[i + 4])) draftBrown++;
+        }
+        if (draftOpaque > 0 && draftBrown / draftOpaque > 0.8) {
+            workshopClearDraft();
+            return false;
+        }
+
+        // Применяем черновик сначала на клона, чтобы проверить итоговый холст.
+        const clone = document.createElement('canvas');
+        clone.width = 64; clone.height = 64;
+        const cctx = clone.getContext('2d');
+        if (!cctx) return false;
+        cctx.imageSmoothingEnabled = false;
+        cctx.drawImage(workshopTex, 0, 0);
+        for (let i = 0; i + 5 < draft.pixels.length; i += 6) {
+            const x = draft.pixels[i], y = draft.pixels[i + 1];
+            if (x < 0 || x > 63 || y < 0 || y > 63) continue;
+            cctx.fillStyle = 'rgba(' + draft.pixels[i + 2] + ',' + draft.pixels[i + 3] + ',' + draft.pixels[i + 4] + ',' + (draft.pixels[i + 5] / 255) + ')';
+            cctx.fillRect(x, y, 1, 1);
+        }
+        const data = cctx.getImageData(0, 0, 64, 64).data;
+        let brown = 0, opaque = 0;
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] === 0) continue;
+            opaque++;
+            if (isBrownishPixel(data[i], data[i + 1], data[i + 2])) brown++;
+        }
+        if (opaque > 0 && brown / opaque > 0.8) {
+            workshopClearDraft();
+            return false;
+        }
+
+        // Всё в порядке — применяем к реальному холсту.
         const ctx = workshopTex.getContext('2d');
         if (!ctx) return false;
         for (let i = 0; i + 5 < draft.pixels.length; i += 6) {
@@ -4682,6 +4727,7 @@ async function openWorkshop() {
     else drawWorkshop();
     if (workshopLoadDraft(nick)) {
         drawWorkshop();
+        syncWorkshopModel();
         if (ui.workshopSub) ui.workshopSub.textContent = (nick || 'Скин') + ' · восстановлена несохранённая работа';
     }
     if (viewerOk && workshopTex) {
@@ -4826,10 +4872,14 @@ async function loadWorkshopTexture() {
     ctx.imageSmoothingEnabled = false;
 
     let image = null;
-    const blobUrl = await skinBlobUrl(skinUrl(nick || 'Steve'));
-    if (blobUrl) image = await loadImageSafe(blobUrl, 8000);
-    if (blobUrl.indexOf('blob:') === 0) URL.revokeObjectURL(blobUrl);
+    let blobUrl = null;
+    try {
+        blobUrl = await skinBlobUrl(skinUrl(nick || 'Steve'));
+        if (blobUrl) image = await loadImageSafe(blobUrl, 8000);
+    } catch (e) { image = null; }
+    if (blobUrl && String(blobUrl).indexOf('blob:') === 0) URL.revokeObjectURL(blobUrl);
 
+    let usedFallback = false;
     if (image) {
         const fixed = legacySkinTo64x64(image) || image;
         ctx.clearRect(0, 0, 64, 64);
@@ -4837,13 +4887,14 @@ async function loadWorkshopTexture() {
     } else {
         ctx.fillStyle = '#8b5a2b';
         ctx.fillRect(0, 0, 64, 64);
+        usedFallback = true;
     }
 
     workshopTex = canvas;
     workshopNick = nick;
     workshopUndoStack = [];
-    workshopAutosaveSoon();
     workshopRedoStack = [];
+    if (usedFallback) workshopClearDraft();
     drawWorkshop();
     syncWorkshopModel();
     renderWorkshopColors();
