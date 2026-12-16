@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.04'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.05'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -15,6 +15,7 @@ const skinUrl = (nick) => 'https://mc-heads.net/skin/' + encodeURIComponent(nick
 const THEMES = ['standard', 'dark'];
 const THEME_NAMES = { standard: 'стандартная', dark: 'тёмная' };
 const THEME_KEY = 'mc_theme';
+let themeUserChosen = false;
 const BLUR_KEY = 'mc_blur';
 const LANG_KEY = 'mc_lang';
 let deferredInstallPrompt = null;
@@ -80,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.05: полировка дизайна и деталей Telegram: светлая тема приведена к единой системе переменных (шторки, карточки, кнопки, поля, тост) с читаемым контрастом в обеих темах; подписка на themeChanged/viewportChanged, корректный expand, вибрация при открытии/закрытии шторок и на backdrop, плавные анимации; улучшены отступы и состояния нажатия, главный экран и «Инструменты» на 360px без горизонтального скролла.',
     'v10.04: исправлен контраст: «Настройки» и тост теперь читаемы в обеих темах; отключено переопределение цветов темы параметрами Telegram, вызывавшее белый текст на белом; тема по умолчанию подбирается по Telegram (тёмная/светлая).',
     'v10.03: улучшения для Telegram: кнопка «Назад» закрывает все шторки (включая Настройки), лёгкая вибрация при нажатиях, безопасные зоны; в «Инструментах» у каждого результата появилась кнопка «Копировать»; карта мира больше не перехватывает вертикальный свайп страницы; подтянут дизайн и скорость загрузки.',
     'v10.02: исправлено: на телефоне в Telegram снова работает вертикальная прокрутка (убран overflow-x: hidden с html, мешавший тач-скроллу).',
@@ -433,7 +435,8 @@ function syncTelegramChrome(theme) {
     try { if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor(color); } catch (e) {  }
 }
 
-function applyTheme(theme) {
+function applyTheme(theme, persist) {
+    if (persist === undefined) persist = true;
     if (theme === 'light') theme = 'standard';
     themeIndex = Math.max(0, THEMES.indexOf(theme));
     if (theme === 'standard') {
@@ -443,7 +446,10 @@ function applyTheme(theme) {
         clearTelegramTheme();
         document.body.dataset.theme = theme;
     }
-    writeStorage(THEME_KEY, theme);
+    if (persist) {
+        writeStorage(THEME_KEY, theme);
+        themeUserChosen = true;
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = theme === 'dark' ? '#020409' : '#0f0c29';
     syncTelegramChrome(theme);
@@ -512,10 +518,12 @@ function blurIsOnByDefault() {
 
 function initTheme() {
     let saved = readStorage(THEME_KEY);
+    if (saved) themeUserChosen = true;
+    const hadSaved = !!saved;
     if (!saved && inTelegram && tg && tg.colorScheme) {
         saved = tg.colorScheme === 'dark' ? 'dark' : 'standard';
     }
-    applyTheme(THEMES.includes(saved) ? saved : 'dark');
+    applyTheme(THEMES.includes(saved) ? saved : 'dark', hadSaved);
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
     if (ui.settingsBlurBtn) {
@@ -537,7 +545,7 @@ function initTheme() {
     }
     if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = false; pushSheet('settings'); updateBackButton(); haptic(); } });
     if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
-    if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); } });
+    if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
     if (ui.settingsLang) {
         populateLanguageSelect();
         ui.settingsLang.value = currentLanguage();
@@ -593,7 +601,19 @@ function initTelegram() {
     applyTelegramTheme();
     if (tg.onEvent) tg.onEvent('themeChanged', () => {
         applyTelegramTheme();
-        if (!document.body.dataset.theme) syncTelegramChrome('standard');
+        if (!themeUserChosen && tg && tg.colorScheme) {
+            applyTheme(tg.colorScheme === 'dark' ? 'dark' : 'standard', false);
+        } else {
+            syncTelegramChrome(document.body.dataset.theme === 'dark' ? 'dark' : 'standard');
+        }
+    });
+    if (tg.onEvent) tg.onEvent('viewportChanged', () => {
+        try { tg.expand(); } catch (e) {  }
+        try {
+            const vp = tg.viewportHeight || window.innerHeight;
+            document.documentElement.style.setProperty('--tg-viewport-height', vp + 'px');
+        } catch (e) {  }
+        applyTelegramTheme();
     });
     syncTelegramChrome(document.body.dataset.theme === 'dark' ? 'dark' : 'standard');
 
@@ -664,6 +684,7 @@ function closeTopSheet(fromPop) {
         skipNextBack = false;
         return true;
     }
+    try { haptic('light'); } catch (e) {  }
     const kind = openSheetKind();
     if (!kind) return false;
     if (fromPop) closingFromPop = true;
@@ -3614,7 +3635,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.04');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.05');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -7785,6 +7806,8 @@ function init() {
     document.addEventListener('click', (e) => {
         const btn = e.target && e.target.closest ? e.target.closest('button') : null;
         if (btn) haptic('light');
+        const backdrop = e.target && e.target.classList && e.target.classList.contains('sheet-backdrop') ? e.target : null;
+        if (backdrop) haptic('light');
     }, true);
     initGalleryMore();
     renderHistory();
