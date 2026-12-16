@@ -44,12 +44,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          TAG="android-v1.3"
-          APK="android/build/Minecraft-Hub-1.3.apk"
-          NOTES="Minecraft Hub 1.3 (Android). Офлайн-копия сайта обновлена до v10.10: исправлено восстановление коричневого скина из старого черновика в «Мастерской» и сделаны плотнее фоны шторок в режиме «без размытия». Сохранены все возможности 1.2: кнопка «Поделиться» открывает системное окно «Поделиться» Android (ACTION_SEND, text/plain); сохранение PNG-скинов, модов .jar и аддонов .mcaddon реально пишет файлы в «Загрузки» (MediaStore), успех показывается только после реального сохранения. Экран ошибки с кнопками «Повторить» и «Открыть офлайн-копию», таймаут 18 секунд. Ярлыки: Инструменты, Моды, Мастерская. Кнопка «Назад» закрывает шторку. Pull-to-refresh. minSdk 24, targetSdk 35. Автор: Pivo228519. NOT AN OFFICIAL MINECRAFT PRODUCT."
+          TAG="android-v1.4"
+          APK="android/build/Minecraft-Hub-1.4.apk"
+          NOTES="Minecraft Hub 1.4 (Android). Офлайн-копия сайта обновлена до v10.13: в «Мастерской» «Скин по описанию» теперь переводит русское описание на английский и собирает скин по фигуре; также сохранены фиксы v10.10–v10.12: коричневый черновик в «Мастерской», плотные шторки «без размытия», фон и пропорции, чётче сэмплинг. Сохранены все возможности 1.3: кнопка «Поделиться» открывает системное окно «Поделиться» Android (ACTION_SEND, text/plain); сохранение PNG-скинов, модов .jar и аддонов .mcaddon реально пишет файлы в «Загрузки» (MediaStore), успех показывается только после реального сохранения. Экран ошибки с кнопками «Повторить» и «Открыть офлайн-копию», таймаут 18 секунд. Ярлыки: Инструменты, Моды, Мастерская. Кнопка «Назад» закрывает шторку. Pull-to-refresh. minSdk 24, targetSdk 35. Автор: Pivo228519. NOT AN OFFICIAL MINECRAFT PRODUCT."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$TAG" "$APK" --title "Minecraft Hub 1.3 (Android)" --notes "$NOTES"
+            gh release create "$TAG" "$APK" --title "Minecraft Hub 1.4 (Android)" --notes "$NOTES"
           fi
           gh release view "$TAG" --json url,isDraft,isPrerelease,assets
