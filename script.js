@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.09: исправлено: в шторках «Аватарка» и «Мастерская» 3D-скин снова рендерится с реальной текстурой (CSP img-src не разрешал blob:-URL, из-за чего мастерская показывала коричневый силуэт); кнопки в мастерской больше не перекрываются на 360px (полная ширина, вертикальный стек); шторки сделаны менее прозрачными в теме «как раньше» (glass-strong 0.52 → 0.85).',
     'v10.07: добавлена отдельная тема «как раньше» (прежний вид хаба v9.37: неоновые голубые акценты, сине-фиолетовый фон с бликами и снежинками, стеклянные карточки) — теперь тема по умолчанию; текущая светлая тема оставлена как «стандартная», тёмная (зелёные акценты) — третьим вариантом. Одноразовая миграция: у кого была сохранена «стандартная» тема прежних версий, при первом запуске включается «как раньше».',
     'v10.06: стандартная тема снова всегда тёмная (как в 10.03), автоподбор по теме Telegram и автопереключение по themeChanged отключены; тема меняется только кнопкой в настройках и сохраняется. Остальные улучшения 10.05 сохранены.',
     'v10.05: полировка дизайна и деталей Telegram: светлая тема приведена к единой системе переменных (шторки, карточки, кнопки, поля, тост) с читаемым контрастом в обеих темах; подписка на themeChanged/viewportChanged, корректный expand, вибрация при открытии/закрытии шторок и на backdrop, плавные анимации; улучшены отступы и состояния нажатия, главный экран и «Инструменты» на 360px без горизонтального скролла.',
@@ -3644,7 +3645,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.06');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.09');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
