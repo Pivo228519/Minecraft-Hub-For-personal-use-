@@ -35,6 +35,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONObject;
@@ -57,9 +58,10 @@ public class MainActivity extends Activity {
     // Fake https origin served from APK assets, so the hub keeps a secure origin offline.
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String LOCAL_URL = "https://" + ASSET_HOST + "/index.html";
-    private static final String UA_SUFFIX = " MinecraftHubApp/1.0";
+    private static final String UA_SUFFIX = " MinecraftHubApp/1.1";
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
+    private static final long LOAD_TIMEOUT_MS = 18000L;
 
     private static final Map<String, String> MIME = new HashMap<String, String>();
     static {
@@ -88,12 +90,17 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private View pullWrap;
+    private View loadingOverlay;
+    private View errorOverlay;
+    private TextView loadingTextView;
+    private TextView errorDetailView;
     private Handler mainHandler;
     private ValueCallback<Uri[]> filePathCallback;
 
     private String pendingSection;
     private boolean pageReady = false;
     private boolean fallbackMode = false;
+    private boolean loadFailed = false;
     private boolean refreshing = false;
     private boolean canPull = false;
     private boolean pulling = false;
@@ -203,6 +210,15 @@ public class MainActivity extends Activity {
         "  return y <= 1 ? '1' : '0';\n" +
         "}catch(e){return '0';}})()";
 
+    private final Runnable timeoutRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (webView == null || pageReady || loadFailed) return;
+            Log.w(TAG, "Load timeout (" + LOAD_TIMEOUT_MS + " ms)");
+            showError(R.string.error_detail_timeout);
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -210,6 +226,28 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         webView = (WebView) findViewById(R.id.webview);
         pullWrap = findViewById(R.id.pullWrap);
+        loadingOverlay = findViewById(R.id.loadingOverlay);
+        errorOverlay = findViewById(R.id.errorOverlay);
+        loadingTextView = (TextView) findViewById(R.id.loadingText);
+        errorDetailView = (TextView) findViewById(R.id.errorDetail);
+        View retryBtn = findViewById(R.id.retryBtn);
+        View offlineBtn = findViewById(R.id.offlineBtn);
+        if (retryBtn != null) {
+            retryBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    loadLive(true);
+                }
+            });
+        }
+        if (offlineBtn != null) {
+            offlineBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    loadOffline(true);
+                }
+            });
+        }
         setupWebView();
         pendingSection = getIntent() != null ? getIntent().getStringExtra("section") : null;
         loadInitial();
@@ -286,18 +324,61 @@ public class MainActivity extends Activity {
 
     private void loadInitial() {
         if (hasInternet()) {
-            fallbackMode = false;
-            webView.loadUrl(LIVE_URL);
+            loadLive(true);
         } else {
-            fallbackMode = true;
-            webView.loadUrl(LOCAL_URL);
+            loadOffline(true);
         }
     }
 
-    private void loadLocalFallback() {
+    private void updateOverlays(boolean showLoading, boolean showError) {
+        if (loadingOverlay != null) loadingOverlay.setVisibility(showLoading ? View.VISIBLE : View.GONE);
+        if (errorOverlay != null) errorOverlay.setVisibility(showError ? View.VISIBLE : View.GONE);
+        if (showLoading && loadingTextView != null) loadingTextView.setText(R.string.loading_text);
+    }
+
+    private void loadLive(boolean showLoading) {
+        fallbackMode = false;
+        loadFailed = false;
+        pageReady = false;
+        updateOverlays(showLoading, false);
+        mainHandler.removeCallbacks(timeoutRunnable);
+        mainHandler.postDelayed(timeoutRunnable, LOAD_TIMEOUT_MS);
+        try {
+            webView.stopLoading();
+        } catch (Throwable t) { }
+        webView.loadUrl(LIVE_URL);
+    }
+
+    private void loadOffline(boolean showLoading) {
         fallbackMode = true;
-        webView.stopLoading();
+        loadFailed = false;
+        pageReady = false;
+        updateOverlays(showLoading, false);
+        if (showLoading && loadingTextView != null) loadingTextView.setText(R.string.loading_offline_text);
+        mainHandler.removeCallbacks(timeoutRunnable);
+        mainHandler.postDelayed(timeoutRunnable, LOAD_TIMEOUT_MS);
+        try {
+            webView.stopLoading();
+        } catch (Throwable t) { }
         webView.loadUrl(LOCAL_URL);
+    }
+
+    private void showError(final int detailRes) {
+        if (loadFailed) return;
+        loadFailed = true;
+        pageReady = false;
+        mainHandler.removeCallbacks(timeoutRunnable);
+        try {
+            if (webView != null) webView.stopLoading();
+        } catch (Throwable t) { }
+        hideRefresh();
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (errorDetailView != null) errorDetailView.setText(detailRes);
+                updateOverlays(false, true);
+            }
+        });
     }
 
     private int dp(float value) {
@@ -590,23 +671,10 @@ public class MainActivity extends Activity {
         refreshing = true;
         showPullIndicator();
         if (hasInternet()) {
-            fallbackMode = false;
-            String cur = webView.getUrl();
-            if (cur == null || cur.startsWith("https://" + ASSET_HOST)) {
-                webView.loadUrl(LIVE_URL);
-            } else {
-                webView.reload();
-            }
+            loadLive(false);
         } else {
-            fallbackMode = true;
-            webView.loadUrl(LOCAL_URL);
+            loadOffline(false);
         }
-        mainHandler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (refreshing) hideRefresh();
-            }
-        }, 15000);
     }
 
     // ---------- WebView clients ----------
@@ -663,9 +731,24 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageFinished(WebView view, String url) {
+            if (url == null || loadFailed) return;
+            String host = Uri.parse(url).getHost();
+            boolean isLive = LIVE_HOST.equalsIgnoreCase(host);
+            boolean isLocal = ASSET_HOST.equalsIgnoreCase(host);
+            if (!isLive && !isLocal) return;
+            if (isLive && fallbackMode) return;
+            if (isLocal && !fallbackMode) return;
             pageReady = true;
-            injectShim();
+            mainHandler.removeCallbacks(timeoutRunnable);
+            updateOverlays(false, false);
             hideRefresh();
+            injectShim();
+            if (isLocal) {
+                // The bundled copy works from assets directly; do not let a stale service worker take over.
+                try {
+                    webView.evaluateJavascript("(function(){try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){try{r.unregister();}catch(e){}});}).catch(function(){});}}catch(e){}})()", null);
+                } catch (Throwable t) { }
+            }
             if (pendingSection != null) {
                 applySection(pendingSection);
             }
@@ -673,24 +756,31 @@ public class MainActivity extends Activity {
 
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-            if (request != null && request.isForMainFrame()) {
-                Uri uri = request.getUrl();
-                String url = uri != null ? uri.toString() : "";
-                if (url.startsWith("https://" + LIVE_HOST) && !fallbackMode) {
-                    Log.w(TAG, "Live site failed, loading bundled offline copy");
-                    loadLocalFallback();
-                }
+            if (request == null || !request.isForMainFrame() || loadFailed) return;
+            Uri uri = request.getUrl();
+            String host = uri != null ? uri.getHost() : null;
+            if (LIVE_HOST.equalsIgnoreCase(host) && !fallbackMode) {
+                Log.w(TAG, "Live site failed to load");
+                showError(R.string.error_detail_network);
+            } else if (ASSET_HOST.equalsIgnoreCase(host) && fallbackMode) {
+                Log.w(TAG, "Bundled offline copy failed to load");
+                showError(R.string.error_detail_offline);
             }
         }
 
         @Override
         public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
-            if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
-                Uri uri = request.getUrl();
-                String url = uri != null ? uri.toString() : "";
-                if (url.startsWith("https://" + LIVE_HOST) && !fallbackMode) {
-                    loadLocalFallback();
-                }
+            if (request == null || !request.isForMainFrame() || loadFailed) return;
+            int status = errorResponse != null ? errorResponse.getStatusCode() : 0;
+            if (status < 400) return;
+            Uri uri = request.getUrl();
+            String host = uri != null ? uri.getHost() : null;
+            if (LIVE_HOST.equalsIgnoreCase(host) && !fallbackMode) {
+                Log.w(TAG, "Live site returned HTTP " + status);
+                showError(R.string.error_detail_http);
+            } else if (ASSET_HOST.equalsIgnoreCase(host) && fallbackMode) {
+                Log.w(TAG, "Bundled offline copy returned HTTP " + status);
+                showError(R.string.error_detail_offline);
             }
         }
 
@@ -733,6 +823,8 @@ public class MainActivity extends Activity {
             name = path;
         }
         if (name.contains("..")) return notFound();
+        // The bundled copy is served straight from assets; keep service workers out of it.
+        if (name.equals("sw.js")) return notFound();
         try {
             InputStream is = getAssets().open("site/" + name);
             String ext = "";
