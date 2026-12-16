@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.02'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.03'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -80,6 +80,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.03: улучшения для Telegram: кнопка «Назад» закрывает все шторки (включая Настройки), лёгкая вибрация при нажатиях, безопасные зоны; в «Инструментах» у каждого результата появилась кнопка «Копировать»; карта мира больше не перехватывает вертикальный свайп страницы; подтянут дизайн и скорость загрузки.',
     'v10.02: исправлено: на телефоне в Telegram снова работает вертикальная прокрутка (убран overflow-x: hidden с html, мешавший тач-скроллу).',
     'v10.01: исправлено: страница больше не блокируется всплывающим окном «Что нового» при открытии, прокрутка и кнопки работают сразу.',
     'v10.0: большая переделка: новый взрослый дизайн, тёмная тема по умолчанию, выборы заменены на свои окна, «Инструменты» пересобраны из полезных калькуляторов, исправлены аддоны Bedrock.',
@@ -537,9 +538,9 @@ function initTheme() {
             haptic();
         });
     }
-    if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) ui.settingsOverlay.hidden = false; });
-    if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) ui.settingsOverlay.hidden = true; });
-    if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) ui.settingsOverlay.hidden = true; });
+    if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = false; pushSheet('settings'); updateBackButton(); haptic(); } });
+    if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
+    if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); } });
     if (ui.settingsLang) {
         populateLanguageSelect();
         ui.settingsLang.value = currentLanguage();
@@ -622,7 +623,8 @@ function updateBackButton() {
             (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) ||
             (bedrockDetailUi.overlay && !bedrockDetailUi.overlay.hidden) ||
             (bedrockUi.overlay && !bedrockUi.overlay.hidden) ||
-            (toolsUi.overlay && !toolsUi.overlay.hidden);
+            (toolsUi.overlay && !toolsUi.overlay.hidden) ||
+            (ui.settingsOverlay && !ui.settingsOverlay.hidden);
         if (open) tg.BackButton.show();
         else tg.BackButton.hide();
     } catch (e) {  }
@@ -640,6 +642,7 @@ function openSheetKind() {
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
+    if (ui.settingsOverlay && !ui.settingsOverlay.hidden) return 'settings';
     return '';
 }
 
@@ -679,6 +682,7 @@ function closeTopSheet(fromPop) {
         else if (kind === 'moddetail') closeModDetail();
         else if (kind === 'bedrockdetail') closeBedrockDetail();
         else if (kind === 'bedrock') closeBedrock();
+        else if (kind === 'settings') { ui.settingsOverlay.hidden = true; syncSheetOpen(); dropSheet(); }
     } finally {
         closingFromPop = false;
     }
@@ -3587,7 +3591,7 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, ui.settingsOverlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -3613,7 +3617,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.02');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.03');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -7754,6 +7758,25 @@ function startBootSplash() {
     }, 1800);
 }
 
+function enhanceToolCopy() {
+    document.querySelectorAll('.tool-out').forEach((out) => {
+        if (out.dataset.copyReady) return;
+        out.dataset.copyReady = '1';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tool-copy-btn';
+        btn.textContent = 'Копировать';
+        btn.addEventListener('click', async () => {
+            const text = (out.textContent || '').trim();
+            if (!text) return;
+            const ok = await copyText(text);
+            notify(ok ? 'Скопировано' : 'Не удалось скопировать');
+            haptic();
+        });
+        out.insertAdjacentElement('afterend', btn);
+    });
+}
+
 function init() {
     startBootSplash();
     cacheElements();
@@ -7761,6 +7784,11 @@ function init() {
     initTelegram();
     updateGearLabel();
     bindEvents();
+    enhanceToolCopy();
+    document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (btn) haptic('light');
+    }, true);
     initGalleryMore();
     renderHistory();
     ui.versionBtn.textContent = 'v' + APP_VERSION;
