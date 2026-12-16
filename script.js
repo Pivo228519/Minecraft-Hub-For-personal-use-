@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.11'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.12'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.12: улучшено: «Скин по описанию» теперь учитывает все слова запроса (русский запрос сохраняется целиком, английские ключевые слова добавляются), сэмплинг идёт напрямую в родном разрешении граней (8×8, 8×12, 4×12) вместо сжатия в 16×32, цвета усилены по контрасту/насыщенности и сокращены по оттенкам — скин чётче; лимит сервиса картинок — одна картинка в 45 секунд.',
     'v10.11: улучшено: «Скин по описанию» в «Мастерской» теперь аккуратнее — фон картинки определяется и убирается, фигура обрезается по контуру, пропорции головы/торса/рук/ног приведены к Minecraft (8/12/12), все 6 сторон каждой части заполнены; промпт просит полную фигуру на однотонном фоне.',
     'v10.10: исправлено: в «Мастерской» старый коричневый черновик (mc_workshop_draft, записанный фолбэком #8b5a2b) больше не восстанавливается поверх загруженного скина — такие черновики отбрасываются и удаляются; автосохранение больше не срабатывает при загрузке скина, только после реальных правок; при восстановлении черновика 3D-вид синхронизируется с 2D; шторки в режиме «без размытия» сделаны плотнее (classic ~rgba(28,38,58,.94), тёмная тема ~.92), чтобы фон не просвечивал.',
     'v10.09: исправлено: в шторках «Аватарка» и «Мастерская» 3D-скин снова рендерится с реальной текстурой (CSP img-src не разрешал blob:-URL, из-за чего мастерская показывала коричневый силуэт); кнопки в мастерской больше не перекрываются на 360px (полная ширина, вертикальный стек); шторки сделаны менее прозрачными в теме «как раньше» (glass-strong 0.52 → 0.85).',
@@ -3715,7 +3716,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.11');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.12');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -5914,8 +5915,8 @@ async function generateWorkshopSkin() {
     if (btn) { btn.disabled = true; btn.textContent = 'Рисуем…'; }
     workshopAiSetHint('Нейросеть рисует картинку… Это может занять до минуты. Не закрывай мастерскую.');
     try {
-        const english = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || promptRaw;
-        const scene = english + ', full body character, front view, centered, plain solid light gray background, whole figure visible, standing pose, no text, no logo';
+        const english = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || '';
+        const scene = promptRaw + (english && english !== promptRaw ? ', ' + english : '') + ', full body character, front view, centered, plain solid light gray background, whole figure visible, standing pose, no text, no logo';
         const seed = Math.floor(Math.random() * 1000000000);
         const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
             '?width=512&height=512&seed=' + seed + '&nologo=true';
@@ -5932,7 +5933,7 @@ async function generateWorkshopSkin() {
     } catch (e) {
         const ok = await workshopFallbackCatalogSkin(promptRaw);
         if (!ok) {
-            workshopAiSetHint('Не получилось. Сервис картинок мог дать лимит (одна картинка в минуту) или пропала сеть. Подожди минуту и нажми ещё раз.');
+            workshopAiSetHint('Не получилось. Сервис картинок мог дать лимит (одна картинка в 45 секунд) или пропала сеть. Подожди минуту и нажми ещё раз.');
             notify('Картинка не получилась. Попробуй ещё раз через минуту.');
         }
     } finally {
@@ -5941,6 +5942,206 @@ async function generateWorkshopSkin() {
     }
 }
 function paintWorkshopFromImage(img) {
+    const ctx = workshopTex.getContext('2d');
+    if (!ctx) return;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 64, 64);
+    const w = img.naturalWidth || img.width || 512;
+    const h = img.naturalHeight || img.height || 512;
+    const src = document.createElement('canvas');
+    src.width = w; src.height = h;
+    const sctx = src.getContext('2d', { willReadFrequently: true });
+    if (!sctx) { paintWorkshopFromImageLegacy(img); return; }
+    sctx.drawImage(img, 0, 0, w, h);
+    let data = null;
+    try { data = sctx.getImageData(0, 0, w, h).data; } catch (e) { data = null; }
+
+    const fallbackOld = () => { paintWorkshopFromImageLegacy(img); };
+
+    if (!data) { fallbackOld(); return; }
+
+    // detect background
+    const buckets = new Map();
+    const edgePixels = [];
+    const addEdge = (x, y) => {
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+        let bucket;
+        if (a < 40) bucket = 't';
+        else bucket = (r >> 4) * 256 + (g >> 4) * 16 + (b >> 4);
+        buckets.set(bucket, (buckets.get(bucket) || 0) + 1);
+        edgePixels.push({ x, y, r, g, b, a, bucket });
+    };
+    for (let x = 0; x < w; x++) { addEdge(x, 0); addEdge(x, h - 1); }
+    for (let y = 1; y < h - 1; y++) { addEdge(0, y); addEdge(w - 1, y); }
+    let dominantBucket = null, dominantCount = 0;
+    for (const [k, v] of buckets) { if (v > dominantCount) { dominantCount = v; dominantBucket = k; } }
+    const edgeTotal = edgePixels.length;
+    const dominantShare = dominantCount / edgeTotal;
+    const isTransparentBg = dominantBucket === 't' && dominantShare > 0.35;
+    const isSolidBg = dominantBucket !== 't' && dominantShare > 0.5;
+    if (!isTransparentBg && !isSolidBg) { fallbackOld(); return; }
+
+    let bgR = 0, bgG = 0, bgB = 0, bgN = 0;
+    if (!isTransparentBg) {
+        for (const p of edgePixels) {
+            if (p.bucket === dominantBucket) { bgR += p.r; bgG += p.g; bgB += p.b; bgN++; }
+        }
+        if (bgN) { bgR = Math.round(bgR / bgN); bgG = Math.round(bgG / bgN); bgB = Math.round(bgB / bgN); }
+    }
+    const colorDist = (r, g, b, r2, g2, b2) => {
+        const dr = r - r2, dg = g - g2, db = b - b2;
+        return Math.sqrt(dr*dr + dg*dg + db*db);
+    };
+    const isBg = (x, y) => {
+        const i = (y * w + x) * 4;
+        const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+        if (a < 40) return true;
+        if (isTransparentBg) return false;
+        return colorDist(r, g, b, bgR, bgG, bgB) < 55;
+    };
+
+    let minX = w, minY = h, maxX = -1, maxY = -1, fgCount = 0;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (!isBg(x, y)) {
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+                if (x > maxX) maxX = x;
+                if (y > maxY) maxY = y;
+                fgCount++;
+            }
+        }
+    }
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    if (fgCount < w * h * 0.02 || bw < 8 || bh < 8) { fallbackOld(); return; }
+
+    // enhance fg pixels: contrast, saturation, posterize
+    const enhance = (r, g, b) => {
+        const cf = 1.25;
+        r = 128 + (r - 128) * cf;
+        g = 128 + (g - 128) * cf;
+        b = 128 + (b - 128) * cf;
+        const gray = (r + g + b) / 3;
+        const sf = 1.35;
+        r = gray + (r - gray) * sf;
+        g = gray + (g - gray) * sf;
+        b = gray + (b - gray) * sf;
+        r = Math.max(0, Math.min(255, r));
+        g = Math.max(0, Math.min(255, g));
+        b = Math.max(0, Math.min(255, b));
+        r = Math.round(r / 32) * 32;
+        g = Math.round(g / 32) * 32;
+        b = Math.round(b / 32) * 32;
+        return [r, g, b];
+    };
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            if (isBg(x, y)) {
+                data[i + 3] = 0;
+            } else {
+                const [r, g, b] = enhance(data[i], data[i + 1], data[i + 2]);
+                data[i] = r; data[i + 1] = g; data[i + 2] = b;
+            }
+        }
+    }
+    try { sctx.putImageData(new ImageData(data, w, h), 0, 0); } catch (e) {}
+
+    const bx = minX, by = minY;
+    const headH = Math.max(1, Math.floor(bh * 0.25));
+    const headW = Math.max(1, Math.floor(bw * 0.6));
+    const headX = bx + Math.floor((bw - headW) / 2);
+    const torsoTop = by + headH;
+    const torsoH = Math.max(1, Math.floor(bh * 0.375));
+    const torsoW = Math.max(1, Math.floor(bw * 0.7));
+    const torsoX = bx + Math.floor((bw - torsoW) / 2);
+    const armTop = by + Math.floor(bh * 0.2);
+    const armH = Math.max(1, Math.floor(bh * 0.42));
+    const armW = Math.max(1, Math.floor(bw * 0.18));
+    const legsTop = by + headH + torsoH;
+    const legsH = Math.max(1, bh - headH - torsoH);
+    const legW = Math.max(1, Math.floor(bw * 0.5));
+
+    const sampleRegion = (rx, ry, rw, rh, tw, th) => {
+        const c = document.createElement('canvas');
+        c.width = tw; c.height = th;
+        const cx = c.getContext('2d');
+        if (!cx) return c;
+        cx.imageSmoothingEnabled = true;
+        try { cx.drawImage(src, rx, ry, rw, rh, 0, 0, tw, th); } catch (e) {}
+        return c;
+    };
+    const drawSample = (canvas, dx, dy, dw, dh) => {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(canvas, 0, 0, canvas.width, canvas.height, dx, dy, dw, dh);
+    };
+
+    // Head
+    const headFace = sampleRegion(headX, by, headW, headH, 8, 8);
+    drawSample(headFace, 8, 8, 8, 8);
+    drawSample(headFace, 8, 0, 8, 8);
+    drawSample(headFace, 16, 0, 8, 8);
+    drawSample(headFace, 16, 8, 8, 8);
+    drawSample(headFace, 24, 8, 8, 8);
+    drawSample(headFace, 0, 8, 8, 8);
+
+    // Torso
+    const torsoFront = sampleRegion(torsoX, torsoTop, torsoW, torsoH, 8, 12);
+    drawSample(torsoFront, 20, 20, 8, 12);
+    drawSample(torsoFront, 32, 20, 8, 12);
+    const torsoRight = sampleRegion(torsoX, torsoTop, Math.max(1, Math.floor(torsoW / 2)), torsoH, 4, 12);
+    drawSample(torsoRight, 16, 20, 4, 12);
+    const torsoLeft = sampleRegion(torsoX + Math.floor(torsoW / 2), torsoTop, Math.max(1, Math.ceil(torsoW / 2)), torsoH, 4, 12);
+    drawSample(torsoLeft, 28, 20, 4, 12);
+    const torsoTopC = sampleRegion(torsoX, torsoTop, torsoW, Math.max(1, Math.floor(torsoH / 3)), 8, 4);
+    drawSample(torsoTopC, 20, 16, 8, 4);
+    drawSample(torsoTopC, 28, 16, 8, 4);
+
+    // Right arm
+    const rightArm = sampleRegion(bx + bw - armW, armTop, armW, armH, 4, 12);
+    drawSample(rightArm, 44, 20, 4, 12);
+    drawSample(rightArm, 52, 20, 4, 12);
+    drawSample(rightArm, 40, 20, 4, 12);
+    drawSample(rightArm, 48, 20, 4, 12);
+    const rightArmTop = sampleRegion(bx + bw - armW, armTop, armW, Math.max(1, Math.floor(armH / 3)), 4, 4);
+    drawSample(rightArmTop, 44, 16, 4, 4);
+    drawSample(rightArmTop, 48, 16, 4, 4);
+
+    // Left arm
+    const leftArm = sampleRegion(bx, armTop, armW, armH, 4, 12);
+    drawSample(leftArm, 36, 52, 4, 12);
+    drawSample(leftArm, 44, 52, 4, 12);
+    drawSample(leftArm, 32, 52, 4, 12);
+    drawSample(leftArm, 40, 52, 4, 12);
+    const leftArmTop = sampleRegion(bx, armTop, armW, Math.max(1, Math.floor(armH / 3)), 4, 4);
+    drawSample(leftArmTop, 36, 48, 4, 4);
+    drawSample(leftArmTop, 40, 48, 4, 4);
+
+    // Right leg
+    const rightLeg = sampleRegion(bx + legW, legsTop, legW, legsH, 4, 12);
+    drawSample(rightLeg, 4, 20, 4, 12);
+    drawSample(rightLeg, 12, 20, 4, 12);
+    drawSample(rightLeg, 0, 20, 4, 12);
+    drawSample(rightLeg, 8, 20, 4, 12);
+    const rightLegTop = sampleRegion(bx + legW, legsTop, legW, Math.max(1, Math.floor(legsH / 3)), 4, 4);
+    drawSample(rightLegTop, 4, 16, 4, 4);
+    drawSample(rightLegTop, 8, 16, 4, 4);
+
+    // Left leg
+    const leftLeg = sampleRegion(bx, legsTop, legW, legsH, 4, 12);
+    drawSample(leftLeg, 20, 52, 4, 12);
+    drawSample(leftLeg, 28, 52, 4, 12);
+    drawSample(leftLeg, 16, 52, 4, 12);
+    drawSample(leftLeg, 24, 52, 4, 12);
+    const leftLegTop = sampleRegion(bx, legsTop, legW, Math.max(1, Math.floor(legsH / 3)), 4, 4);
+    drawSample(leftLegTop, 20, 48, 4, 4);
+    drawSample(leftLegTop, 24, 48, 4, 4);
+}
+
+
+function paintWorkshopFromImageLegacy(img) {
     const ctx = workshopTex.getContext('2d');
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;

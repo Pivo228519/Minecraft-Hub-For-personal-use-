@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mc-hub-v10.11-1';
+const CACHE_NAME = 'mc-hub-v10.12-1';
 const PRECACHE = [
   './',
   './index.html',
