@@ -1686,7 +1686,7 @@ button, a, .mods-pick, .mods-option { touch-action: manipulation; }
 body { overscroll-behavior-y: contain; }
 
 /* ===== Redesign v10.0 ===== */
-:root {
+[data-theme="standard"] {
     --primary: #2f8f6b;
     --primary-deep: #1f6f52;
     --glass: rgba(255, 255, 255, 0.88);
@@ -1725,8 +1725,10 @@ body { overscroll-behavior-y: contain; }
     --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.32);
     color-scheme: dark;
 }
-body {
+body[data-theme="standard"], body[data-theme="dark"] {
     background: var(--bg);
+}
+body {
     padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 .app-container {

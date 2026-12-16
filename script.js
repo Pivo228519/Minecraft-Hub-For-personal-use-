@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.06'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.07'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -12,8 +12,8 @@ const DEFAULT_SKIN = 'https://mc-heads.net/skin/Steve';
 const FORUM_URL = 'https://minecraft-inside.ru/forum/';
 const skinUrl = (nick) => 'https://mc-heads.net/skin/' + encodeURIComponent(nick);
 
-const THEMES = ['standard', 'dark'];
-const THEME_NAMES = { standard: 'стандартная', dark: 'тёмная' };
+const THEMES = ['classic', 'standard', 'dark'];
+const THEME_NAMES = { classic: 'как раньше', standard: 'стандартная', dark: 'тёмная' };
 const THEME_KEY = 'mc_theme';
 let themeUserChosen = false;
 const BLUR_KEY = 'mc_blur';
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.07: добавлена отдельная тема «как раньше» (прежний вид хаба v9.37: неоновые голубые акценты, сине-фиолетовый фон с бликами и снежинками, стеклянные карточки) — теперь тема по умолчанию; текущая светлая тема оставлена как «стандартная», тёмная (зелёные акценты) — третьим вариантом. Одноразовая миграция: у кого была сохранена «стандартная» тема прежних версий, при первом запуске включается «как раньше».',
     'v10.06: стандартная тема снова всегда тёмная (как в 10.03), автоподбор по теме Telegram и автопереключение по themeChanged отключены; тема меняется только кнопкой в настройках и сохраняется. Остальные улучшения 10.05 сохранены.',
     'v10.05: полировка дизайна и деталей Telegram: светлая тема приведена к единой системе переменных (шторки, карточки, кнопки, поля, тост) с читаемым контрастом в обеих темах; подписка на themeChanged/viewportChanged, корректный expand, вибрация при открытии/закрытии шторок и на backdrop, плавные анимации; улучшены отступы и состояния нажатия, главный экран и «Инструменты» на 360px без горизонтального скролла.',
     'v10.04: исправлен контраст: «Настройки» и тост теперь читаемы в обеих темах; отключено переопределение цветов темы параметрами Telegram, вызывавшее белый текст на белом; тема по умолчанию подбирается по Telegram (тёмная/светлая).',
@@ -430,8 +431,11 @@ function clearTelegramTheme() {
 // Красим шапку и фон Telegram под тему приложения.
 function syncTelegramChrome(theme) {
     if (!inTelegram || !tg) return;
-    let color = theme === 'dark' ? '#020409' : '#0f0c29';
-    if (theme !== 'dark' && tg.themeParams && tg.themeParams.bg_color) color = tg.themeParams.bg_color;
+    let color;
+    if (theme === 'dark') color = '#020409';
+    else if (theme === 'classic') color = '#060913';
+    else color = '#0f0c29';
+    if (theme !== 'dark' && theme !== 'classic' && tg.themeParams && tg.themeParams.bg_color) color = tg.themeParams.bg_color;
     try { if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor(color); } catch (e) {  }
     try { if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor(color); } catch (e) {  }
 }
@@ -439,20 +443,24 @@ function syncTelegramChrome(theme) {
 function applyTheme(theme, persist) {
     if (persist === undefined) persist = true;
     if (theme === 'light') theme = 'standard';
+    if (!THEMES.includes(theme)) theme = 'classic';
     themeIndex = Math.max(0, THEMES.indexOf(theme));
-    if (theme === 'standard') {
+    if (theme === 'classic') {
         document.body.removeAttribute('data-theme');
+        clearTelegramTheme();
+    } else if (theme === 'standard') {
+        document.body.setAttribute('data-theme', 'standard');
         applyTelegramTheme();
     } else {
         clearTelegramTheme();
-        document.body.dataset.theme = theme;
+        document.body.setAttribute('data-theme', 'dark');
     }
     if (persist) {
         writeStorage(THEME_KEY, theme);
         themeUserChosen = true;
     }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === 'dark' ? '#020409' : '#0f0c29';
+    if (meta) meta.content = theme === 'dark' ? '#020409' : (theme === 'classic' ? '#060913' : '#0f0c29');
     syncTelegramChrome(theme);
 }
 
@@ -518,10 +526,17 @@ function blurIsOnByDefault() {
 }
 
 function initTheme() {
+    // Одноразовая миграция: старое значение 'standard' (светлая тема прежних версий)
+    // переводим в 'classic' (прежний вид хаба), чтобы пользователи увидели старую тему.
+    if (!readStorage('mc_theme_mig_v1007')) {
+        const old = readStorage(THEME_KEY);
+        if (old === 'standard') writeStorage(THEME_KEY, 'classic');
+        writeStorage('mc_theme_mig_v1007', '1');
+    }
     let saved = readStorage(THEME_KEY);
     if (saved) themeUserChosen = true;
     const hadSaved = !!saved;
-    applyTheme(THEMES.includes(saved) ? saved : 'dark', hadSaved);
+    applyTheme(THEMES.includes(saved) ? saved : 'classic', hadSaved);
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
     if (ui.settingsBlurBtn) {
@@ -599,7 +614,7 @@ function initTelegram() {
     applyTelegramTheme();
     if (tg.onEvent) tg.onEvent('themeChanged', () => {
         applyTelegramTheme();
-        syncTelegramChrome(document.body.dataset.theme === 'dark' ? 'dark' : 'standard');
+        syncTelegramChrome(THEMES[themeIndex] || 'classic');
     });
     if (tg.onEvent) tg.onEvent('viewportChanged', () => {
         try { tg.expand(); } catch (e) {  }
@@ -609,7 +624,7 @@ function initTelegram() {
         } catch (e) {  }
         applyTelegramTheme();
     });
-    syncTelegramChrome(document.body.dataset.theme === 'dark' ? 'dark' : 'standard');
+    syncTelegramChrome(THEMES[themeIndex] || 'classic');
 
     try {
         const mb = tg.MainButton;
