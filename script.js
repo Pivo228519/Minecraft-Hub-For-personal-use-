@@ -1941,7 +1941,54 @@ function modsCard(h) {
     card.append(head, d, tags, meta, actions);
     return card;
 }
-function saveDownload(url, fileName) {
+/* v10.08: мост с Android-приложением (Minecraft Hub). В Telegram и браузере его нет. */
+const appDownloadCallbacks = new Map();
+let appDownloadSeq = 0;
+
+function appBridge() {
+    try { return window.MCHubAndroid || null; } catch (e) { return null; }
+}
+
+function appSaveBlob(blob, fileName) {
+    const B = appBridge();
+    if (!B || typeof B.saveBase64Sync !== 'function') return Promise.resolve('no');
+    return new Promise((resolve) => {
+        try {
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const s = String(reader.result || '');
+                    const comma = s.indexOf(',');
+                    if (comma < 0) { resolve('fail'); return; }
+                    const res = B.saveBase64Sync(fileName, blob.type || 'application/octet-stream', s.slice(comma + 1));
+                    resolve(res ? 'fail' : 'ok');
+                } catch (e) { resolve('fail'); }
+            };
+            reader.onerror = () => resolve('fail');
+            reader.readAsDataURL(blob);
+        } catch (e) { resolve('fail'); }
+    });
+}
+
+function appDownload(url, fileName) {
+    const B = appBridge();
+    if (!B || typeof B.downloadUrlAsync !== 'function') return Promise.resolve({ state: 'no', info: '' });
+    return new Promise((resolve) => {
+        const id = 'dl' + (++appDownloadSeq) + '_' + Date.now();
+        appDownloadCallbacks.set(id, (state, info) => resolve({ state: state, info: String(info || '') }));
+        try { B.downloadUrlAsync(url, fileName, id); }
+        catch (e) { appDownloadCallbacks.delete(id); resolve({ state: 'fail', info: '' }); }
+    });
+}
+
+window.__mcHubDownloadResult = function (id, ok, info) {
+    const cb = appDownloadCallbacks.get(id);
+    if (!cb) return;
+    appDownloadCallbacks.delete(id);
+    cb(ok ? 'ok' : 'fail', info);
+};
+
+async function saveDownload(url, fileName) {
     if (inTelegram && tg && typeof tg.downloadFile === 'function') {
         notify('Файл скачивается');
         haptic('medium');
@@ -1949,6 +1996,15 @@ function saveDownload(url, fileName) {
             if (ok) notify('Файл сохранён в загрузках Telegram');
             else notify('Скачивание отменено');
         });
+        return;
+    }
+    const B = appBridge();
+    if (B && typeof B.downloadUrlAsync === 'function') {
+        notify('Скачивание началось');
+        haptic('medium');
+        const res = await appDownload(url, fileName);
+        if (res.state === 'ok') notify(res.info ? 'Сохранено в Загрузки: ' + res.info : 'Файл сохранён в Загрузки');
+        else if (res.state === 'fail') notify('Не удалось скачать файл');
         return;
     }
     const a = document.createElement('a');
@@ -3168,6 +3224,18 @@ async function saveOrSharePng(blob, fileName, title, text) {
             }
         } catch (e) {  }
         // Telegram не принял файл — ниже сохраняем другим способом.
+    }
+
+    // v10.08: в Android-приложении сохраняем файл напрямую и ждём результат.
+    const appState = await appSaveBlob(blob, fileName);
+    if (appState === 'ok') {
+        notify('Картинка сохранена');
+        haptic('medium');
+        return;
+    }
+    if (appState === 'fail') {
+        notify('Не удалось сохранить картинку');
+        return;
     }
 
     const touchDevice = navigator.maxTouchPoints > 0;
@@ -5724,6 +5792,18 @@ async function saveWorkshopPng(size) {
         }
         if (tgState === 'wait') {
             notify('Telegram показывает загрузку файла');
+            return;
+        }
+
+        // v10.08: в Android-приложении сохраняем файл напрямую и ждём результат.
+        const appState = await appSaveBlob(blob, fileName);
+        if (appState === 'ok') {
+            notify('Скин сохранён');
+            haptic('medium');
+            return;
+        }
+        if (appState === 'fail') {
+            notify('Файл не сохранился. Попробуй ещё раз.');
             return;
         }
 
