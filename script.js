@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.05'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.06'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.06: стандартная тема снова всегда тёмная (как в 10.03), автоподбор по теме Telegram и автопереключение по themeChanged отключены; тема меняется только кнопкой в настройках и сохраняется. Остальные улучшения 10.05 сохранены.',
     'v10.05: полировка дизайна и деталей Telegram: светлая тема приведена к единой системе переменных (шторки, карточки, кнопки, поля, тост) с читаемым контрастом в обеих темах; подписка на themeChanged/viewportChanged, корректный expand, вибрация при открытии/закрытии шторок и на backdrop, плавные анимации; улучшены отступы и состояния нажатия, главный экран и «Инструменты» на 360px без горизонтального скролла.',
     'v10.04: исправлен контраст: «Настройки» и тост теперь читаемы в обеих темах; отключено переопределение цветов темы параметрами Telegram, вызывавшее белый текст на белом; тема по умолчанию подбирается по Telegram (тёмная/светлая).',
     'v10.03: улучшения для Telegram: кнопка «Назад» закрывает все шторки (включая Настройки), лёгкая вибрация при нажатиях, безопасные зоны; в «Инструментах» у каждого результата появилась кнопка «Копировать»; карта мира больше не перехватывает вертикальный свайп страницы; подтянут дизайн и скорость загрузки.',
@@ -520,9 +521,6 @@ function initTheme() {
     let saved = readStorage(THEME_KEY);
     if (saved) themeUserChosen = true;
     const hadSaved = !!saved;
-    if (!saved && inTelegram && tg && tg.colorScheme) {
-        saved = tg.colorScheme === 'dark' ? 'dark' : 'standard';
-    }
     applyTheme(THEMES.includes(saved) ? saved : 'dark', hadSaved);
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
@@ -601,11 +599,7 @@ function initTelegram() {
     applyTelegramTheme();
     if (tg.onEvent) tg.onEvent('themeChanged', () => {
         applyTelegramTheme();
-        if (!themeUserChosen && tg && tg.colorScheme) {
-            applyTheme(tg.colorScheme === 'dark' ? 'dark' : 'standard', false);
-        } else {
-            syncTelegramChrome(document.body.dataset.theme === 'dark' ? 'dark' : 'standard');
-        }
+        syncTelegramChrome(document.body.dataset.theme === 'dark' ? 'dark' : 'standard');
     });
     if (tg.onEvent) tg.onEvent('viewportChanged', () => {
         try { tg.expand(); } catch (e) {  }
@@ -3635,7 +3629,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.05');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.06');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
