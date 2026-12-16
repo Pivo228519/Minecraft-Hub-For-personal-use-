@@ -1,0 +1,55 @@
+name: Android release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          set -euo pipefail
+          SDK="$HOME/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -sSL -o /tmp/cmdt.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdt.zip -d /tmp/cmdt
+          mv /tmp/cmdt/cmdline-tools "$SDK/cmdline-tools/latest"
+          (yes || true) | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null
+          (yes || true) | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: bash android/tools/build.sh
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="android-v1.0"
+          APK="android/build/Minecraft-Hub-1.0.apk"
+          NOTES="Minecraft Hub 1.0 (Android). Живой сайт хаба + офлайн-копия внутри APK. Ярлыки: Инструменты, Моды, Мастерская. Скачивание скинов, модов и аддонов в Downloads. Кнопка «Назад» закрывает шторку, с главного экрана — приложение. Pull-to-refresh. minSdk 24, targetSdk 35. Автор: Pivo228519. NOT AN OFFICIAL MINECRAFT PRODUCT."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "Minecraft Hub 1.0 (Android)" --notes "$NOTES"
+          fi
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets

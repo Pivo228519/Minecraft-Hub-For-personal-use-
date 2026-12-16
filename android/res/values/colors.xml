@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark">#060913</color>
+    <color name="bg_deep">#0F0C29</color>
+    <color name="neon_cyan">#00E5FF</color>
+    <color name="neon_magenta">#FF3DD8</color>
+    <color name="icon_background">#0D0A26</color>
+</resources>

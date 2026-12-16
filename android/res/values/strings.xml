@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minecraft Hub</string>
+    <string name="author">Pivo228519</string>
+
+    <string name="sc_tools_short">Инструменты</string>
+    <string name="sc_tools_long">Minecraft Hub: Инструменты</string>
+    <string name="sc_mods_short">Моды</string>
+    <string name="sc_mods_long">Minecraft Hub: Моды</string>
+    <string name="sc_workshop_short">Мастерская</string>
+    <string name="sc_workshop_long">Minecraft Hub: Мастерская скинов</string>
+    <string name="sc_disabled">Ярлык временно недоступен</string>
+</resources>
