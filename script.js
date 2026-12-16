@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.03'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.04'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -80,6 +80,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.04: исправлен контраст: «Настройки» и тост теперь читаемы в обеих темах; отключено переопределение цветов темы параметрами Telegram, вызывавшее белый текст на белом; тема по умолчанию подбирается по Telegram (тёмная/светлая).',
     'v10.03: улучшения для Telegram: кнопка «Назад» закрывает все шторки (включая Настройки), лёгкая вибрация при нажатиях, безопасные зоны; в «Инструментах» у каждого результата появилась кнопка «Копировать»; карта мира больше не перехватывает вертикальный свайп страницы; подтянут дизайн и скорость загрузки.',
     'v10.02: исправлено: на телефоне в Telegram снова работает вертикальная прокрутка (убран overflow-x: hidden с html, мешавший тач-скроллу).',
     'v10.01: исправлено: страница больше не блокируется всплывающим окном «Что нового» при открытии, прокрутка и кнопки работают сразу.',
@@ -409,17 +410,10 @@ function toRgba(color, alpha) {
 function applyTelegramTheme() {
     if (!tg || !tg.themeParams) return;
     if (document.body.dataset.theme) return;
-    const p = tg.themeParams;
-    const root = document.documentElement.style;
-    if (p.bg_color) root.setProperty('--bg', p.bg_color);
-    if (p.text_color) root.setProperty('--text', p.text_color);
-    if (p.button_color) root.setProperty('--primary', p.button_color);
-    if (p.secondary_bg_color) {
-        root.setProperty('--glass', toRgba(p.secondary_bg_color, 0.72));
-        root.setProperty('--input', toRgba(p.secondary_bg_color, 0.9));
-    }
-    if (p.hint_color) root.setProperty('--border', toRgba(p.hint_color, 0.3));
-    document.body.dataset.tgScheme = 'dark';
+    // Не переопределяем цвета темы приложения параметрами Telegram:
+    // это ломало контраст (светлый текст на светлой плашке).
+    // Цвет шапки/фона Telegram настраивается отдельно в syncTelegramChrome().
+    document.body.dataset.tgScheme = tg.colorScheme === 'dark' ? 'dark' : 'light';
 }
 
 function clearTelegramTheme() {
@@ -517,7 +511,10 @@ function blurIsOnByDefault() {
 }
 
 function initTheme() {
-    const saved = readStorage(THEME_KEY);
+    let saved = readStorage(THEME_KEY);
+    if (!saved && inTelegram && tg && tg.colorScheme) {
+        saved = tg.colorScheme === 'dark' ? 'dark' : 'standard';
+    }
     applyTheme(THEMES.includes(saved) ? saved : 'dark');
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
@@ -3617,7 +3614,7 @@ let galleryDictPromise = null;
 function ensureGalleryDict() {
     if (window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES) return Promise.resolve(true);
     if (!galleryDictPromise) {
-        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.03');
+        const ver = ((document.querySelector('meta[name="app-version"]') || {}).content || APP_VERSION || '10.04');
         galleryDictPromise = loadScript('gallery-dict.js?v=' + ver)
             .then(() => !!(window.GALLERY_SMART_DICT && window.GALLERY_SMART_PHRASES))
             .catch(() => false);
@@ -7780,8 +7777,8 @@ function enhanceToolCopy() {
 function init() {
     startBootSplash();
     cacheElements();
-    initTheme();
     initTelegram();
+    initTheme();
     updateGearLabel();
     bindEvents();
     enhanceToolCopy();
