@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_tools"
+        android:shortcutDisabledMessage="@string/sc_disabled"
+        android:shortcutId="tools"
+        android:shortcutLongLabel="@string/sc_tools_long"
+        android:shortcutShortLabel="@string/sc_tools_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.pivo228519.minecrafthub.MainActivity"
+            android:targetPackage="com.pivo228519.minecrafthub">
+            <extra
+                android:name="section"
+                android:value="tools" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_mods"
+        android:shortcutDisabledMessage="@string/sc_disabled"
+        android:shortcutId="mods"
+        android:shortcutLongLabel="@string/sc_mods_long"
+        android:shortcutShortLabel="@string/sc_mods_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.pivo228519.minecrafthub.MainActivity"
+            android:targetPackage="com.pivo228519.minecrafthub">
+            <extra
+                android:name="section"
+                android:value="mods" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_shortcut_workshop"
+        android:shortcutDisabledMessage="@string/sc_disabled"
+        android:shortcutId="workshop"
+        android:shortcutLongLabel="@string/sc_workshop_long"
+        android:shortcutShortLabel="@string/sc_workshop_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.pivo228519.minecrafthub.MainActivity"
+            android:targetPackage="com.pivo228519.minecrafthub">
+            <extra
+                android:name="section"
+                android:value="workshop" />
+        </intent>
+    </shortcut>
+
+</shortcuts>

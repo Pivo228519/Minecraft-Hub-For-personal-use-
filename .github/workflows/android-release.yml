@@ -1,0 +1,60 @@
+name: Android release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build APK
+        run: bash android/tools/build.sh
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="android-v1.0"
+          APK="android/build/Minecraft-Hub-1.0.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Minecraft Hub 1.0 (Android)" \
+              --notes "Первое Android-приложение Minecraft Hub.
+
+- Открывает живой сайт хаба и сам подхватывает его обновления.
+- Офлайн-режим: вшитая копия сайта в APK.
+- Ярлыки на иконке: Инструменты, Моды, Мастерская.
+- Скачивание скинов, модов и аддонов в папку Downloads.
+- Кнопка «Назад»: закрывает шторку хаба, с главного экрана — закрывает приложение.
+- Pull-to-refresh.
+- minSdk 24 (Android 7.0+), targetSdk 35 (Android 15), проверено на Android 13.
+
+Автор: Pivo228519. NOT AN OFFICIAL MINECRAFT PRODUCT."
+          fi
+          gh release view "$TAG" --json url,isDraft,isPrerelease,assets

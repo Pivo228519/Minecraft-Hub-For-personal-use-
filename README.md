@@ -59,7 +59,7 @@
 - Данные пользователя хранятся локально в браузере; есть экспорт и импорт резервной копии.
 - Приложение работает без собственного бэкенда и без платных ключей.
 - Офлайн-кэш подключён через service worker.
-- Android-сборка: проект Capacitor находится в `android-app/`; debug APK собирается командой `./gradlew assembleDebug` из папки `android-app/android` при установленном JDK 21 и Android SDK.
+- Android-приложение: нативный проект в `android/` (WebView + офлайн-копия сайта в APK). Сборка: `bash android/tools/build.sh` при установленных JDK 17 и Android SDK. Подробности — в `android/README.md`. Готовый APK — в GitHub Releases (тег `android-v1.0`).
 - Перед продажей добавьте свой домен, иконки, политику конфиденциальности и проверьте ограничения Mojang/Microsoft.
 
 ## Отказ от связи с Minecraft

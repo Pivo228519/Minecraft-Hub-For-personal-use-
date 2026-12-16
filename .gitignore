@@ -2,3 +2,5 @@
 # резервные копии (не коммитятся)
 backups/
 /freebuff-sites-build/
+android/build/
+
