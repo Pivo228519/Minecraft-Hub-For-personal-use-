@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.07'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.08'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -81,6 +81,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.08: в Android-приложении кнопка «Поделиться» открывает системное окно «Поделиться» Android, а не Telegram; сохранение PNG-скинов, модов .jar и аддонов .mcaddon идёт через приложение и файл реально появляется в «Загрузки», при этом сообщение об успехе показывается только после реального сохранения. В Telegram и браузере всё работает как раньше. В CSP разрешены запросы к Modrinth, поэтому раздел «Моды» снова загружает список и скачивает .jar.',
     'v10.07: добавлена отдельная тема «как раньше» (прежний вид хаба v9.37: неоновые голубые акценты, сине-фиолетовый фон с бликами и снежинками, стеклянные карточки) — теперь тема по умолчанию; текущая светлая тема оставлена как «стандартная», тёмная (зелёные акценты) — третьим вариантом. Одноразовая миграция: у кого была сохранена «стандартная» тема прежних версий, при первом запуске включается «как раньше».',
     'v10.06: стандартная тема снова всегда тёмная (как в 10.03), автоподбор по теме Telegram и автопереключение по themeChanged отключены; тема меняется только кнопкой в настройках и сохраняется. Остальные улучшения 10.05 сохранены.',
     'v10.05: полировка дизайна и деталей Telegram: светлая тема приведена к единой системе переменных (шторки, карточки, кнопки, поля, тост) с читаемым контрастом в обеих темах; подписка на themeChanged/viewportChanged, корректный expand, вибрация при открытии/закрытии шторок и на backdrop, плавные анимации; улучшены отступы и состояния нажатия, главный экран и «Инструменты» на 360px без горизонтального скролла.',
@@ -1939,7 +1940,56 @@ function modsCard(h) {
     card.append(head, d, tags, meta, actions);
     return card;
 }
-function saveDownload(url, fileName) {
+/* v10.08: мост с Android-приложением (Minecraft Hub). В Telegram и браузере его нет. */
+const appDownloadCallbacks = new Map();
+let appDownloadSeq = 0;
+
+function appBridge() {
+    try { return window.MCHubAndroid || null; } catch (e) { return null; }
+}
+
+// Сохраняет blob (PNG-скин) через приложение. 'ok' — файл реально записан, 'fail' — ошибка, 'no' — это не приложение.
+function appSaveBlob(blob, fileName) {
+    const B = appBridge();
+    if (!B || typeof B.saveBase64Sync !== 'function') return Promise.resolve('no');
+    return new Promise((resolve) => {
+        try {
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const s = String(reader.result || '');
+                    const comma = s.indexOf(',');
+                    if (comma < 0) { resolve('fail'); return; }
+                    const res = B.saveBase64Sync(fileName, blob.type || 'application/octet-stream', s.slice(comma + 1));
+                    resolve(res ? 'fail' : 'ok');
+                } catch (e) { resolve('fail'); }
+            };
+            reader.onerror = () => resolve('fail');
+            reader.readAsDataURL(blob);
+        } catch (e) { resolve('fail'); }
+    });
+}
+
+// Скачивает файл по ссылке через приложение и ждёт настоящего результата.
+function appDownload(url, fileName) {
+    const B = appBridge();
+    if (!B || typeof B.downloadUrlAsync !== 'function') return Promise.resolve({ state: 'no', info: '' });
+    return new Promise((resolve) => {
+        const id = 'dl' + (++appDownloadSeq) + '_' + Date.now();
+        appDownloadCallbacks.set(id, (state, info) => resolve({ state: state, info: String(info || '') }));
+        try { B.downloadUrlAsync(url, fileName, id); }
+        catch (e) { appDownloadCallbacks.delete(id); resolve({ state: 'fail', info: '' }); }
+    });
+}
+
+window.__mcHubDownloadResult = function (id, ok, info) {
+    const cb = appDownloadCallbacks.get(id);
+    if (!cb) return;
+    appDownloadCallbacks.delete(id);
+    cb(ok ? 'ok' : 'fail', info);
+};
+
+async function saveDownload(url, fileName) {
     if (inTelegram && tg && typeof tg.downloadFile === 'function') {
         notify('Файл скачивается');
         haptic('medium');
@@ -1947,6 +1997,15 @@ function saveDownload(url, fileName) {
             if (ok) notify('Файл сохранён в загрузках Telegram');
             else notify('Скачивание отменено');
         });
+        return;
+    }
+    const B = appBridge();
+    if (B && typeof B.downloadUrlAsync === 'function') {
+        notify('Скачивание началось');
+        haptic('medium');
+        const res = await appDownload(url, fileName);
+        if (res.state === 'ok') notify(res.info ? 'Сохранено в Загрузки: ' + res.info : 'Файл сохранён в Загрузки');
+        else if (res.state === 'fail') notify('Не удалось скачать файл');
         return;
     }
     const a = document.createElement('a');
@@ -3166,6 +3225,18 @@ async function saveOrSharePng(blob, fileName, title, text) {
             }
         } catch (e) {  }
         // Telegram не принял файл — ниже сохраняем другим способом.
+    }
+
+    // v10.08: в Android-приложении сохраняем файл напрямую и ждём результат.
+    const appState = await appSaveBlob(blob, fileName);
+    if (appState === 'ok') {
+        notify('Картинка сохранена');
+        haptic('medium');
+        return;
+    }
+    if (appState === 'fail') {
+        notify('Не удалось сохранить картинку');
+        return;
     }
 
     const touchDevice = navigator.maxTouchPoints > 0;
@@ -5672,6 +5743,18 @@ async function saveWorkshopPng(size) {
         }
         if (tgState === 'wait') {
             notify('Telegram показывает загрузку файла');
+            return;
+        }
+
+        // v10.08: в Android-приложении сохраняем файл напрямую и ждём результат.
+        const appState = await appSaveBlob(blob, fileName);
+        if (appState === 'ok') {
+            notify('Скин сохранён');
+            haptic('medium');
+            return;
+        }
+        if (appState === 'fail') {
+            notify('Файл не сохранился. Попробуй ещё раз.');
             return;
         }
 
