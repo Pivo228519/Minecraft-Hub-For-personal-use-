@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.18';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.18.1';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.18.1: улучшено: в «Статусе сервера» при онлайн-сервере показывается заметный счётчик «Сейчас играют: N из M всего» с реальным числом игроков; список ников онлайн под счётчиком.',
     'v10.18: добавлено: «Мои скины» в Мастерской (сохранение текущего скина в localStorage, до 12 слотов с миниатюрой, загрузка и удаление), недавние цвета (до 10) и ввод HEX; инструмент «Статус сервера» (api.mcsrvstat.us, онлайн/оффлайн, иконка, MOTD, версия, игроки, пинг).',
     'v10.17: добавлено: жесты в Мастерской — пинч-зум, поворот двумя пальцами, панорамирование; вращение одним пальцем при инструменте «Крутить модель»; колесо мыши — зум; кнопки зум +/- и сброс камеры; подсказка по жестам.',
     'v10.16: добавлено: поделиться скином/модом/аддоном (navigator.share с фолбэком копирования ссылки), открытие по ссылке ?skin/?mod/?addon; история просмотров (mc_history, до 50, шторка); свои темы (цвет фона и акцента, mc_custom_theme); фильтр модов по загрузчику и версии с сохранением (mc_mod_profile).',
@@ -4908,6 +4909,30 @@ function renderServerStatus(data, addr) {
         toolsUi.serverOut.classList.add('server-offline');
         return;
     }
+    // Крупный счётчик играющих (только при онлайн-сервере).
+    let onlineCount = null;
+    let maxCount = null;
+    if (data && data.players) {
+        if (data.players.online != null) onlineCount = data.players.online;
+        else if (Array.isArray(data.players.list)) onlineCount = data.players.list.length;
+        if (data.players.max != null) maxCount = data.players.max;
+    }
+    const counter = document.createElement('div');
+    counter.className = 'server-players-counter';
+    const counterLabel = document.createElement('span');
+    counterLabel.className = 'server-players-counter-label';
+    counterLabel.textContent = 'Сейчас играют:';
+    counter.appendChild(counterLabel);
+    const counterNum = document.createElement('span');
+    counterNum.className = 'server-players-count';
+    counterNum.textContent = (onlineCount != null ? String(onlineCount) : '?');
+    counter.appendChild(counterNum);
+    const counterOf = document.createElement('span');
+    counterOf.className = 'server-players-counter-of';
+    counterOf.textContent = 'из ' + (maxCount != null ? String(maxCount) : '?') + ' всего';
+    counter.appendChild(counterOf);
+    wrap.appendChild(counter);
+
     if (data.icon) {
         const img = document.createElement('img');
         img.className = 'server-icon';
@@ -4930,11 +4955,6 @@ function renderServerStatus(data, addr) {
     info.className = 'server-info';
     const rows = [];
     if (data.version) rows.push(['Версия', data.version]);
-    if (data.players) {
-        const onlineN = (data.players.online != null) ? data.players.online : '?';
-        const maxN = (data.players.max != null) ? data.players.max : '?';
-        rows.push(['Игроки', onlineN + ' / ' + maxN]);
-    }
     if (data.ping != null) rows.push(['Пинг', data.ping + ' мс']);
     if (data.hostname) rows.push(['Хост', data.hostname]);
     if (data.ip) rows.push(['IP', data.ip]);
