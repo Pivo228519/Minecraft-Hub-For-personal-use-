@@ -1167,6 +1167,14 @@
           if (window.google && google.translate) {
             new google.translate.TranslateElement({ pageLanguage: 'ru', autoDisplay: false }, 'google_translate_element');
           }
+          // По умолчанию не переводим страницу: фиксируем русский.
+          try {
+            var lang = (localStorage.getItem('mc_lang') || 'ru');
+            if (lang === 'ru') {
+              document.cookie = 'googtrans=/ru/ru; path=/';
+              document.cookie = 'googtrans=/ru/ru; path=/; domain=' + location.hostname;
+            }
+          } catch (e) {}
         } catch (e) {}
       }
     </script>
