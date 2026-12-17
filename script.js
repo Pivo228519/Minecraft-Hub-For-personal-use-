@@ -582,7 +582,8 @@ function initTheme() {
             themeIndex = (themeIndex + 1) % THEMES.length;
             const next = THEMES[themeIndex];
             applyTheme(next);
-            if (ui.customThemeRow) ui.customThemeRow.hidden = next !== 'custom';
+            const crow = document.getElementById('customThemeRow');
+            if (crow) crow.hidden = next !== 'custom';
             notify('Тема: ' + THEME_NAMES[next]);
             haptic();
         });
