@@ -4791,7 +4791,6 @@ async function openWorkshop() {
     const viewerOk = ensureWorkshopViewer();
     if (viewerOk) { applyWorkshop3dZoom(); resumeViewerIfVisible(workshopViewer); resizeWorkshopViewer(); }
     const nick = ui.nickname.textContent.trim();
-    console.log('OPENWS', JSON.stringify(nick), 'tex=', !!workshopTex, 'wnick=', JSON.stringify(workshopNick));
     if (!workshopTex || workshopNick !== nick) await loadWorkshopTexture();
     else drawWorkshop();
     if (workshopLoadDraft(nick)) {
@@ -4932,7 +4931,6 @@ function closeWorkshop() {
 
 async function loadWorkshopTexture() {
     const nick = ui.nickname.textContent.trim();
-    console.log('LOADWS', JSON.stringify(nick), 'valid=', /^[a-zA-Z0-9_]{3,16}$/.test(nick));
     ui.workshopSub.textContent = '⏳ Загружаем скин...';
     const canvas = document.createElement('canvas');
     canvas.width = 64;
