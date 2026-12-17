@@ -4931,6 +4931,7 @@ function closeWorkshop() {
 
 async function loadWorkshopTexture() {
     const nick = ui.nickname.textContent.trim();
+    console.log('LOADWS', JSON.stringify(nick), 'valid=', /^[a-zA-Z0-9_]{3,16}$/.test(nick));
     ui.workshopSub.textContent = '⏳ Загружаем скин...';
     const canvas = document.createElement('canvas');
     canvas.width = 64;
