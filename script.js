@@ -493,8 +493,9 @@ function setLanguageCookie(code) {
             document.cookie = 'googtrans=/ru/' + code + '; path=/';
             document.cookie = 'googtrans=/ru/' + code + '; path=/; domain=' + location.hostname;
         } else {
-            document.cookie = 'googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-            document.cookie = 'googtrans=; path=/; domain=' + location.hostname + '; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+            // Явно фиксируем «русский → русский», чтобы Google Translate не переводил страницу на язык браузера.
+            document.cookie = 'googtrans=/ru/ru; path=/';
+            document.cookie = 'googtrans=/ru/ru; path=/; domain=' + location.hostname;
         }
     } catch (e) {}
 }
