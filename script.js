@@ -12,8 +12,9 @@ const DEFAULT_SKIN = 'https://mc-heads.net/skin/Steve';
 const FORUM_URL = 'https://minecraft-inside.ru/forum/';
 const skinUrl = (nick) => 'https://mc-heads.net/skin/' + encodeURIComponent(nick);
 
-const THEMES = ['classic', 'standard', 'dark'];
-const THEME_NAMES = { classic: 'как раньше', standard: 'стандартная', dark: 'тёмная' };
+const THEMES = ['classic', 'standard', 'dark', 'custom'];
+const THEME_NAMES = { classic: 'как раньше', standard: 'стандартная', dark: 'тёмная', custom: 'своя' };
+const CUSTOM_THEME_KEY = 'mc_custom_theme';
 const THEME_KEY = 'mc_theme';
 let themeUserChosen = false;
 const BLUR_KEY = 'mc_blur';
@@ -67,6 +68,7 @@ const LANGUAGES = [
 const NICK_KEY = 'mc_nickname';
 const HISTORY_KEY = 'mc_history';
 const FAV_KEY = 'mc_favorites';
+const HIST_KEY = 'mc_history';
 const HISTORY_MAX = 6;
 const GEAR_ORDER = ['none', 'cape', 'elytra'];
 const GEAR_LABELS = {
@@ -75,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.15';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.16';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.16: добавлено: поделиться скином/модом/аддоном (navigator.share с фолбэком копирования ссылки), открытие по ссылке ?skin/?mod/?addon; история просмотров (mc_history, до 50, шторка); свои темы (цвет фона и акцента, mc_custom_theme); фильтр модов по загрузчику и версии с сохранением (mc_mod_profile).',
     'v10.15: добавлено: раздел «Избранное» — звёздочка на карточках скинов, модов и аддонов, шторка с фильтром по типу, хранение в localStorage (mc_favorites, до 100 элементов), счётчик на кнопке.',
     'v10.14: исправлено: проверка ника работает (playerdb.co добавлен в CSP connect-src); невалидный ник в мастерской больше не даёт CORS-ошибку и не рисует коричневый черновик; язык по умолчанию русский; фон .bg-blobs привязан ко всей странице; версия поднята до 10.14.',
     'v10.13: улучшено: «Скин по описанию» переводит описание на английский (translateSkinPrompt: цвета, броня/одежда, существа, предметы) и подставляет английские слова в начало промпта, поэтому нейросеть рисует то, что просят; русский запрос сохраняется целиком.',
@@ -209,12 +212,13 @@ const modsUi = {
     query: $('modsQuery'), searchBtn: $('modsSearchBtn'),
     category: $('modsCategory'), loader: $('modsLoader'), version: $('modsVersion'), sort: $('modsSort'),
     srcModrinth: $('modsSrcModrinth'), srcCurse: $('modsSrcCurse'), srcInside: $('modsSrcInside'),
-    list: $('modsList'), more: $('modsMore'), status: $('modsStatus'),
+    list: $('modsList'),     more: $('modsMore'), status: $('modsStatus'), reset: $('modsResetBtn'),
     error: $('modsError'), errorTitle: $('modsErrorTitle'), errorText: $('modsErrorText'), retry: $('modsRetry'),
     detailOverlay: $('modDetailOverlay'), detailClose: $('modDetailClose'), detailRetry: $('modDetailRetry'),
     detailTitle: $('modDetailTitle'), detailAuthor: $('modDetailAuthor'), detailIcon: $('modDetailIcon'),
     detailStatus: $('modDetailStatus'), detailShort: $('modDetailShort'), detailDownload: $('modDetailDownload'),
     detailPage: $('modDetailPage'), detailMeta: $('modDetailMeta'), detailTags: $('modDetailTags'),
+    detailShare: $('modShareBtn'),
     detailBody: $('modDetailBody'), detailTranslate: $('modDetailTranslate'),
     detailError: $('modDetailError'), detailErrorTitle: $('modDetailErrorTitle'), detailErrorText: $('modDetailErrorText')
 };
@@ -232,7 +236,8 @@ const bedrockDetailUi = {
     overlay: $('bedrockDetailOverlay'), close: $('bedrockDetailClose'), retry: $('bedrockDetailRetry'),
     title: $('bedrockDetailTitle'), author: $('bedrockDetailAuthor'), icon: $('bedrockDetailIcon'),
     meta: $('bedrockDetailMeta'), tags: $('bedrockDetailTags'), file: $('bedrockDetailFile'),
-    body: $('bedrockDetailBody'), download: $('bedrockDetailDownload'), page: $('bedrockDetailPage'),
+    body: $('bedrockDetailBody'), download: $('bedrockDetailDownload'),     page: $('bedrockDetailPage'),
+    share: $('bedrockShareBtn'),
     translate: $('bedrockDetailTranslate'), error: $('bedrockDetailError')
 };
 const BEDROCK_DETAIL = { repo: null, trigger: null, text: '', translated: '', showRu: false };
@@ -448,6 +453,17 @@ function syncTelegramChrome(theme) {
     try { if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor(color); } catch (e) {  }
 }
 
+function applyCustomTheme() {
+    try {
+        const raw = readStorage(CUSTOM_THEME_KEY);
+        const data = raw ? JSON.parse(raw) : null;
+        if (data && data.bg && data.accent) {
+            document.body.style.setProperty('--bg', data.bg);
+            document.body.style.setProperty('--primary', data.accent);
+            document.body.style.setProperty('--accent', data.accent);
+        }
+    } catch (e) {}
+}
 function applyTheme(theme, persist) {
     if (persist === undefined) persist = true;
     if (theme === 'light') theme = 'standard';
@@ -455,13 +471,21 @@ function applyTheme(theme, persist) {
     themeIndex = Math.max(0, THEMES.indexOf(theme));
     if (theme === 'classic') {
         document.body.removeAttribute('data-theme');
+        document.body.removeAttribute('data-custom');
         clearTelegramTheme();
     } else if (theme === 'standard') {
         document.body.setAttribute('data-theme', 'standard');
+        document.body.removeAttribute('data-custom');
         applyTelegramTheme();
-    } else {
+    } else if (theme === 'dark') {
         clearTelegramTheme();
         document.body.setAttribute('data-theme', 'dark');
+        document.body.removeAttribute('data-custom');
+    } else if (theme === 'custom') {
+        clearTelegramTheme();
+        document.body.setAttribute('data-theme', 'custom');
+        document.body.setAttribute('data-custom', '1');
+        applyCustomTheme();
     }
     if (persist) {
         writeStorage(THEME_KEY, theme);
@@ -541,6 +565,8 @@ function initTheme() {
     if (saved) themeUserChosen = true;
     const hadSaved = !!saved;
     applyTheme(THEMES.includes(saved) ? saved : 'classic', hadSaved);
+    const customRow = document.getElementById('customThemeRow');
+    if (customRow) customRow.hidden = (readStorage(THEME_KEY) !== 'custom');
     const savedBlur = readStorage(BLUR_KEY);
     applyBlur(savedBlur ? savedBlur !== 'off' : blurIsOnByDefault());
     if (ui.settingsBlurBtn) {
@@ -556,10 +582,23 @@ function initTheme() {
             themeIndex = (themeIndex + 1) % THEMES.length;
             const next = THEMES[themeIndex];
             applyTheme(next);
+            if (ui.customThemeRow) ui.customThemeRow.hidden = next !== 'custom';
             notify('Тема: ' + THEME_NAMES[next]);
             haptic();
         });
     }
+    const customBg = document.getElementById('customBgColor');
+    const customAccent = document.getElementById('customAccentColor');
+    if (customBg) customBg.addEventListener('input', () => {
+        const bg = customBg.value; const accent = customAccent ? customAccent.value : '#00e5ff';
+        writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
+        if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
+    });
+    if (customAccent) customAccent.addEventListener('input', () => {
+        const bg = customBg ? customBg.value : '#0f0c29'; const accent = customAccent.value;
+        writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
+        if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
+    });
     if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = false; pushSheet('settings'); updateBackButton(); haptic(); } });
     if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
     if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
@@ -670,6 +709,7 @@ function openSheetKind() {
     if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
     if (ui.galleryOverlay && !ui.galleryOverlay.hidden) return 'gallery';
     if (ui.favOverlay && !ui.favOverlay.hidden) return 'fav';
+    if (ui.historyOverlay && !ui.historyOverlay.hidden) return 'history';
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
@@ -708,6 +748,7 @@ function closeTopSheet(fromPop) {
         else if (kind === 'studio') closeStudio();
         else if (kind === 'gallery') closeGallery();
         else if (kind === 'fav') closeFavOverlay();
+        else if (kind === 'history') closeHistoryOverlay();
         else if (kind === 'whatsnew') closeWhatsNew();
         else if (kind === 'avatar') closeAvatar();
         else if (kind === 'passport') closePassport();
@@ -1869,6 +1910,26 @@ function openMods() {
     document.body.classList.add('sheet-open');
     updateBackButton();
     if (modsUi.close) modsUi.close.focus();
+    if (modsUi.reset) modsUi.reset.onclick = () => {
+        if (modsUi.category) modsUi.category.value = '';
+        if (modsUi.loader) modsUi.loader.value = '';
+        if (modsUi.version) modsUi.version.value = '';
+        if (modsUi.sort) modsUi.sort.value = 'downloads';
+        if (modsUi.query) modsUi.query.value = '';
+        try { removeStorage('mc_mod_profile'); } catch (e) {}
+        loadMods(true);
+        haptic();
+    };
+    try {
+        const raw = readStorage('mc_mod_profile');
+        if (raw) {
+            const p = JSON.parse(raw);
+            if (p.category !== undefined && modsUi.category) modsUi.category.value = p.category;
+            if (p.loader !== undefined && modsUi.loader) modsUi.loader.value = p.loader;
+            if (p.version !== undefined && modsUi.version) modsUi.version.value = p.version;
+            if (p.sort !== undefined && modsUi.sort) modsUi.sort.value = p.sort;
+        }
+    } catch (e) {}
     if (!MODS.fetched) { MODS.fetched = true; loadMods(true); }
     setTimeout(() => modsUi.query && modsUi.query.focus({ preventScroll: true }), 60);
 }
@@ -2412,6 +2473,10 @@ function openBedrockDetail(repo, trigger) {
     if (!bedrockDetailUi.overlay || !repo || !repo.full_name) return;
     BEDROCK_DETAIL.repo = repo;
     BEDROCK_DETAIL.trigger = trigger || document.activeElement;
+    histAdd({ type: 'addon', id: repo.full_name, title: bedrockClean(repo.name || repo.full_name) || 'Аддон', thumb: (repo.owner && repo.owner.avatar_url) || '', meta: (repo.owner && repo.owner.login) || '' });
+    if (bedrockDetailUi.share) {
+        bedrockDetailUi.share.onclick = (e) => { e.stopPropagation(); shareItem('addon', repo.full_name, bedrockClean(repo.name || repo.full_name) || 'Аддон', ''); };
+    }
     BEDROCK_DETAIL.text = '';
     BEDROCK_DETAIL.translated = '';
     BEDROCK_DETAIL.showRu = false;
@@ -2816,6 +2881,10 @@ function openModDetail(h, trigger) {
     MOD_DETAIL.translated = null;
     MOD_DETAIL.showRu = false;
     MOD_DETAIL.trigger = trigger || document.activeElement;
+    histAdd({ type: 'mod', id: h.project_id || h.slug, title: h.title || 'Мод', thumb: h.icon_url || '', meta: h.author || '' });
+    if (modsUi.detailShare) {
+        modsUi.detailShare.onclick = (e) => { e.stopPropagation(); shareItem('mod', h.slug || h.project_id, h.title || 'Мод', ''); };
+    }
     const slug = h.slug || h.project_id;
     if (modsUi.detailTitle) modsUi.detailTitle.textContent = h.title || 'Мод';
     if (modsUi.detailAuthor) modsUi.detailAuthor.textContent = h.author ? ('от ' + h.author) : '';
@@ -3696,7 +3765,7 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, ui.settingsOverlay, ui.favOverlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, ui.settingsOverlay, ui.favOverlay, ui.historyOverlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -4446,6 +4515,7 @@ function renderGalleryCards(list, replace) {
         const favBtn = favStarBtn('skin', item.id, favPayload);
         card.appendChild(favBtn);
         card.addEventListener('click', () => {
+            histAdd({ type: 'skin', id: item.id, title: item.name || 'Скин', thumb: item.picture || item.render || '', meta: item.by || '' });
             openStudio({
                 url: item.png || '',
                 label: (item.name || 'Скин') + (item.by ? ' · ' + item.by : '')
@@ -4526,6 +4596,10 @@ async function openStudio(options) {
     studioTrigger = document.activeElement;
     const nick = ui.nickname.textContent.trim();
     const label = options && options.label ? options.label : (nick || 'Мой скин');
+    const skinId = (options && options.label) ? (options.label) : (nick || 'self');
+    if (ui.studioShareBtn) {
+        ui.studioShareBtn.onclick = (e) => { e.stopPropagation(); shareItem('skin', nick || 'self', label, ''); };
+    }
 
     pushSheet('studio');
     ui.studioOverlay.hidden = false;
@@ -7925,6 +7999,13 @@ function cacheElements() {
     ui.galleryBtn = $('galleryBtn');
     ui.favBtn = $('favBtn');
     ui.favCount = $('favCount');
+    ui.historyBtn = $('historyBtn');
+    ui.historyOverlay = $('historyOverlay');
+    ui.historyClose = $('historyClose');
+    ui.historySub = $('historySub');
+    ui.historyGrid = $('historyGrid');
+    ui.historyEmpty = $('historyEmpty');
+    ui.historyClearBtn = $('historyClearBtn');
     ui.favOverlay = $('favOverlay');
     ui.favClose = $('favClose');
     ui.favSub = $('favSub');
@@ -7952,6 +8033,7 @@ function cacheElements() {
     ui.studioPoses = $('studioPoses');
     ui.studioSave = $('studioSave');
     ui.studioTexture = $('studioTexture');
+    ui.studioShareBtn = $('studioShareBtn');
     ui.workshopBtn = $('workshopBtn');
     ui.workshopAiPrompt = $('workshopAiPrompt');
     ui.workshopAiBtn = $('workshopAiBtn');
@@ -8093,6 +8175,13 @@ function bindEvents() {
             renderFavSheet();
         });
     }
+    if (ui.historyBtn) ui.historyBtn.addEventListener('click', openHistoryOverlay);
+    if (ui.historyClose) ui.historyClose.addEventListener('click', closeHistoryOverlay);
+    if (ui.historyOverlay) ui.historyOverlay.addEventListener('click', (e) => { if (e.target === ui.historyOverlay) closeHistoryOverlay(); });
+    if (ui.historyClearBtn) ui.historyClearBtn.addEventListener('click', () => {
+        if (!confirm('Очистить историю?')) return;
+        histClear(); renderHistorySheet(); haptic();
+    });
     favUpdateCount();
     ui.galleryClose.addEventListener('click', closeGallery);
     ui.galleryOverlay.addEventListener('click', (e) => {
@@ -8266,7 +8355,10 @@ if (modsUi.btn) modsUi.btn.addEventListener('click', openMods);
 if (modsUi.close) modsUi.close.addEventListener('click', closeMods);
 if (modsUi.searchBtn) modsUi.searchBtn.addEventListener('click', () => loadMods(true));
 if (modsUi.query) modsUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadMods(true); } });
-[modsUi.category, modsUi.loader, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => loadMods(true)));
+    [modsUi.category, modsUi.loader, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => {
+        try { writeStorage('mc_mod_profile', JSON.stringify({ category: modsUi.category.value, loader: modsUi.loader.value, version: modsUi.version.value, sort: modsUi.sort.value })); } catch (e) {}
+        loadMods(true);
+    }));
 setupModsFilters();
 enhanceToolSelects();
 if (modsUi.srcModrinth) modsUi.srcModrinth.addEventListener('click', () => modsSetSource('modrinth'));
@@ -8415,6 +8507,26 @@ function favUpdateCount() {
     if (ui.favBtn) { ui.favBtn.classList.toggle('has-fav', n > 0); }
 }
 
+function shareItem(type, id, title, url) {
+    const shareUrl = 'https://pivo228519.github.io/Minecraft-Hub-For-personal-use-/?' + type + '=' + encodeURIComponent(String(id));
+    if (navigator.share) {
+        navigator.share({ title: title, text: title + ' — Minecraft Hub', url: shareUrl }).catch(() => copyShare(shareUrl));
+    } else {
+        copyShare(shareUrl);
+    }
+}
+function copyShare(shareUrl) {
+    try { navigator.clipboard.writeText(shareUrl); } catch (e) { try { window.prompt('Скопировать ссылку', shareUrl); } catch (e2) {  } }
+    toast('Ссылка скопирована');
+}
+function toast(msg) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    setTimeout(() => { t.hidden = true; }, 2000);
+}
+
 function favStarBtn(type, id, payload) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -8525,6 +8637,102 @@ function openFavItem(item) {
     }
 }
 
+function histLoad() {
+    try { const raw = readStorage(HIST_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function histSave(list) { try { writeStorage(HIST_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) {  } }
+function histAdd(obj) {
+    const list = histLoad().filter((x) => !(x.type === obj.type && String(x.id) === String(obj.id)));
+    list.unshift(Object.assign({}, obj, { ts: Date.now() }));
+    histSave(list);
+}
+function histClear() { removeStorage(HIST_KEY); }
+
+let historyTrigger = null;
+let historyTypeFilter = 'all';
+function openHistoryOverlay() {
+    if (!ui.historyOverlay) return;
+    historyTrigger = document.activeElement;
+    ui.historyOverlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (ui.historyClose) ui.historyClose.focus();
+    renderHistorySheet();
+    pushSheet('history');
+    haptic();
+}
+function closeHistoryOverlay() {
+    if (!ui.historyOverlay) return;
+    ui.historyOverlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    haptic();
+    try { if (historyTrigger && historyTrigger.focus) historyTrigger.focus(); } catch (e) {}
+}
+function renderHistorySheet() {
+    if (!ui.historyGrid) return;
+    ui.historyGrid.textContent = '';
+    const list = histLoad();
+    if (list.length === 0) { if (ui.historyEmpty) ui.historyEmpty.hidden = false; return; }
+    if (ui.historyEmpty) ui.historyEmpty.hidden = true;
+    list.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'mod-card fav-card mod-card-tap';
+        card.setAttribute('role', 'button'); card.tabIndex = 0;
+        card.setAttribute('aria-label', item.title || 'История');
+        const head = document.createElement('div'); head.className = 'mod-card-head';
+        if (item.thumb) { const img = document.createElement('img'); img.className = 'mod-icon'; img.src = item.thumb; img.alt = ''; img.loading = 'lazy'; img.addEventListener('error', () => img.remove()); head.append(img); }
+        const titles = document.createElement('div'); titles.className = 'mod-titles';
+        const t = document.createElement('div'); t.className = 'mod-title'; t.textContent = item.title || 'Элемент';
+        const a = document.createElement('div'); a.className = 'mod-author'; a.textContent = item.meta || '';
+        const time = document.createElement('div'); time.className = 'mod-author';
+        const d = new Date(item.ts || Date.now()); time.textContent = d.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+        titles.append(t, a, time); head.append(titles);
+        const actions = document.createElement('div'); actions.className = 'mod-actions';
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'small-btn mod-dl'; del.innerHTML = icon('close') + 'Удалить';
+        del.addEventListener('click', (e) => { e.stopPropagation(); const l = histLoad().filter((x) => !(x.type === item.type && String(x.id) === String(item.id))); histSave(l); renderHistorySheet(); haptic(); });
+        actions.append(del);
+        const openBtn = document.createElement('button'); openBtn.type = 'button'; openBtn.className = 'small-btn mod-page'; openBtn.innerHTML = 'Открыть ' + icon('external');
+        openBtn.addEventListener('click', (e) => { e.stopPropagation(); openFavItem(item); });
+        actions.append(openBtn);
+        card.append(head, actions);
+        card.addEventListener('click', () => openFavItem(item));
+        card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFavItem(item); } });
+        ui.historyGrid.appendChild(card);
+    });
+}
+
+function handleShareParams() {
+    try {
+        const params = new URLSearchParams(location.search);
+        const skin = params.get('skin');
+        const mod = params.get('mod');
+        const addon = params.get('addon');
+        if (skin) {
+            setTimeout(() => { ui.nickInput.value = skin; showProfile(skin); }, 500);
+        }
+        if (mod) {
+            setTimeout(() => { openMods(); setTimeout(() => openModBySlug(mod), 800); }, 500);
+        }
+        if (addon) {
+            setTimeout(() => { openBedrock(); setTimeout(() => openBedrockByRepo(addon), 800); }, 500);
+        }
+    } catch (e) {}
+}
+function openModBySlug(slug) {
+    fetch('https://api.modrinth.com/v2/project/' + encodeURIComponent(slug), { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION } })
+        .then(r => r.ok ? r.json() : null)
+        .then(h => { if (h) openModDetail(h, null); })
+        .catch(() => {});
+}
+function openBedrockByRepo(fullName) {
+    fetch('https://api.github.com/repos/' + fullName)
+        .then(r => r.ok ? r.json() : null)
+        .then(repo => { if (repo && repo.full_name) openBedrockDetail(repo, null); })
+        .catch(() => {});
+}
+
 function init() {
     startBootSplash();
     cacheElements();
@@ -8557,6 +8765,7 @@ function init() {
         checkProfile();
     }
 
+    handleShareParams();
     restoreCloud(linkNick);
     createSnow();
     startEasterEgg();
