@@ -4971,7 +4971,11 @@ async function loadWorkshopTexture() {
     syncWorkshopModel();
     renderWorkshopColors();
     if (!ui.workshopOverlay.hidden) {
-        ui.workshopSub.textContent = nick ? nick + ' · рисуй пиксели' : 'Рисуй пиксели';
+        if (image) {
+            ui.workshopSub.textContent = nick ? nick + ' · рисуй пиксели' : 'Рисуй пиксели';
+        } else {
+            ui.workshopSub.textContent = 'Скин не загрузился — нарисуй свой или введи другой ник';
+        }
     }
 }
 
