@@ -1171,8 +1171,14 @@
           try {
             var lang = (localStorage.getItem('mc_lang') || 'ru');
             if (lang === 'ru') {
-              document.cookie = 'googtrans=/ru/ru; path=/';
-              document.cookie = 'googtrans=/ru/ru; path=/; domain=' + location.hostname;
+              setTimeout(function(){
+                document.cookie = 'googtrans=/ru/ru; path=/';
+                document.cookie = 'googtrans=/ru/ru; path=/; domain=' + location.hostname;
+              }, 500);
+              setTimeout(function(){
+                document.cookie = 'googtrans=/ru/ru; path=/';
+                document.cookie = 'googtrans=/ru/ru; path=/; domain=' + location.hostname;
+              }, 2000);
             }
           } catch (e) {}
         } catch (e) {}

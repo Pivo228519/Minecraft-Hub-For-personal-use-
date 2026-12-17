@@ -8354,6 +8354,8 @@ function init() {
     initTelegram();
     initTheme();
     setLanguageCookie(currentLanguage());
+    setTimeout(function(){ setLanguageCookie(currentLanguage()); }, 1000);
+    setTimeout(function(){ setLanguageCookie(currentLanguage()); }, 3000);
     updateGearLabel();
     bindEvents();
     enhanceToolCopy();
