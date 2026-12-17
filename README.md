@@ -59,7 +59,7 @@
 - Данные пользователя хранятся локально в браузере; есть экспорт и импорт резервной копии.
 - Приложение работает без собственного бэкенда и без платных ключей.
 - Офлайн-кэш подключён через service worker.
-- Android-приложение: нативный проект в `android/` (WebView + офлайн-копия сайта в APK). Сборка: `bash android/tools/build.sh` при установленных JDK 17 и Android SDK. Подробности — в `android/README.md`. Готовый APK — в GitHub Releases (последний тег `android-v1.5`).
+- Android-приложение: нативный проект в `android/` (WebView + офлайн-копия сайта в APK). Сборка: `bash android/tools/build.sh` при установленных JDK 17 и Android SDK. Подробности — в `android/README.md`. Готовый APK — в GitHub Releases (последний тег `android-v1.6`).
 - Перед продажей добавьте свой домен, иконки, политику конфиденциальности и проверьте ограничения Mojang/Microsoft.
 
 ## Отказ от связи с Minecraft
