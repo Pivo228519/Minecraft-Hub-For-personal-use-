@@ -4791,6 +4791,7 @@ async function openWorkshop() {
     const viewerOk = ensureWorkshopViewer();
     if (viewerOk) { applyWorkshop3dZoom(); resumeViewerIfVisible(workshopViewer); resizeWorkshopViewer(); }
     const nick = ui.nickname.textContent.trim();
+    console.log('OPENWS', JSON.stringify(nick), 'tex=', !!workshopTex, 'wnick=', JSON.stringify(workshopNick));
     if (!workshopTex || workshopNick !== nick) await loadWorkshopTexture();
     else drawWorkshop();
     if (workshopLoadDraft(nick)) {
