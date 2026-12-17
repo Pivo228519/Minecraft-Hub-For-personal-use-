@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     // Fake https origin served from APK assets, so the hub keeps a secure origin offline.
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String LOCAL_URL = "https://" + ASSET_HOST + "/index.html";
-    private static final String UA_SUFFIX = " MinecraftHubApp/1.4";
+    private static final String UA_SUFFIX = " MinecraftHubApp/1.5";
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
     private static final long LOAD_TIMEOUT_MS = 18000L;
