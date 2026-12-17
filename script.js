@@ -4,7 +4,7 @@
 
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
-    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.13'),
+    'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.14'),
     'https://cdn.jsdelivr.net/npm/skinview3d@3.2.0/bundles/skinview3d.bundle.js',
     'https://unpkg.com/skinview3d@3.2.0/bundles/skinview3d.bundle.js'
 ];
@@ -74,13 +74,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '8.0';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.14';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.14: исправлено: проверка ника работает (playerdb.co добавлен в CSP connect-src); невалидный ник в мастерской больше не даёт CORS-ошибку и не рисует коричневый черновик; язык по умолчанию русский; фон .bg-blobs привязан ко всей странице; версия поднята до 10.14.',
     'v10.13: улучшено: «Скин по описанию» переводит описание на английский (translateSkinPrompt: цвета, броня/одежда, существа, предметы) и подставляет английские слова в начало промпта, поэтому нейросеть рисует то, что просят; русский запрос сохраняется целиком.',
     'v10.12: улучшено: «Скин по описанию» теперь учитывает все слова запроса (русский запрос сохраняется целиком, английские ключевые слова добавляются), сэмплинг идёт напрямую в родном разрешении граней (8×8, 8×12, 4×12) вместо сжатия в 16×32, цвета усилены по контрасту/насыщенности и сокращены по оттенкам — скин чётче; лимит сервиса картинок — одна картинка в 45 секунд.',
     'v10.11: улучшено: «Скин по описанию» в «Мастерской» теперь аккуратнее — фон картинки определяется и убирается, фигура обрезается по контуру, пропорции головы/торса/рук/ног приведены к Minecraft (8/12/12), все 6 сторон каждой части заполнены; промпт просит полную фигуру на однотонном фоне.',
@@ -476,13 +477,8 @@ function applyBlur(on) {
 }
 
 function browserLanguage() {
-    try {
-        const raw = (navigator.language || navigator.userLanguage || 'ru').toLowerCase();
-        const code = raw.split('-')[0];
-        return LANGUAGES.some((l) => l.code === code) ? code : 'en';
-    } catch (e) {
-        return 'ru';
-    }
+    // По умолчанию — русский, если пользователь сам не выбрал другой язык.
+    return 'ru';
 }
 
 function currentLanguage() {
@@ -4944,9 +4940,12 @@ async function loadWorkshopTexture() {
 
     let image = null;
     let blobUrl = null;
+    const validNick = /^[a-zA-Z0-9_]{3,16}$/.test(String(nick || '').trim());
     try {
-        blobUrl = await skinBlobUrl(skinUrl(nick || 'Steve'));
-        if (blobUrl) image = await loadImageSafe(blobUrl, 8000);
+        if (validNick) {
+            blobUrl = await skinBlobUrl(skinUrl(nick || 'Steve'));
+            if (blobUrl) image = await loadImageSafe(blobUrl, 8000);
+        }
     } catch (e) { image = null; }
     if (blobUrl && String(blobUrl).indexOf('blob:') === 0) URL.revokeObjectURL(blobUrl);
 
@@ -4956,9 +4955,10 @@ async function loadWorkshopTexture() {
         ctx.clearRect(0, 0, 64, 64);
         ctx.drawImage(fixed, 0, 0, 64, 64);
     } else {
-        ctx.fillStyle = '#8b5a2b';
-        ctx.fillRect(0, 0, 64, 64);
-        usedFallback = true;
+        // Не рисуем коричневый черновик: оставляем пустой фон и показываем сообщение.
+        ctx.clearRect(0, 0, 64, 64);
+        usedFallback = false;
+        try { if (ui.workshopSub) ui.workshopSub.textContent = 'Скин не загрузился — нарисуй свой или введи другой ник'; } catch (e) {}
     }
 
     workshopTex = canvas;
