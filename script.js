@@ -66,6 +66,7 @@ const LANGUAGES = [
 ];
 const NICK_KEY = 'mc_nickname';
 const HISTORY_KEY = 'mc_history';
+const FAV_KEY = 'mc_favorites';
 const HISTORY_MAX = 6;
 const GEAR_ORDER = ['none', 'cape', 'elytra'];
 const GEAR_LABELS = {
@@ -74,13 +75,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.14';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.15';
 const SEEN_KEY = 'mc_seen_version';
-const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY];
+const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.15: добавлено: раздел «Избранное» — звёздочка на карточках скинов, модов и аддонов, шторка с фильтром по типу, хранение в localStorage (mc_favorites, до 100 элементов), счётчик на кнопке.',
     'v10.14: исправлено: проверка ника работает (playerdb.co добавлен в CSP connect-src); невалидный ник в мастерской больше не даёт CORS-ошибку и не рисует коричневый черновик; язык по умолчанию русский; фон .bg-blobs привязан ко всей странице; версия поднята до 10.14.',
     'v10.13: улучшено: «Скин по описанию» переводит описание на английский (translateSkinPrompt: цвета, броня/одежда, существа, предметы) и подставляет английские слова в начало промпта, поэтому нейросеть рисует то, что просят; русский запрос сохраняется целиком.',
     'v10.12: улучшено: «Скин по описанию» теперь учитывает все слова запроса (русский запрос сохраняется целиком, английские ключевые слова добавляются), сэмплинг идёт напрямую в родном разрешении граней (8×8, 8×12, 4×12) вместо сжатия в 16×32, цвета усилены по контрасту/насыщенности и сокращены по оттенкам — скин чётче; лимит сервиса картинок — одна картинка в 45 секунд.',
@@ -667,6 +669,7 @@ function openSheetKind() {
     if (ui.workshopOverlay && !ui.workshopOverlay.hidden) return 'workshop';
     if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
     if (ui.galleryOverlay && !ui.galleryOverlay.hidden) return 'gallery';
+    if (ui.favOverlay && !ui.favOverlay.hidden) return 'fav';
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
@@ -704,6 +707,7 @@ function closeTopSheet(fromPop) {
         else if (kind === 'workshop') closeWorkshop();
         else if (kind === 'studio') closeStudio();
         else if (kind === 'gallery') closeGallery();
+        else if (kind === 'fav') closeFavOverlay();
         else if (kind === 'whatsnew') closeWhatsNew();
         else if (kind === 'avatar') closeAvatar();
         else if (kind === 'passport') closePassport();
@@ -1937,7 +1941,9 @@ function modsCard(h) {
     page.href = 'https://modrinth.com/mod/' + encodeURIComponent(h.slug || h.project_id);
     page.innerHTML = 'Страница мода ' + icon('external');
     page.addEventListener('click', (e) => e.stopPropagation());
-    actions.append(dl, page);
+    const favPayload = { type: 'mod', id: h.project_id || h.slug, title: h.title || 'Мод', thumb: h.icon_url || '', meta: h.author || '', data: h };
+    const favBtn = favStarBtn('mod', h.project_id || h.slug, favPayload);
+    actions.append(dl, page, favBtn);
     card.append(head, d, tags, meta, actions);
     return card;
 }
@@ -2287,7 +2293,9 @@ function bedrockCard(repo) {
     page.href = repo.html_url || ('https://github.com/' + (repo.full_name || ''));
     page.innerHTML = 'На GitHub ' + icon('external');
     page.addEventListener('click', (e) => e.stopPropagation());
-    actions.append(dl, page);
+    const favPayload = { type: 'addon', id: repo.full_name, title: bedrockClean(repo.name || repo.full_name) || 'Аддон', thumb: (repo.owner && repo.owner.avatar_url) || '', meta: (repo.owner && repo.owner.login) || '', data: repo };
+    const favBtn = favStarBtn('addon', repo.full_name, favPayload);
+    actions.append(dl, page, favBtn);
 
     card.append(head, desc, tags, meta, file, actions);
     return card;
@@ -3688,7 +3696,7 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, ui.settingsOverlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, ui.settingsOverlay, ui.favOverlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -4434,6 +4442,9 @@ function renderGalleryCards(list, replace) {
         card.appendChild(name);
         card.appendChild(by);
         card.appendChild(download);
+        const favPayload = { type: 'skin', id: item.id, title: item.name || 'Скин', thumb: item.picture || item.render || '', meta: item.by || '', data: item };
+        const favBtn = favStarBtn('skin', item.id, favPayload);
+        card.appendChild(favBtn);
         card.addEventListener('click', () => {
             openStudio({
                 url: item.png || '',
@@ -7912,6 +7923,14 @@ function cacheElements() {
     ui.avatarModeFull = $('avatarModeFull');
     ui.avatarModeHead = $('avatarModeHead');
     ui.galleryBtn = $('galleryBtn');
+    ui.favBtn = $('favBtn');
+    ui.favCount = $('favCount');
+    ui.favOverlay = $('favOverlay');
+    ui.favClose = $('favClose');
+    ui.favSub = $('favSub');
+    ui.favTabs = $('favTabs');
+    ui.favGrid = $('favGrid');
+    ui.favEmpty = $('favEmpty');
     ui.galleryOverlay = $('galleryOverlay');
     ui.galleryClose = $('galleryClose');
     ui.galleryTabs = $('galleryTabs');
@@ -8062,6 +8081,19 @@ function bindEvents() {
     ui.avatarModeFull.addEventListener('click', () => setAvatarMode('full'));
     ui.avatarModeHead.addEventListener('click', () => setAvatarMode('head'));
     ui.galleryBtn.addEventListener('click', openGallery);
+    if (ui.favBtn) ui.favBtn.addEventListener('click', openFavOverlay);
+    if (ui.favClose) ui.favClose.addEventListener('click', closeFavOverlay);
+    if (ui.favOverlay) ui.favOverlay.addEventListener('click', (e) => { if (e.target === ui.favOverlay) closeFavOverlay(); });
+    if (ui.favTabs) {
+        ui.favTabs.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-favtype]');
+            if (!btn) return;
+            favTypeFilter = btn.getAttribute('data-favtype');
+            Array.from(ui.favTabs.querySelectorAll('[data-favtype]')).forEach((b) => b.classList.toggle('is-active', b === btn));
+            renderFavSheet();
+        });
+    }
+    favUpdateCount();
     ui.galleryClose.addEventListener('click', closeGallery);
     ui.galleryOverlay.addEventListener('click', (e) => {
         if (e.target === ui.galleryOverlay) closeGallery();
@@ -8350,6 +8382,147 @@ function enhanceToolCopy() {
         });
         out.insertAdjacentElement('afterend', btn);
     });
+}
+
+function favLoad() {
+    try { const raw = readStorage(FAV_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function favSave(list) {
+    try { writeStorage(FAV_KEY, JSON.stringify(list.slice(0, 100))); } catch (e) {  }
+}
+function favKey(type, id) { return type + ':' + String(id); }
+function favFind(type, id) {
+    const list = favLoad();
+    for (let i = 0; i < list.length; i++) { if (list[i].type === type && String(list[i].id) === String(id)) return i; }
+    return -1;
+}
+function favIs(type, id) { return favFind(type, id) !== -1; }
+function favToggle(obj) {
+    const list = favLoad();
+    const idx = favFind(obj.type, obj.id);
+    if (idx !== -1) { list.splice(idx, 1); favSave(list); return false; }
+    list.unshift(obj);
+    favSave(list);
+    return true;
+}
+function favRemove(type, id) {
+    const list = favLoad().filter((x) => !(x.type === type && String(x.id) === String(id)));
+    favSave(list);
+}
+function favUpdateCount() {
+    const n = favLoad().length;
+    if (ui.favCount) { ui.favCount.textContent = n; ui.favCount.hidden = n === 0; }
+    if (ui.favBtn) { ui.favBtn.classList.toggle('has-fav', n > 0); }
+}
+
+function favStarBtn(type, id, payload) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fav-star' + (favIs(type, id) ? ' is-fav' : '');
+    btn.innerHTML = icon('star');
+    btn.setAttribute('aria-label', favIs(type, id) ? 'Убрать из избранного' : 'Добавить в избранное');
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nowFav = favToggle(payload);
+        btn.classList.toggle('is-fav', nowFav);
+        btn.setAttribute('aria-label', nowFav ? 'Убрать из избранного' : 'Добавить в избранное');
+        favUpdateCount();
+        if (ui.favOverlay && !ui.favOverlay.hidden) renderFavSheet();
+        haptic();
+    });
+    return btn;
+}
+
+function openFavOverlay() {
+    if (!ui.favOverlay) return;
+    favTrigger = document.activeElement;
+    ui.favOverlay.hidden = false;
+    pushSheet('fav');
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (ui.favClose) ui.favClose.focus();
+    renderFavSheet();
+    haptic();
+}
+function closeFavOverlay() {
+    if (!ui.favOverlay) return;
+    ui.favOverlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    haptic();
+    try { if (favTrigger && favTrigger.focus) favTrigger.focus(); } catch (e) {}
+}
+
+let favTrigger = null;
+let favTypeFilter = 'skin';
+
+function renderFavSheet() {
+    if (!ui.favGrid) return;
+    ui.favGrid.textContent = '';
+    const list = favLoad().filter((x) => x.type === favTypeFilter);
+    if (list.length === 0) {
+        if (ui.favEmpty) ui.favEmpty.hidden = false;
+        return;
+    }
+    if (ui.favEmpty) ui.favEmpty.hidden = true;
+    list.forEach((item) => {
+        const card = document.createElement('article');
+        card.className = 'mod-card fav-card mod-card-tap';
+        card.setAttribute('role', 'button');
+        card.setAttribute('tabindex', '0');
+        card.setAttribute('aria-label', item.title || 'Избранное');
+
+        const head = document.createElement('div'); head.className = 'mod-card-head';
+        if (item.thumb) {
+            const img = document.createElement('img'); img.className = 'mod-icon'; img.src = item.thumb; img.alt = ''; img.loading = 'lazy';
+            img.addEventListener('error', () => img.remove());
+            head.append(img);
+        }
+        const titles = document.createElement('div'); titles.className = 'mod-titles';
+        const t = document.createElement('div'); t.className = 'mod-title'; t.textContent = item.title || 'Избранное';
+        const a = document.createElement('div'); a.className = 'mod-author'; a.textContent = item.meta || '';
+        titles.append(t, a); head.append(titles);
+
+        const actions = document.createElement('div'); actions.className = 'mod-actions';
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'small-btn mod-dl';
+        del.innerHTML = icon('close') + 'Удалить';
+        del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            favRemove(item.type, item.id);
+            favUpdateCount();
+            renderFavSheet();
+            haptic();
+        });
+        actions.append(del);
+
+        // open action
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button'; openBtn.className = 'small-btn mod-page';
+        openBtn.innerHTML = 'Открыть ' + icon('external');
+        openBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openFavItem(item);
+        });
+        actions.append(openBtn);
+
+        card.append(head, actions);
+        card.addEventListener('click', () => openFavItem(item));
+        card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFavItem(item); } });
+        ui.favGrid.appendChild(card);
+    });
+}
+
+function openFavItem(item) {
+    if (!item) return;
+    if (item.type === 'skin') {
+        openStudio({ url: (item.data && item.data.png) || '', label: item.title || 'Скин' });
+    } else if (item.type === 'mod') {
+        if (item.data) openModDetail(item.data, null);
+    } else if (item.type === 'addon') {
+        if (item.data) openBedrockDetail(item.data, null);
+    }
 }
 
 function init() {
