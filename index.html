@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.16">
+    <meta name="app-version" content="10.17">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -43,7 +43,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '10.16';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '10.17';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -351,6 +351,7 @@
             <button class="sheet-close" id="workshopClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
             <h2 class="passport-title" id="workshopTitle">Мастерская</h2>
             <div class="passport-sub" id="workshopSub">Рисуй прямо на модели</div>
+            <div class="workshop-hint" id="workshopHint">Два пальца: зум, поворот, перемещение. Колесо мыши: зум. Кнопка «Крутить модель» — вращение одним пальцем.</div>
             <div class="workshop-stage" id="workshopStage">
                 <canvas id="workshopCanvas3d" role="img" aria-label="3D-модель скина для рисования"></canvas>
             </div>
@@ -402,6 +403,9 @@
                     </button>
                     <button class="tool-btn" id="workshopPanDown" type="button" aria-label="Камера вниз, к ногам" title="Камера вниз — к ногам" hidden>
                         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+                    </button>
+                    <button class="tool-btn" id="workshopResetCam" type="button" aria-label="Сброс камеры" title="Сброс камеры">
+                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
                     </button>
                 </div>
             </div>

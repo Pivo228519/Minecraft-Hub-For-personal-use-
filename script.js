@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.16';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.17';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.17: добавлено: жесты в Мастерской — пинч-зум, поворот двумя пальцами, панорамирование; вращение одним пальцем при инструменте «Крутить модель»; колесо мыши — зум; кнопки зум +/- и сброс камеры; подсказка по жестам.',
     'v10.16: добавлено: поделиться скином/модом/аддоном (navigator.share с фолбэком копирования ссылки), открытие по ссылке ?skin/?mod/?addon; история просмотров (mc_history, до 50, шторка); свои темы (цвет фона и акцента, mc_custom_theme); фильтр модов по загрузчику и версии с сохранением (mc_mod_profile).',
     'v10.15: добавлено: раздел «Избранное» — звёздочка на карточках скинов, модов и аддонов, шторка с фильтром по типу, хранение в localStorage (mc_favorites, до 100 элементов), счётчик на кнопке.',
     'v10.14: исправлено: проверка ника работает (playerdb.co добавлен в CSP connect-src); невалидный ник в мастерской больше не даёт CORS-ошибку и не рисует коричневый черновик; язык по умолчанию русский; фон .bg-blobs привязан ко всей странице; версия поднята до 10.14.',
@@ -3761,6 +3762,7 @@ let workshopDrawing = false;
 let workshopZoom3d = 1;
 let workshopGridTemplate = null;
 let workshopPanY = 0;
+let workshopPanX = 0;
 let workshopPinch = null;
 let workshopGesture = null;
 const workshopPointers = new Map();
@@ -4915,6 +4917,7 @@ function ensureWorkshopViewer() {
         });
         workshopViewer.controls.enableZoom = false;
         workshopViewer.controls.enablePan = false;
+        workshopViewer.controls.enableRotate = false;
         workshopViewer.autoRotate = false;
         workshopViewer.renderer.setClearColor(0x000000, 0);
         if (workshopViewer.camera && typeof workshopViewer.camera.zoom === 'number') workshopViewer.camera.zoom = workshopZoom3d;
@@ -4979,7 +4982,7 @@ function syncWorkshopModel() {
 
 function syncWorkshopControls() {
     if (!workshopViewer) return;
-    workshopViewer.controls.enableRotate = workshopView === '3d' && workshopTool === 'move';
+    workshopViewer.controls.enableRotate = false;
 }
 
 function setWorkshopView(view) {
@@ -5532,10 +5535,12 @@ function workshopSyncGesture() {
     const dcy = info.cy - workshopGesture.cy;
     if (workshopView === '3d' && workshopViewer) {
         rotateWorkshopModel(da);
-        if (Math.abs(dcy) > 4) workshopPan(dcy > 0 ? 0.08 : -0.08);
+        workshopPanX += dcx * 0.005;
+        workshopPanY -= dcy * 0.005;
+        applyWorkshop3dPan();
     } else if (workshopView === '2d' && ui.workshopScroll) {
-        ui.workshopScroll.scrollLeft += dcx;
-        ui.workshopScroll.scrollTop += dcy;
+        ui.workshopScroll.scrollLeft -= dcx;
+        ui.workshopScroll.scrollTop -= dcy;
     }
     workshopGesture.cx = info.cx;
     workshopGesture.cy = info.cy;
@@ -5549,7 +5554,7 @@ function workshopApplyPinch() {
     if (!dist || !workshopPinch.dist) return;
     const ratio = dist / workshopPinch.dist;
     workshopPinch.dist = dist;
-    if (ratio <= 0.65 || ratio >= 1.45) return;
+    if (ratio <= 0 || !isFinite(ratio)) return;
     if (workshopView === '3d') {
         const next = Math.min(4, Math.max(0.5, workshopZoom3d * ratio));
         if (Math.abs(next - workshopZoom3d) > 0.001) {
@@ -5572,18 +5577,22 @@ function workshopApplyPinch() {
 
 function workshopPointerDown(event) {
     if (!workshopTex) return;
-    if (workshopView === '3d' && workshopTool === 'move' && !workshopPointers.size) return;
     event.preventDefault();
     const target = event.currentTarget;
     if (target && target.setPointerCapture) {
         try { target.setPointerCapture(event.pointerId); } catch (e) {  }
     }
-    workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const rotating = (workshopView === '3d' && (workshopTool === 'move' || event.button === 2));
+    workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY, px: event.clientX, py: event.clientY, rotating: rotating });
     if (workshopPointers.size >= 2) {
         workshopPinch = { dist: workshopPinchDist(), step: 0 };
         workshopGesture = null;
         workshopDrawing = false;
         workshopSyncGesture();
+        return;
+    }
+    if (rotating) {
+        workshopDrawing = false;
         return;
     }
     workshopDrawing = true;
@@ -5593,14 +5602,29 @@ function workshopPointerDown(event) {
 }
 
 function workshopPointerMove(event) {
-    if (workshopPointers.has(event.pointerId)) {
-        workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const p = workshopPointers.get(event.pointerId);
+    if (p) {
+        p.px = p.x; p.py = p.y;
+        p.x = event.clientX; p.y = event.clientY;
+        workshopPointers.set(event.pointerId, p);
     }
-    if (workshopPinch && workshopPointers.size >= 2) {
+    if (workshopPointers.size >= 2 && workshopPinch) {
         event.preventDefault();
         workshopApplyPinch();
         workshopSyncGesture();
         return;
+    }
+    if (workshopPointers.size === 1) {
+        const pt = workshopPointers.values().next().value;
+        if (pt && pt.rotating && workshopView === '3d' && workshopViewer) {
+            event.preventDefault();
+            const dx = pt.x - pt.px;
+            const dy = pt.y - pt.py;
+            rotateWorkshopModel(dx * 0.01);
+            workshopPanY -= dy * 0.005;
+            applyWorkshop3dPan();
+            return;
+        }
     }
     if (!workshopDrawing) return;
     event.preventDefault();
@@ -5611,6 +5635,11 @@ function stopWorkshopDrawing(event) {
     if (event && event.pointerId !== undefined) workshopPointers.delete(event.pointerId);
     if (workshopPointers.size < 2) { workshopPinch = null; workshopGesture = null; }
     if (workshopPointers.size === 0) workshopDrawing = false;
+    // release capture
+    const target = event && event.currentTarget;
+    if (target && target.releasePointerCapture && event && event.pointerId !== undefined) {
+        try { target.releasePointerCapture(event.pointerId); } catch (e) {  }
+    }
 }
 
 function mat4Invert(m) {
@@ -5767,11 +5796,11 @@ function applyWorkshop3dPan() {
     if (!workshopViewer) return;
     const limit = workshopPanLimit();
     workshopPanY = Math.max(-limit, Math.min(limit, workshopPanY));
+    workshopPanX = Math.max(-limit, Math.min(limit, workshopPanX));
     const wrapper = workshopViewer.playerWrapper;
-    if (wrapper && wrapper.position && typeof wrapper.position.y === 'number') {
-        // Сдвигаем саму модель: камера смотрит в центр, так видны голова и ноги при приближении.
-        // Луч выбора пикселя считается по матрицам мира, поэтому рисование не ломается.
-        wrapper.position.y = workshopPanY;
+    if (wrapper && wrapper.position) {
+        if (typeof wrapper.position.y === 'number') wrapper.position.y = workshopPanY;
+        if (typeof wrapper.position.x === 'number') wrapper.position.x = workshopPanX;
     }
 }
 
@@ -8105,6 +8134,7 @@ function cacheElements() {
     ui.workshopImportInput = $('workshopImportInput');
     ui.workshopPanUp = $('workshopPanUp');
     ui.workshopPanDown = $('workshopPanDown');
+    ui.workshopResetCam = $('workshopResetCam');
     ui.copyBtn = $('copyBtn');
     ui.shareBtn = $('shareBtn');
     ui.capeBtn = $('capeBtn');
@@ -8238,6 +8268,16 @@ function bindEvents() {
     ui.workshopZoomIn.addEventListener('click', () => workshopZoom(1));
     if (ui.workshopPanUp) ui.workshopPanUp.addEventListener('click', () => workshopPan(-0.45));
     if (ui.workshopPanDown) ui.workshopPanDown.addEventListener('click', () => workshopPan(0.45));
+    if (ui.workshopResetCam) ui.workshopResetCam.addEventListener('click', () => {
+        workshopZoom3d = 1;
+        workshopPanX = 0;
+        workshopPanY = 0;
+        if (workshopViewer && workshopViewer.playerWrapper) {
+            workshopViewer.playerWrapper.rotation.y = 0;
+        }
+        applyWorkshop3dZoom();
+        haptic();
+    });
     ui.workshopZoomOut.addEventListener('click', () => workshopZoom(-1));
     ui.workshopColor.addEventListener('input', () => {
         workshopColor = ui.workshopColor.value;
@@ -8340,6 +8380,18 @@ function bindEvents() {
         canvas.addEventListener('pointermove', workshopPointerMove);
         canvas.addEventListener('pointerup', stopWorkshopDrawing);
         canvas.addEventListener('pointercancel', stopWorkshopDrawing);
+        canvas.addEventListener('lostpointercapture', stopWorkshopDrawing);
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 1 : -1;
+            if (workshopView === '3d') {
+                workshopZoom3d = Math.min(4, Math.max(0.5, Math.round((workshopZoom3d + delta * 0.25) * 100) / 100));
+                applyWorkshop3dZoom();
+            } else {
+                workshopScaleStep(delta, true);
+            }
+        }, { passive: false });
     });
     ui.avatarOverlay.addEventListener('click', (e) => {
         if (e.target === ui.avatarOverlay) closeAvatar();

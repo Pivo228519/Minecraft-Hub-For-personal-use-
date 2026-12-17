@@ -922,6 +922,8 @@ h1 {
     -webkit-overflow-scrolling: touch;
 }
 .workshop-canvas { display: block; margin: 0 auto; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+#workshopCanvas3d { touch-action: none; cursor: grab; }
+.workshop-hint { font-size: 11px; opacity: .7; margin: 4px 0 8px; text-align: center; }
 .workshop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; }
 .workshop-tools, .workshop-views { display: flex; gap: 6px; }
 .tool-btn {
