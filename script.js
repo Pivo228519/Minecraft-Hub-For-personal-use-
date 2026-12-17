@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.17';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.18';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.18: добавлено: «Мои скины» в Мастерской (сохранение текущего скина в localStorage, до 12 слотов с миниатюрой, загрузка и удаление), недавние цвета (до 10) и ввод HEX; инструмент «Статус сервера» (api.mcsrvstat.us, онлайн/оффлайн, иконка, MOTD, версия, игроки, пинг).',
     'v10.17: добавлено: жесты в Мастерской — пинч-зум, поворот двумя пальцами, панорамирование; вращение одним пальцем при инструменте «Крутить модель»; колесо мыши — зум; кнопки зум +/- и сброс камеры; подсказка по жестам.',
     'v10.16: добавлено: поделиться скином/модом/аддоном (navigator.share с фолбэком копирования ссылки), открытие по ссылке ?skin/?mod/?addon; история просмотров (mc_history, до 50, шторка); свои темы (цвет фона и акцента, mc_custom_theme); фильтр модов по загрузчику и версии с сохранением (mc_mod_profile).',
     'v10.15: добавлено: раздел «Избранное» — звёздочка на карточках скинов, модов и аддонов, шторка с фильтром по типу, хранение в localStorage (mc_favorites, до 100 элементов), счётчик на кнопке.',
@@ -4858,6 +4859,270 @@ function workshopClearDraft() {
     removeStorage(WORKSHOP_DRAFT_KEY);
 }
 
+async function checkServerStatus() {
+    if (!toolsUi.serverOut) return;
+    const addr = String(toolsUi.serverAddr && toolsUi.serverAddr.value || '').trim();
+    if (!addr) { toolsUi.serverOut.textContent = 'Введи адрес сервера'; return; }
+    try { writeStorage('mc_server_addr', addr); } catch (e) {}
+    toolsUi.serverOut.textContent = 'Проверяем…';
+    toolsUi.serverOut.classList.remove('server-offline', 'server-error');
+    let controller = null;
+    try { controller = new AbortController(); } catch (e) { controller = null; }
+    const timer = setTimeout(() => { try { if (controller) controller.abort(); } catch (e) {} }, 12000);
+    try {
+        const url = 'https://api.mcsrvstat.us/3/' + encodeURIComponent(addr).replace(/%3A/g, ':').replace(/%2F/g, '/');
+        const res = await fetch(url, { signal: controller ? controller.signal : undefined });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        renderServerStatus(data, addr);
+    } catch (e) {
+        clearTimeout(timer);
+        toolsUi.serverOut.classList.add('server-error');
+        toolsUi.serverOut.textContent = 'Не удалось проверить сервер. Проверь адрес и соединение.';
+    }
+}
+
+function renderServerStatus(data, addr) {
+    if (!toolsUi.serverOut) return;
+    toolsUi.serverOut.classList.remove('server-offline', 'server-error');
+    toolsUi.serverOut.textContent = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'server-status-body';
+    const online = !!(data && data.online);
+    const head = document.createElement('div');
+    head.className = 'server-status-head';
+    const dot = document.createElement('span');
+    dot.className = 'server-dot ' + (online ? 'on' : 'off');
+    head.appendChild(dot);
+    const title = document.createElement('strong');
+    title.textContent = online ? 'Сервер онлайн' : 'Сервер оффлайн';
+    head.appendChild(title);
+    wrap.appendChild(head);
+    if (!online) {
+        const off = document.createElement('p');
+        off.className = 'server-offline-text';
+        off.textContent = 'Сервер не отвечает или адрес неверен.';
+        wrap.appendChild(off);
+        toolsUi.serverOut.appendChild(wrap);
+        toolsUi.serverOut.classList.add('server-offline');
+        return;
+    }
+    if (data.icon) {
+        const img = document.createElement('img');
+        img.className = 'server-icon';
+        img.alt = 'Иконка сервера';
+        img.src = data.icon;
+        wrap.appendChild(img);
+    }
+    const motd = (data.motd && (data.motd.clean || data.motd.html)) ? (data.motd.clean || []) : [];
+    if (Array.isArray(motd) && motd.length) {
+        const motdEl = document.createElement('div');
+        motdEl.className = 'server-motd';
+        motd.forEach((line) => {
+            const p = document.createElement('div');
+            p.textContent = String(line);
+            motdEl.appendChild(p);
+        });
+        wrap.appendChild(motdEl);
+    }
+    const info = document.createElement('div');
+    info.className = 'server-info';
+    const rows = [];
+    if (data.version) rows.push(['Версия', data.version]);
+    if (data.players) {
+        const onlineN = (data.players.online != null) ? data.players.online : '?';
+        const maxN = (data.players.max != null) ? data.players.max : '?';
+        rows.push(['Игроки', onlineN + ' / ' + maxN]);
+    }
+    if (data.ping != null) rows.push(['Пинг', data.ping + ' мс']);
+    if (data.hostname) rows.push(['Хост', data.hostname]);
+    if (data.ip) rows.push(['IP', data.ip]);
+    if (data.port) rows.push(['Порт', data.port]);
+    rows.forEach(([k, v]) => {
+        const r = document.createElement('div');
+        r.className = 'server-row';
+        const kk = document.createElement('span'); kk.className = 'server-key'; kk.textContent = k;
+        const vv = document.createElement('span'); vv.className = 'server-val'; vv.textContent = String(v);
+        r.appendChild(kk); r.appendChild(vv);
+        info.appendChild(r);
+    });
+    wrap.appendChild(info);
+    if (data.players && Array.isArray(data.players.list) && data.players.list.length) {
+        const plTitle = document.createElement('div');
+        plTitle.className = 'server-players-title';
+        plTitle.textContent = 'Игроки онлайн:';
+        wrap.appendChild(plTitle);
+        const plList = document.createElement('div');
+        plList.className = 'server-players';
+        data.players.list.forEach((p) => {
+            const name = (typeof p === 'string') ? p : (p && p.name ? p.name : '');
+            if (!name) return;
+            const chip = document.createElement('span');
+            chip.className = 'server-player';
+            chip.textContent = name;
+            plList.appendChild(chip);
+        });
+        wrap.appendChild(plList);
+    }
+    toolsUi.serverOut.appendChild(wrap);
+}
+
+const MY_SKINS_KEY = 'mc_my_skins';
+const RECENT_COLORS_KEY = 'mc_recent_colors';
+const MY_SKINS_MAX = 12;
+const RECENT_COLORS_MAX = 10;
+
+function getMySkins() {
+    try { const raw = readStorage(MY_SKINS_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function saveMySkins(arr) {
+    try { writeStorage(MY_SKINS_KEY, JSON.stringify(arr.slice(0, MY_SKINS_MAX))); } catch (e) {}
+}
+function getRecentColors() {
+    try { const raw = readStorage(RECENT_COLORS_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function saveRecentColors(arr) {
+    try { writeStorage(RECENT_COLORS_KEY, JSON.stringify(arr.slice(0, RECENT_COLORS_MAX))); } catch (e) {}
+}
+function pushRecentColor(hex) {
+    if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    const norm = hex.toLowerCase();
+    const arr = getRecentColors().filter((c) => String(c).toLowerCase() !== norm);
+    arr.unshift(norm);
+    saveRecentColors(arr);
+    renderRecentColors();
+}
+function renderRecentColors() {
+    if (!ui.workshopRecentColors) return;
+    ui.workshopRecentColors.textContent = '';
+    const arr = getRecentColors();
+    if (!arr.length) {
+        const empty = document.createElement('span');
+        empty.className = 'workshop-recent-empty';
+        empty.textContent = 'Недавних цветов пока нет';
+        ui.workshopRecentColors.appendChild(empty);
+        return;
+    }
+    arr.forEach((color) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'workshop-swatch workshop-recent-swatch';
+        btn.style.background = color;
+        btn.dataset.color = color;
+        btn.setAttribute('aria-label', 'Цвет ' + color);
+        btn.addEventListener('click', () => {
+            workshopColor = color;
+            workshopTool = 'brush';
+            if (ui.workshopColor) ui.workshopColor.value = color;
+            syncWorkshopColorDot();
+            syncWorkshopTools();
+        });
+        ui.workshopRecentColors.appendChild(btn);
+    });
+}
+function applyHexColor() {
+    if (!ui.workshopHexInput) return;
+    const raw = String(ui.workshopHexInput.value || '').trim();
+    const hex = raw.startsWith('#') ? raw : '#' + raw;
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) {
+        notify('Неверный формат HEX (например #ff00aa)');
+        return;
+    }
+    workshopColor = hex.toLowerCase();
+    workshopTool = 'brush';
+    if (ui.workshopColor) ui.workshopColor.value = workshopColor;
+    syncWorkshopColorDot();
+    syncWorkshopTools();
+    pushRecentColor(workshopColor);
+    notify('Цвет применён');
+}
+function saveMySkin() {
+    if (!workshopTex) { notify('Нет скина для сохранения'); return; }
+    let dataUrl = '';
+    try { dataUrl = workshopTex.toDataURL('image/png'); } catch (e) { dataUrl = ''; }
+    if (!dataUrl) { notify('Не удалось сохранить'); return; }
+    const arr = getMySkins();
+    if (arr.length >= MY_SKINS_MAX) {
+        notify('Достигнут лимит ' + MY_SKINS_MAX + ' скинов');
+        return;
+    }
+    const nick = (ui.nickname && ui.nickname.textContent.trim()) || '';
+    const slot = {
+        id: 'skin_' + Date.now(),
+        title: nick ? (nick + ' · ' + new Date().toLocaleDateString('ru-RU')) : ('Мой скин · ' + new Date().toLocaleDateString('ru-RU')),
+        thumb: dataUrl,
+        data: dataUrl,
+        date: Date.now()
+    };
+    arr.unshift(slot);
+    saveMySkins(arr);
+    renderMySkins();
+    notify('Скин сохранён');
+}
+function renderMySkins() {
+    if (!ui.workshopMySkinsGrid) return;
+    const grid = ui.workshopMySkinsGrid;
+    grid.textContent = '';
+    const arr = getMySkins();
+    if (!arr.length) {
+        grid.hidden = true;
+        if (ui.workshopMySkinsEmpty) ui.workshopMySkinsEmpty.hidden = false;
+        return;
+    }
+    if (ui.workshopMySkinsEmpty) ui.workshopMySkinsEmpty.hidden = true;
+    grid.hidden = false;
+    arr.forEach((slot) => {
+        const card = document.createElement('div');
+        card.className = 'my-skin-card';
+        const img = document.createElement('img');
+        img.className = 'my-skin-thumb';
+        img.alt = slot.title || 'Скин';
+        img.src = slot.thumb || slot.data;
+        card.appendChild(img);
+        const title = document.createElement('div');
+        title.className = 'my-skin-title';
+        title.textContent = slot.title || 'Мой скин';
+        card.appendChild(title);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'my-skin-del';
+        del.textContent = '×';
+        del.setAttribute('aria-label', 'Удалить');
+        del.addEventListener('click', (e) => { e.stopPropagation(); deleteMySkin(slot.id); });
+        card.appendChild(del);
+        card.addEventListener('click', () => loadMySkin(slot));
+        grid.appendChild(card);
+    });
+}
+function deleteMySkin(id) {
+    const arr = getMySkins().filter((s) => s.id !== id);
+    saveMySkins(arr);
+    renderMySkins();
+    notify('Скин удалён');
+}
+async function loadMySkin(slot) {
+    if (!slot || !slot.data) return;
+    const img = await loadImageSafe(slot.data, 8000);
+    if (!img) { notify('Не удалось загрузить скин'); return; }
+    const canvas = document.createElement('canvas');
+    canvas.width = 64; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { notify('Ошибка холста'); return; }
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, 64, 64);
+    ctx.drawImage(img, 0, 0, 64, 64);
+    workshopTex = canvas;
+    workshopNick = (ui.nickname && ui.nickname.textContent.trim()) || 'imported';
+    workshopUndoStack = [];
+    workshopRedoStack = [];
+    drawWorkshop();
+    syncWorkshopModel();
+    renderWorkshopColors();
+    workshopAutosaveSoon && workshopAutosaveSoon();
+    notify('Скин загружен');
+}
+
 async function openWorkshop() {
     if (!ui.workshopOverlay) return;
     workshopTrigger = document.activeElement;
@@ -4867,6 +5132,8 @@ async function openWorkshop() {
     updateBackButton();
     ui.workshopClose.focus();
     renderWorkshopColors();
+    renderRecentColors();
+    renderMySkins();
     syncWorkshopTools();
     if (ui.workshopPixelOutlineBtn) {
         ui.workshopPixelOutlineBtn.classList.toggle('is-active', workshopPixelOutlineEnabled);
@@ -5242,6 +5509,7 @@ function appendColorGrid(colors, pad) {
             if (ui.workshopColor) ui.workshopColor.value = color;
             syncWorkshopColorDot();
             syncWorkshopTools();
+            pushRecentColor(color);
         });
         grid.appendChild(swatch);
     });
@@ -5450,6 +5718,7 @@ function workshopPaintTexel(point) {
         if (ui.workshopColor) ui.workshopColor.value = hex;
         workshopTool = 'brush';
         syncWorkshopTools();
+        pushRecentColor(hex);
         notify('Цвет ' + hex);
         return;
     }
@@ -7479,6 +7748,10 @@ function openTools() {
     updateBackButton();
     if (toolsUi.close) toolsUi.close.focus();
     if (!toolsUi.seed.value) toolsUi.seed.value = String(Math.floor(Math.random() * 900000000) + 100000000);
+    if (toolsUi.serverAddr && !toolsUi.serverAddr.value) {
+        const saved = readStorage('mc_server_addr');
+        if (saved) toolsUi.serverAddr.value = saved;
+    }
     updateSeedMap();
     updateXpCalc();
     updateCoordCalc();
@@ -8105,6 +8378,7 @@ function cacheElements() {
     toolsUi.raidDiff = $('toolRaidDiff'); toolsUi.raidOmen = $('toolRaidOmen'); toolsUi.raidEdition = $('toolRaidEdition'); toolsUi.raidOut = $('toolRaidOut');
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
+    toolsUi.serverAddr = $('toolServerAddr'); toolsUi.serverCheck = $('toolServerCheck'); toolsUi.serverRetry = $('toolServerRetry'); toolsUi.serverOut = $('toolServerOut');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
     ui.workshopSub = $('workshopSub');
@@ -8115,6 +8389,13 @@ function cacheElements() {
     ui.workshopColors = $('workshopColors');
     ui.workshopColor = $('workshopColor');
     ui.workshopColorDot = $('workshopColorDot');
+    ui.workshopRecentColors = $('workshopRecentColors');
+    ui.workshopHexInput = $('workshopHexInput');
+    ui.workshopHexApply = $('workshopHexApply');
+    ui.workshopSaveMySkin = $('workshopSaveMySkin');
+    ui.workshopMySkinsToggle = $('workshopMySkinsToggle');
+    ui.workshopMySkinsGrid = $('workshopMySkinsGrid');
+    ui.workshopMySkinsEmpty = $('workshopMySkinsEmpty');
     ui.workshopMove = $('workshopMove');
     ui.workshopBrush = $('workshopBrush');
     ui.workshopEraser = $('workshopEraser');
@@ -8281,9 +8562,18 @@ function bindEvents() {
     ui.workshopZoomOut.addEventListener('click', () => workshopZoom(-1));
     ui.workshopColor.addEventListener('input', () => {
         workshopColor = ui.workshopColor.value;
+        pushRecentColor(workshopColor);
         workshopTool = 'brush';
         syncWorkshopColorDot();
         syncWorkshopTools();
+    });
+    if (ui.workshopHexApply) ui.workshopHexApply.addEventListener('click', applyHexColor);
+    if (ui.workshopHexInput) ui.workshopHexInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyHexColor(); } });
+    if (ui.workshopSaveMySkin) ui.workshopSaveMySkin.addEventListener('click', saveMySkin);
+    if (ui.workshopMySkinsToggle) ui.workshopMySkinsToggle.addEventListener('click', () => {
+        if (!ui.workshopMySkinsGrid) return;
+        ui.workshopMySkinsGrid.hidden = !ui.workshopMySkinsGrid.hidden;
+        renderMySkins();
     });
     ui.workshopSave.addEventListener('click', () => saveWorkshopPng(64));
     if (ui.workshopSaveHd) ui.workshopSaveHd.addEventListener('click', () => saveWorkshopPng(128));
@@ -8375,6 +8665,9 @@ function bindEvents() {
     if (toolsUi.foodTableSearch) toolsUi.foodTableSearch.addEventListener('input', updateFoodTable);
     if (toolsUi.potionTableForm) toolsUi.potionTableForm.addEventListener('change', updatePotionTable);
     if (toolsUi.potionTableSearch) toolsUi.potionTableSearch.addEventListener('input', updatePotionTable);
+    if (toolsUi.serverCheck) toolsUi.serverCheck.addEventListener('click', checkServerStatus);
+    if (toolsUi.serverRetry) toolsUi.serverRetry.addEventListener('click', checkServerStatus);
+    if (toolsUi.serverAddr) toolsUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatus(); } });
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);

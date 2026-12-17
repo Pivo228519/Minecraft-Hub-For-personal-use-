@@ -15,7 +15,7 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Minecraft Hub">
     <meta name="twitter:description" content="Скины, моды, калькуляторы и инструменты для Minecraft.">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://translate.google.com https://translate.googleapis.com https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://mc-heads.net https://mosaicary.com https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://api.modrinth.com https://cdn.modrinth.com https://api.github.com https://raw.githubusercontent.com https://mc-heads.net https://mosaicary.com https://playerdb.co https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; frame-src https://translate.google.com 'self'; object-src 'none'; base-uri 'self';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://translate.google.com https://translate.googleapis.com https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://mc-heads.net https://mosaicary.com https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.gstatic.com https://translate.googleapis.com; img-src 'self' data: https: blob:; connect-src 'self' https://api.modrinth.com https://cdn.modrinth.com https://api.github.com https://raw.githubusercontent.com https://mc-heads.net https://mosaicary.com https://playerdb.co https://api.mcsrvstat.us https://translate.google.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.gstatic.com; font-src 'self' https://fonts.gstatic.com; frame-src https://translate.google.com 'self'; object-src 'none'; base-uri 'self';">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.17">
+    <meta name="app-version" content="10.18">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -43,7 +43,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '10.17';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '10.18';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -417,6 +417,13 @@
                     <input type="color" id="workshopColor" value="#00e5ff" aria-label="Свой цвет">
                 </label>
             </div>
+            <div class="workshop-recent-row">
+                <div class="workshop-recent" id="workshopRecentColors" role="group" aria-label="Недавние цвета"></div>
+                <div class="workshop-hex">
+                    <input type="text" id="workshopHexInput" placeholder="#ff00aa" maxlength="7" autocomplete="off" spellcheck="false" aria-label="HEX цвет">
+                    <button class="small-btn" id="workshopHexApply" type="button">Применить</button>
+                </div>
+            </div>
             <div class="workshop-ai">
                 <div class="workshop-ai-title"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg> Скин по описанию</div>
                 <div class="workshop-ai-row">
@@ -428,6 +435,15 @@
             </div>
             <button class="main-btn" id="workshopSave" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Скачать скин 64×64</button>
             <button class="small-btn wide" id="workshopSaveHd" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Скачать скин 128×128 (Bedrock HD)</button>
+            <button class="small-btn wide" id="workshopSaveMySkin" type="button"><svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg> Сохранить в мои скины</button>
+            <div class="workshop-my-skins">
+                <button class="small-btn wide" id="workshopMySkinsToggle" type="button"><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg> Мои скины</button>
+                <div class="workshop-my-grid" id="workshopMySkinsGrid" hidden></div>
+                <div class="fav-empty" id="workshopMySkinsEmpty" hidden>
+                    <div class="gallery-error-title">Здесь пока пусто</div>
+                    <div class="gallery-error-text">Сохраните текущий скин кнопкой выше.</div>
+                </div>
+            </div>
             <button class="small-btn wide" id="workshopMirror" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-rotate"></use></svg> Зеркало: выкл</button>
             <button class="small-btn wide" id="workshopImport" type="button"><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg> Импорт PNG</button>
             <input type="file" id="workshopImportInput" accept="image/png" hidden>
@@ -1115,6 +1131,18 @@
                     <label for="toolFoodSearch">Поиск</label><input type="text" id="toolFoodSearch" placeholder="стейк, хлеб…" autocomplete="off" spellcheck="false" enterkeyhint="search">
                 </div>
                 <div class="tool-out" id="toolFoodTableOut"></div>
+            </section>
+
+            <section class="tool-card" id="serverStatusCard">
+                <h3 class="tool-h">Статус сервера</h3>
+                <p class="passport-note">Проверка онлайн-статуса сервера Minecraft по адресу (IP или IP:порт).</p>
+                <div class="tool-row">
+                    <label class="sr-only" for="toolServerAddr">Адрес сервера</label>
+                    <input type="text" id="toolServerAddr" placeholder="play.example.com или mc.hypixel.net" maxlength="120" autocomplete="off" spellcheck="false" inputmode="url">
+                    <button class="small-btn" id="toolServerCheck" type="button">Проверить</button>
+                    <button class="small-btn" id="toolServerRetry" type="button">Повторить</button>
+                </div>
+                <div class="server-status" id="toolServerOut" role="status" aria-live="polite"></div>
             </section>
 
             <section class="tool-card">
