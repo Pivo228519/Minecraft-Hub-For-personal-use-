@@ -8352,6 +8352,7 @@ function init() {
     cacheElements();
     initTelegram();
     initTheme();
+    setLanguageCookie(currentLanguage());
     updateGearLabel();
     bindEvents();
     enhanceToolCopy();
