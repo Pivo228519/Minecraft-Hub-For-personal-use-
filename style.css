@@ -1966,3 +1966,225 @@ img, canvas { max-width: 100%; }
 .seed-map-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .seed-map-legend .legend-item { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.06); }
 .seed-map-legend .legend-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* ===== v10.27: Liquid Glass redesign ===== */
+:root {
+    --glass-blur: 18px;
+    --glass-saturate: 170%;
+    --glass-border-color: rgba(255, 255, 255, 0.22);
+    --glass-highlight-color: rgba(255, 255, 255, 0.35);
+    --glass-shadow-color: rgba(0, 0, 0, 0.35);
+}
+[data-theme="standard"] {
+    --glass-border-color: rgba(0, 0, 0, 0.12);
+    --glass-highlight-color: rgba(255, 255, 255, 0.9);
+    --glass-shadow-color: rgba(0, 0, 0, 0.12);
+}
+[data-theme="dark"] {
+    --glass-border-color: rgba(255, 255, 255, 0.12);
+    --glass-highlight-color: rgba(255, 255, 255, 0.18);
+    --glass-shadow-color: rgba(0, 0, 0, 0.55);
+}
+[data-theme="custom"] {
+    --glass-border-color: rgba(255, 255, 255, 0.18);
+}
+
+.bg-blobs { inset: -120px; overflow: visible; }
+.blob { animation: floatBlob 22s infinite alternate ease-in-out; filter: blur(100px); opacity: 0.6; will-change: transform; }
+
+.app-container {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border-color);
+    border-radius: 28px;
+    box-shadow: 0 24px 60px var(--glass-shadow-color), inset 0 1px 0 var(--glass-highlight-color);
+    transition: background 0.4s, box-shadow 0.4s, border-color 0.4s;
+}
+
+.profile-section,
+.profile-card {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)), var(--glass-soft);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid var(--glass-border-color);
+    border-radius: 20px;
+    box-shadow: 0 12px 32px var(--glass-shadow-color), inset 0 1px 0 var(--glass-highlight-color);
+}
+
+.tool-card,
+.viewer-container {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03)), var(--glass);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--glass-border-color);
+    border-radius: 20px;
+    box-shadow: 0 16px 40px var(--glass-shadow-color), inset 0 1px 0 var(--glass-highlight-color);
+}
+
+.passport-sheet {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04)), var(--glass-strong);
+    backdrop-filter: blur(20px) saturate(170%);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid var(--glass-border-color);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -10px 40px var(--glass-shadow-color), inset 0 1px 0 var(--glass-highlight-color);
+}
+
+.sheet-backdrop {
+    background: rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+}
+
+.small-btn,
+.btn-glass,
+.main-btn,
+.animation-btn,
+.link-btn,
+.sheet-close,
+.theme-btn,
+.mods-pick,
+.mods-option {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--glass-soft);
+    border: 1px solid var(--glass-border-color);
+    border-radius: 14px;
+    backdrop-filter: blur(8px) saturate(140%);
+    -webkit-backdrop-filter: blur(8px) saturate(140%);
+    box-shadow: inset 0 1px 0 var(--glass-highlight-color);
+    transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    position: relative;
+    overflow: hidden;
+}
+.small-btn:hover,
+.btn-glass:hover,
+.main-btn:hover,
+.animation-btn:hover,
+.link-btn:hover,
+.sheet-close:hover,
+.theme-btn:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1)), var(--glass-soft);
+    box-shadow: 0 6px 16px var(--glass-shadow-color), inset 0 1px 0 var(--glass-highlight-color);
+}
+.small-btn:active,
+.btn-glass:active,
+.main-btn:active,
+.animation-btn:active,
+.link-btn:active,
+.sheet-close:active,
+.theme-btn:active {
+    transform: translateY(0) scale(0.98);
+}
+.small-btn::after,
+.btn-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.25) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.6s ease;
+    pointer-events: none;
+}
+.small-btn:active::after,
+.btn-glass:active::after,
+.small-btn:hover::after,
+.btn-glass:hover::after {
+    transform: translateX(120%);
+}
+
+input,
+textarea,
+select {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03)), var(--input);
+    border: 1px solid var(--glass-border-color);
+    border-radius: 12px;
+    backdrop-filter: blur(6px) saturate(130%);
+    -webkit-backdrop-filter: blur(6px) saturate(130%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(111, 233, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.server-status,
+.my-server-card,
+.mods-card,
+.mods-pick {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)), var(--glass-soft);
+    border: 1px solid var(--glass-border-color);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 var(--glass-highlight-color);
+}
+
+/* no-blur: плотные панели без размытия */
+body.no-blur .app-container,
+body.no-blur .profile-section,
+body.no-blur .profile-card,
+body.no-blur .tool-card,
+body.no-blur .viewer-container,
+body.no-blur .passport-sheet,
+body.no-blur .small-btn,
+body.no-blur .btn-glass,
+body.no-blur .main-btn,
+body.no-blur .animation-btn,
+body.no-blur .link-btn,
+body.no-blur .sheet-close,
+body.no-blur .theme-btn,
+body.no-blur input,
+body.no-blur textarea,
+body.no-blur select,
+body.no-blur .server-status,
+body.no-blur .my-server-card,
+body.no-blur .mods-card,
+body.no-blur .mods-pick {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.no-blur .app-container { background: var(--glass-strong); }
+body.no-blur .profile-section,
+body.no-blur .profile-card,
+body.no-blur .tool-card,
+body.no-blur .viewer-container,
+body.no-blur .passport-sheet,
+body.no-blur .server-status,
+body.no-blur .my-server-card,
+body.no-blur .mods-card,
+body.no-blur .mods-pick { background: var(--glass); }
+body.no-blur .small-btn,
+body.no-blur .btn-glass,
+body.no-blur .main-btn,
+body.no-blur .animation-btn,
+body.no-blur .link-btn,
+body.no-blur .sheet-close,
+body.no-blur .theme-btn { background: var(--glass-soft); }
+body.no-blur input,
+body.no-blur textarea,
+body.no-blur select { background: var(--input); }
+body.no-blur .sheet-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(0, 0, 0, 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+    .small-btn::after,
+    .btn-glass::after { display: none; }
+    .small-btn,
+    .btn-glass,
+    .main-btn,
+    .animation-btn,
+    .link-btn,
+    .sheet-close,
+    .theme-btn,
+    input,
+    textarea,
+    select { transition: none !important; }
+    .blob { animation: none !important; }
+}
+
+@media (max-width: 480px) {
+    .app-container { border-radius: 24px; }
+    .tool-card, .viewer-container { border-radius: 18px; }
+    .small-btn, .btn-glass { border-radius: 12px; }
+}
