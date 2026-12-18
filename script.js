@@ -771,6 +771,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.26: изменено: карточка «Статус сервера» убрана с главного экрана (остались «Мои серверы» и «Инструменты»); исправлен резкий перепад цветов фона.',
     'v10.25: добавлено: карта сида мира — приблизительные биомы, 2D/3D, зум и перетаскивание, поиск биома.',
     'v10.24: добавлено: инструменты для владельцев серверов — генератор MOTD, иконка 64×64, проверка server.properties.',
     'v10.23: изменено: «Мои серверы» вынесены на главный экран, раздел «История просмотров» полностью удалён.',
@@ -907,7 +908,7 @@ const toolsUi = {
     serverAddMine: null
 };
 const homeUi = {
-    serverAddr: null, serverCheck: null, serverOut: null, toolsBtn: null, myServersBtn: null, myServersMainBtn: null, serverAddMine: null
+    toolsBtn: null, myServersBtn: null, myServersMainBtn: null
 };
 const myServersUi = {
     overlay: null, close: null, addr: null, add: null, refresh: null, checkNow: null,
@@ -9753,7 +9754,7 @@ toolsUi.motdLine1 = $('motdLine1'); toolsUi.motdLine2 = $('motdLine2'); toolsUi.
 toolsUi.serverIconFile = $('serverIconFile'); toolsUi.serverIconSmooth = $('serverIconSmooth'); toolsUi.serverIconCanvas = $('serverIconCanvas'); toolsUi.serverIconDownload = $('serverIconDownload');
 toolsUi.serverPropsFile = $('serverPropsFile'); toolsUi.serverPropsText = $('serverPropsText'); toolsUi.serverPropsCheck = $('serverPropsCheck'); toolsUi.serverPropsOut = $('serverPropsOut');
     toolsUi.seedMapInput = $('seedMapInput'); toolsUi.seedMapBuild = $('seedMapBuild'); toolsUi.seedMapView2D = $('seedMapView2D'); toolsUi.seedMapView3D = $('seedMapView3D'); toolsUi.seedMapZoomIn = $('seedMapZoomIn'); toolsUi.seedMapZoomOut = $('seedMapZoomOut'); toolsUi.seedMapCenter = $('seedMapCenter'); toolsUi.seedMapCanvas = $('seedMapCanvas'); toolsUi.seedMapCoords = $('seedMapCoords'); toolsUi.seedMapCenterCoords = $('seedMapCenterCoords'); toolsUi.seedMapCopyCoords = $('seedMapCopyCoords'); toolsUi.seedMapLegend = $('seedMapLegend'); toolsUi.seedMapOut = $('seedMapOut');
-    homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn'); homeUi.myServersBtn = $('homeMyServersBtn'); homeUi.myServersMainBtn = $('myServersMainBtn'); homeUi.serverAddMine = $('homeServerAddMine');
+    homeUi.myServersMainBtn = $('myServersMainBtn');
     myServersUi.overlay = $('myServersOverlay'); myServersUi.close = $('myServersClose'); myServersUi.addr = $('myServersAddr'); myServersUi.add = $('myServersAdd'); myServersUi.refresh = $('myServersRefresh'); myServersUi.checkNow = $('myServersCheckNow'); myServersUi.notify = $('myServersNotify'); myServersUi.autoMin = $('myServersAutoMin'); myServersUi.list = $('myServersList');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
@@ -10058,12 +10059,7 @@ function bindEvents() {
     if (toolsUi.serverCheck) toolsUi.serverCheck.addEventListener('click', checkServerStatus);
     if (toolsUi.serverRetry) toolsUi.serverRetry.addEventListener('click', checkServerStatus);
     if (toolsUi.serverAddr) toolsUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatus(); } });
-    if (homeUi.serverCheck) homeUi.serverCheck.addEventListener('click', () => checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut));
-    if (homeUi.serverAddr) homeUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut); } });
-    if (homeUi.toolsBtn) homeUi.toolsBtn.addEventListener('click', openTools);
-    if (homeUi.myServersBtn) homeUi.myServersBtn.addEventListener('click', openMyServers);
     if (homeUi.myServersMainBtn) homeUi.myServersMainBtn.addEventListener('click', openMyServers);
-    if (homeUi.serverAddMine) homeUi.serverAddMine.addEventListener('click', () => addMyServer(homeUi.serverAddr && homeUi.serverAddr.value));
     if (toolsUi.serverAddMine) toolsUi.serverAddMine.addEventListener('click', () => addMyServer(toolsUi.serverAddr && toolsUi.serverAddr.value));
     initMotdTool();
     initServerIconTool();
@@ -10077,10 +10073,6 @@ function bindEvents() {
     if (myServersUi.checkNow) myServersUi.checkNow.addEventListener('click', checkAllMyServers);
     if (myServersUi.notify) myServersUi.notify.addEventListener('click', requestMyServersNotify);
     if (myServersUi.autoMin) myServersUi.autoMin.addEventListener('change', startMyServersAuto);
-    if (homeUi.serverAddr && !homeUi.serverAddr.value) {
-        const savedHome = readStorage('mc_server_addr');
-        if (savedHome) homeUi.serverAddr.value = savedHome;
-    }
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);
