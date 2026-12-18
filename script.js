@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.18.1';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.18.2';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.18.2: добавлено: на главном экране карточка «Статус сервера» (проверка без захода в «Инструменты») и заметная кнопка перехода в панель «Инструменты».',
     'v10.18.1: улучшено: в «Статусе сервера» при онлайн-сервере показывается заметный счётчик «Сейчас играют: N из M всего» с реальным числом игроков; список ников онлайн под счётчиком.',
     'v10.18: добавлено: «Мои скины» в Мастерской (сохранение текущего скина в localStorage, до 12 слотов с миниатюрой, загрузка и удаление), недавние цвета (до 10) и ввод HEX; инструмент «Статус сервера» (api.mcsrvstat.us, онлайн/оффлайн, иконка, MOTD, версия, игроки, пинг).',
     'v10.17: добавлено: жесты в Мастерской — пинч-зум, поворот двумя пальцами, панорамирование; вращение одним пальцем при инструменте «Крутить модель»; колесо мыши — зум; кнопки зум +/- и сброс камеры; подсказка по жестам.',
@@ -209,6 +210,9 @@ const toolsUi = {
     coordX: null, coordZ: null, coordOut: null,
     distX1: null, distZ1: null, distX2: null, distZ2: null, distOut: null,
     areaW: null, areaL: null, areaH: null, areaOut: null
+};
+const homeUi = {
+    serverAddr: null, serverCheck: null, serverOut: null, toolsBtn: null
 };
 const modsUi = {
     btn: $('modsBtn'), overlay: $('modsOverlay'), close: $('modsClose'),
@@ -4860,13 +4864,13 @@ function workshopClearDraft() {
     removeStorage(WORKSHOP_DRAFT_KEY);
 }
 
-async function checkServerStatus() {
-    if (!toolsUi.serverOut) return;
-    const addr = String(toolsUi.serverAddr && toolsUi.serverAddr.value || '').trim();
-    if (!addr) { toolsUi.serverOut.textContent = 'Введи адрес сервера'; return; }
+async function checkServerStatusAt(addrInput, outEl) {
+    if (!outEl) return;
+    const addr = String(addrInput && addrInput.value || '').trim();
+    if (!addr) { outEl.textContent = 'Введи адрес сервера'; return; }
     try { writeStorage('mc_server_addr', addr); } catch (e) {}
-    toolsUi.serverOut.textContent = 'Проверяем…';
-    toolsUi.serverOut.classList.remove('server-offline', 'server-error');
+    outEl.textContent = 'Проверяем…';
+    outEl.classList.remove('server-offline', 'server-error');
     let controller = null;
     try { controller = new AbortController(); } catch (e) { controller = null; }
     const timer = setTimeout(() => { try { if (controller) controller.abort(); } catch (e) {} }, 12000);
@@ -4876,18 +4880,22 @@ async function checkServerStatus() {
         clearTimeout(timer);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        renderServerStatus(data, addr);
+        renderServerStatus(data, addr, outEl);
     } catch (e) {
         clearTimeout(timer);
-        toolsUi.serverOut.classList.add('server-error');
-        toolsUi.serverOut.textContent = 'Не удалось проверить сервер. Проверь адрес и соединение.';
+        outEl.classList.add('server-error');
+        outEl.textContent = 'Не удалось проверить сервер. Проверь адрес и соединение.';
     }
 }
+function checkServerStatus() {
+    checkServerStatusAt(toolsUi.serverAddr, toolsUi.serverOut);
+}
 
-function renderServerStatus(data, addr) {
-    if (!toolsUi.serverOut) return;
-    toolsUi.serverOut.classList.remove('server-offline', 'server-error');
-    toolsUi.serverOut.textContent = '';
+function renderServerStatus(data, addr, outEl) {
+    outEl = outEl || toolsUi.serverOut;
+    if (!outEl) return;
+    outEl.classList.remove('server-offline', 'server-error');
+    outEl.textContent = '';
     const wrap = document.createElement('div');
     wrap.className = 'server-status-body';
     const online = !!(data && data.online);
@@ -4905,8 +4913,8 @@ function renderServerStatus(data, addr) {
         off.className = 'server-offline-text';
         off.textContent = 'Сервер не отвечает или адрес неверен.';
         wrap.appendChild(off);
-        toolsUi.serverOut.appendChild(wrap);
-        toolsUi.serverOut.classList.add('server-offline');
+        outEl.appendChild(wrap);
+        outEl.classList.add('server-offline');
         return;
     }
     // Крупный счётчик играющих (только при онлайн-сервере).
@@ -4985,7 +4993,7 @@ function renderServerStatus(data, addr) {
         });
         wrap.appendChild(plList);
     }
-    toolsUi.serverOut.appendChild(wrap);
+    outEl.appendChild(wrap);
 }
 
 const MY_SKINS_KEY = 'mc_my_skins';
@@ -8399,6 +8407,7 @@ function cacheElements() {
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
     toolsUi.serverAddr = $('toolServerAddr'); toolsUi.serverCheck = $('toolServerCheck'); toolsUi.serverRetry = $('toolServerRetry'); toolsUi.serverOut = $('toolServerOut');
+    homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
     ui.workshopSub = $('workshopSub');
@@ -8688,6 +8697,13 @@ function bindEvents() {
     if (toolsUi.serverCheck) toolsUi.serverCheck.addEventListener('click', checkServerStatus);
     if (toolsUi.serverRetry) toolsUi.serverRetry.addEventListener('click', checkServerStatus);
     if (toolsUi.serverAddr) toolsUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatus(); } });
+    if (homeUi.serverCheck) homeUi.serverCheck.addEventListener('click', () => checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut));
+    if (homeUi.serverAddr) homeUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut); } });
+    if (homeUi.toolsBtn) homeUi.toolsBtn.addEventListener('click', openTools);
+    if (homeUi.serverAddr && !homeUi.serverAddr.value) {
+        const savedHome = readStorage('mc_server_addr');
+        if (savedHome) homeUi.serverAddr.value = savedHome;
+    }
     [ui.workshopCanvas, ui.workshopCanvas3d].forEach((canvas) => {
         canvas.addEventListener('pointerdown', workshopPointerDown);
         canvas.addEventListener('pointermove', workshopPointerMove);

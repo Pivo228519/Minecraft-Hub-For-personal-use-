@@ -1947,3 +1947,35 @@ img, canvas { max-width: 100%; }
     .server-players-count { font-size: 28px; }
     .server-players-counter { padding: 8px 10px; }
 }
+
+/* v10.18.2: статус сервера на главном экране */
+.home-server-card {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, .05);
+}
+.home-server-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+.home-server-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+}
+.home-tools-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+@media (max-width: 480px) {
+    .home-server-card { padding: 12px; }
+    .home-server-head { gap: 6px; }
+}
