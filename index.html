@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.24">
+    <meta name="app-version" content="10.25">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -1271,6 +1271,33 @@ server-port=25565" spellcheck="false"></textarea>
                     <button class="small-btn" id="serverPropsCheck" type="button">Проверить</button>
                 </div>
                 <div class="tool-out" id="serverPropsOut" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="tool-card" id="seedMapCard">
+                <h3 class="tool-h">Карта сида мира</h3>
+                <p class="passport-note">Приблизительная карта биомов, в игре может отличаться.</p>
+                <div class="tool-row">
+                    <label for="seedMapInput">Сид</label>
+                    <input type="text" id="seedMapInput" placeholder="12345 или текст" autocomplete="off" spellcheck="false">
+                    <button class="small-btn" id="seedMapBuild" type="button">Построить</button>
+                </div>
+                <div class="tool-row">
+                    <button class="small-btn" id="seedMapView2D" type="button">2D</button>
+                    <button class="small-btn" id="seedMapView3D" type="button">3D</button>
+                    <button class="small-btn" id="seedMapZoomIn" type="button">+</button>
+                    <button class="small-btn" id="seedMapZoomOut" type="button">−</button>
+                    <button class="small-btn" id="seedMapCenter" type="button">Центр</button>
+                </div>
+                <canvas id="seedMapCanvas" width="320" height="320" style="width:100%;max-width:520px;touch-action:none;border-radius:8px;background:#0b1a2a;"></canvas>
+                <div class="tool-row">
+                    <span id="seedMapCoords">X: 0  Z: 0</span>
+                    <span id="seedMapCenterCoords">Центр: 0, 0</span>
+                </div>
+                <div class="tool-row">
+                    <button class="small-btn" id="seedMapCopyCoords" type="button">Копировать координаты</button>
+                </div>
+                <div class="seed-map-legend" id="seedMapLegend"></div>
+                <div class="tool-out" id="seedMapOut" role="status" aria-live="polite"></div>
             </section>
 
 
