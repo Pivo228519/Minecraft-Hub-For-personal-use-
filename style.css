@@ -1994,3 +1994,13 @@ img, canvas { max-width: 100%; }
     .home-server-actions { width: 100%; }
     .home-server-actions .small-btn { flex: 1; }
 }
+
+.motd-colors { flex-wrap: wrap; gap: 4px; }
+.motd-colors .small-btn { min-width: 28px; padding: 4px 6px; font-family: monospace; }
+.motd-preview {
+    background: #1e1e1e; color: #ffffff; border-radius: 8px; padding: 10px 12px;
+    font-family: "Minecraft", monospace, sans-serif; font-size: 14px; line-height: 1.3;
+    min-height: 44px; white-space: pre-wrap; word-break: break-word;
+}
+#serverIconCanvas { border: 1px solid rgba(255,255,255,.2); image-rendering: pixelated; width: 64px; height: 64px; }
+#serverPropsText { width: 100%; font-family: monospace; font-size: 13px; }

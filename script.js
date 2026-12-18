@@ -2,6 +2,258 @@
 (() => {
 'use strict';
 
+const MOTD_COLORS = [
+  ['0','#000000'],['1','#0000AA'],['2','#00AA00'],['3','#00AAAA'],
+  ['4','#AA0000'],['5','#AA00AA'],['6','#FFAA00'],['7','#AAAAAA'],
+  ['8','#555555'],['9','#5555FF'],['a','#55FF55'],['b','#55FFFF'],
+  ['c','#FF5555'],['d','#FF55FF'],['e','#FFFF55'],['f','#FFFFFF'],
+  ['k','obf'],['l','bold'],['m','strike'],['n','under'],['o','italic'],['r','reset']
+];
+
+function motdColorHex(code) {
+  const map = {0:'#000000',1:'#0000AA',2:'#00AA00',3:'#00AAAA',4:'#AA0000',5:'#AA00AA',6:'#FFAA00',7:'#AAAAAA',8:'#555555',9:'#5555FF',a:'#55FF55',b:'#55FFFF',c:'#FF5555',d:'#FF55FF',e:'#FFFF55',f:'#FFFFFF'};
+  return map[code] || null;
+}
+
+function initMotdTool() {
+  const ui = toolsUi;
+  if (!ui.motdColors || !ui.motdLine1) return;
+  let active = ui.motdLine1;
+  [ui.motdLine1, ui.motdLine2].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener('focus', () => { active = inp; });
+    inp.addEventListener('input', renderMotdPreview);
+  });
+  ui.motdColors.textContent = '';
+  MOTD_COLORS.forEach(([code, label]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'small-btn';
+    btn.textContent = '&' + code;
+    if (motdColorHex(code)) btn.style.color = motdColorHex(code);
+    btn.addEventListener('click', () => {
+      if (!active) active = ui.motdLine1;
+      const start = active.selectionStart != null ? active.selectionStart : active.value.length;
+      const end = active.selectionEnd != null ? active.selectionEnd : active.value.length;
+      active.value = active.value.slice(0, start) + '&' + code + active.value.slice(end);
+      const pos = start + 2;
+      try { active.setSelectionRange(pos, pos); } catch (e) {}
+      active.focus();
+      renderMotdPreview();
+      saveMotdDraft();
+    });
+    ui.motdColors.appendChild(btn);
+  });
+  if (ui.motdCopy) ui.motdCopy.addEventListener('click', () => {
+    const text = (ui.motdLine1.value || '') + '\n' + (ui.motdLine2.value || '');
+    try { navigator.clipboard.writeText(text); notify('MOTD скопирован'); } catch (e) { notify('Не удалось скопировать'); }
+    haptic();
+  });
+  if (ui.motdReset) ui.motdReset.addEventListener('click', () => {
+    ui.motdLine1.value = '';
+    ui.motdLine2.value = '';
+    try { removeStorage('mc_motd_draft'); } catch (e) {}
+    renderMotdPreview();
+    haptic();
+  });
+  loadMotdDraft();
+  renderMotdPreview();
+}
+
+function loadMotdDraft() {
+  try {
+    const raw = readStorage('mc_motd_draft');
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === 'object') {
+      if (toolsUi.motdLine1 && typeof obj.line1 === 'string') toolsUi.motdLine1.value = obj.line1;
+      if (toolsUi.motdLine2 && typeof obj.line2 === 'string') toolsUi.motdLine2.value = obj.line2;
+    }
+  } catch (e) {}
+}
+
+function saveMotdDraft() {
+  try { writeStorage('mc_motd_draft', JSON.stringify({ line1: toolsUi.motdLine1.value || '', line2: toolsUi.motdLine2.value || '' })); } catch (e) {}
+}
+
+function renderMotdPreview() {
+  const ui = toolsUi;
+  if (!ui.motdPreview) return;
+  ui.motdPreview.textContent = '';
+  const lines = [ui.motdLine1 && ui.motdLine1.value || '', ui.motdLine2 && ui.motdLine2.value || ''];
+  lines.forEach((line, idx) => {
+    if (idx > 0) ui.motdPreview.appendChild(document.createElement('br'));
+    let color = '#FFFFFF';
+    let bold = false, italic = false, under = false, strike = false, obf = false;
+    const parts = line.split(/(&[0-9a-fk-or])/gi);
+    parts.forEach((part) => {
+      if (!part) return;
+      if (/^&[0-9a-fk-or]$/i.test(part)) {
+        const c = part[1].toLowerCase();
+        if (motdColorHex(c)) color = motdColorHex(c);
+        else if (c === 'l') bold = true;
+        else if (c === 'o') italic = true;
+        else if (c === 'n') under = true;
+        else if (c === 'm') strike = true;
+        else if (c === 'k') obf = true;
+        else if (c === 'r') { color = '#FFFFFF'; bold = false; italic = false; under = false; strike = false; obf = false; }
+        return;
+      }
+      const span = document.createElement('span');
+      span.textContent = part;
+      span.style.color = color;
+      if (bold) span.style.fontWeight = 'bold';
+      if (italic) span.style.fontStyle = 'italic';
+      if (under) span.style.textDecoration = 'underline';
+      if (strike) span.style.textDecoration = (span.style.textDecoration ? span.style.textDecoration + ' line-through' : 'line-through');
+      if (obf) span.style.filter = 'blur(2px)';
+      ui.motdPreview.appendChild(span);
+    });
+  });
+  saveMotdDraft();
+}
+
+let serverIconImage = null;
+function initServerIconTool() {
+  const ui = toolsUi;
+  if (!ui.serverIconFile || !ui.serverIconCanvas) return;
+  ui.serverIconFile.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => { serverIconImage = img; drawServerIcon(); };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  if (ui.serverIconSmooth) ui.serverIconSmooth.addEventListener('change', drawServerIcon);
+  if (ui.serverIconDownload) ui.serverIconDownload.addEventListener('click', () => {
+    const canvas = ui.serverIconCanvas;
+    const url = canvas.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'server-icon.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    haptic();
+    notify('Иконка скачана');
+  });
+  drawServerIcon();
+}
+
+function drawServerIcon() {
+  const ui = toolsUi;
+  const canvas = ui.serverIconCanvas;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.imageSmoothingEnabled = !!(ui.serverIconSmooth && ui.serverIconSmooth.checked);
+  if (!serverIconImage) {
+    ctx.fillStyle = '#333';
+    ctx.fillRect(0, 0, 64, 64);
+    return;
+  }
+  const img = serverIconImage;
+  const scale = Math.max(64 / img.width, 64 / img.height);
+  const w = img.width * scale;
+  const h = img.height * scale;
+  const x = (64 - w) / 2;
+  const y = (64 - h) / 2;
+  ctx.drawImage(img, x, y, w, h);
+}
+
+const SERVER_PROPS_RULES = {
+  difficulty: { type: 'enum', values: ['peaceful','easy','normal','hard'] },
+  gamemode: { type: 'enum', values: ['survival','creative','adventure','spectator'] },
+  'max-players': { type: 'int', min: 1, max: 100000 },
+  'server-port': { type: 'int', min: 1, max: 65535 },
+  'online-mode': { type: 'bool' },
+  pvp: { type: 'bool' },
+  'view-distance': { type: 'int', min: 3, max: 32 },
+  'simulation-distance': { type: 'int', min: 3, max: 32 },
+  'enable-command-block': { type: 'bool' },
+  'white-list': { type: 'bool' },
+  'enforce-whitelist': { type: 'bool' },
+  'allow-nether': { type: 'bool' },
+  'spawn-protection': { type: 'int', min: 0, max: 1000 },
+  'hardcore': { type: 'bool' },
+  'enable-status': { type: 'bool' },
+  'motd': { type: 'str', maxLen: 59 },
+  'level-name': { type: 'str', minLen: 1 }
+};
+
+function initServerPropsTool() {
+  const ui = toolsUi;
+  if (!ui.serverPropsCheck) return;
+  if (ui.serverPropsFile) ui.serverPropsFile.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => { if (ui.serverPropsText) ui.serverPropsText.value = ev.target.result; };
+    reader.readAsText(file);
+  });
+  ui.serverPropsCheck.addEventListener('click', checkServerProps);
+}
+
+function checkServerProps() {
+  const ui = toolsUi;
+  const out = ui.serverPropsOut;
+  if (!out) return;
+  out.textContent = '';
+  const text = ui.serverPropsText && ui.serverPropsText.value || '';
+  const lines = text.split(/\r?\n/);
+  const issues = [];
+  const seen = new Set();
+  let parsedCount = 0;
+  lines.forEach((raw) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#') || line.startsWith('!')) return;
+    const eq = line.indexOf('=');
+    if (eq < 0) { issues.push({ key: line, msg: 'строка без = (ключ=значение)' }); return; }
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim();
+    if (!key) { issues.push({ key: '?', msg: 'пустой ключ' }); return; }
+    if (seen.has(key)) issues.push({ key, msg: 'дублирующийся ключ' });
+    seen.add(key);
+    parsedCount++;
+    const rule = SERVER_PROPS_RULES[key];
+    if (!rule) return;
+    if (rule.type === 'bool') {
+      if (val !== 'true' && val !== 'false') issues.push({ key, msg: 'ожидается true или false, получено: ' + val });
+    } else if (rule.type === 'enum') {
+      if (rule.values.indexOf(val) < 0) issues.push({ key, msg: 'допустимые значения: ' + rule.values.join(', ') + '; получено: ' + val });
+    } else if (rule.type === 'int') {
+      if (!/^-?\d+$/.test(val)) issues.push({ key, msg: 'ожидается целое число, получено: ' + val });
+      else {
+        const n = parseInt(val, 10);
+        if (rule.min != null && n < rule.min) issues.push({ key, msg: 'минимум ' + rule.min + ', получено ' + n });
+        if (rule.max != null && n > rule.max) issues.push({ key, msg: 'максимум ' + rule.max + ', получено ' + n });
+      }
+    } else if (rule.type === 'str') {
+      if (rule.minLen && val.length < rule.minLen) issues.push({ key, msg: 'значение не должно быть пустым' });
+      if (rule.maxLen && val.length > rule.maxLen) issues.push({ key, msg: 'длина не более ' + rule.maxLen + ', сейчас ' + val.length });
+    }
+  });
+  if (issues.length === 0) {
+    const ok = document.createElement('div');
+    ok.textContent = 'Ошибок не найдено' + (parsedCount ? ' (' + parsedCount + ' параметров)' : '');
+    ok.style.color = '#55FF55';
+    out.appendChild(ok);
+  } else {
+    issues.forEach((it) => {
+      const row = document.createElement('div');
+      row.style.color = '#FF5555';
+      row.textContent = it.key + ': ' + it.msg;
+      out.appendChild(row);
+    });
+  }
+  haptic();
+}
+
+
 // 3D-библиотека лежит в отдельном файле и грузится только когда нужна.
 const SKIN_CDNS = [
     'skinview3d.js?v=' + ((document.querySelector('meta[name="app-version"]') || {}).content || '10.14'),
@@ -76,13 +328,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.23';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.24';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.24: добавлено: инструменты для владельцев серверов — генератор MOTD, иконка 64×64, проверка server.properties.',
     'v10.23: изменено: «Мои серверы» вынесены на главный экран, раздел «История просмотров» полностью удалён.',
     'v10.22: добавлено: раздел «Сборки модов» — создание сборки, добавление модов из Modrinth, экспорт .mrpack, копирование списка.',
     'v10.21: добавлено: ИИ-перекраска текущего скина в мастерской (генерация по описанию с учётом исходного скина, откат через Undo).',
@@ -9059,6 +9312,9 @@ function cacheElements() {
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
     toolsUi.serverAddr = $('toolServerAddr'); toolsUi.serverCheck = $('toolServerCheck'); toolsUi.serverRetry = $('toolServerRetry'); toolsUi.serverOut = $('toolServerOut'); toolsUi.serverAddMine = $('toolServerAddMine');
+toolsUi.motdLine1 = $('motdLine1'); toolsUi.motdLine2 = $('motdLine2'); toolsUi.motdColors = $('motdColors'); toolsUi.motdPreview = $('motdPreview'); toolsUi.motdCopy = $('motdCopy'); toolsUi.motdReset = $('motdReset');
+toolsUi.serverIconFile = $('serverIconFile'); toolsUi.serverIconSmooth = $('serverIconSmooth'); toolsUi.serverIconCanvas = $('serverIconCanvas'); toolsUi.serverIconDownload = $('serverIconDownload');
+toolsUi.serverPropsFile = $('serverPropsFile'); toolsUi.serverPropsText = $('serverPropsText'); toolsUi.serverPropsCheck = $('serverPropsCheck'); toolsUi.serverPropsOut = $('serverPropsOut');
     homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn'); homeUi.myServersBtn = $('homeMyServersBtn'); homeUi.myServersMainBtn = $('myServersMainBtn'); homeUi.serverAddMine = $('homeServerAddMine');
     myServersUi.overlay = $('myServersOverlay'); myServersUi.close = $('myServersClose'); myServersUi.addr = $('myServersAddr'); myServersUi.add = $('myServersAdd'); myServersUi.refresh = $('myServersRefresh'); myServersUi.checkNow = $('myServersCheckNow'); myServersUi.notify = $('myServersNotify'); myServersUi.autoMin = $('myServersAutoMin'); myServersUi.list = $('myServersList');
     ui.workshopOverlay = $('workshopOverlay');
@@ -9371,6 +9627,9 @@ function bindEvents() {
     if (homeUi.myServersMainBtn) homeUi.myServersMainBtn.addEventListener('click', openMyServers);
     if (homeUi.serverAddMine) homeUi.serverAddMine.addEventListener('click', () => addMyServer(homeUi.serverAddr && homeUi.serverAddr.value));
     if (toolsUi.serverAddMine) toolsUi.serverAddMine.addEventListener('click', () => addMyServer(toolsUi.serverAddr && toolsUi.serverAddr.value));
+    initMotdTool();
+    initServerIconTool();
+    initServerPropsTool();
     if (myServersUi.close) myServersUi.close.addEventListener('click', closeMyServers);
     if (myServersUi.overlay) myServersUi.overlay.addEventListener('click', (e) => { if (e.target === myServersUi.overlay) closeMyServers(); });
     if (myServersUi.add) myServersUi.add.addEventListener('click', () => addMyServer(myServersUi.addr && myServersUi.addr.value));
@@ -9784,4 +10043,5 @@ if (document.readyState === 'loading') {
 } else {
     init();
 }
+
 })();

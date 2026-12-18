@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.23">
+    <meta name="app-version" content="10.24">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -1222,6 +1222,55 @@
                     <label for="toolPotionSearch">Поиск</label><input type="text" id="toolPotionSearch" placeholder="сила, скорость…" autocomplete="off" spellcheck="false" enterkeyhint="search">
                 </div>
                 <div class="tool-out" id="toolPotionTableOut"></div>
+            </section>
+
+            <section class="tool-card" id="motdCard">
+                <h3 class="tool-h">Генератор MOTD</h3>
+                <p class="passport-note">Вставь коды цветов и форматирования по курсору. Результат копируется с кодами & и вставляется в motd= в server.properties.</p>
+                <div class="tool-row">
+                    <label for="motdLine1">Строка 1</label>
+                    <input type="text" id="motdLine1" placeholder="Добро пожаловать!" maxlength="200" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="tool-row">
+                    <label for="motdLine2">Строка 2</label>
+                    <input type="text" id="motdLine2" placeholder="Играй с нами" maxlength="200" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="tool-row motd-colors" id="motdColors"></div>
+                <div class="motd-preview" id="motdPreview" aria-live="polite"></div>
+                <div class="tool-row">
+                    <button class="small-btn" id="motdCopy" type="button">Копировать MOTD</button>
+                    <button class="small-btn" id="motdReset" type="button">Сброс</button>
+                </div>
+            </section>
+
+            <section class="tool-card" id="serverIconCard">
+                <h3 class="tool-h">Иконка сервера 64×64</h3>
+                <p class="passport-note">Загрузи картинку, она впишется в квадрат 64×64. Скачай server-icon.png и положи в корень сервера.</p>
+                <div class="tool-row">
+                    <input type="file" id="serverIconFile" accept="image/*">
+                </div>
+                <div class="tool-row">
+                    <label><input type="checkbox" id="serverIconSmooth"> Сглаживание</label>
+                </div>
+                <canvas id="serverIconCanvas" width="64" height="64" aria-label="Предпросмотр иконки"></canvas>
+                <div class="tool-row">
+                    <button class="small-btn" id="serverIconDownload" type="button">Скачать иконку 64×64 PNG</button>
+                </div>
+            </section>
+
+            <section class="tool-card" id="serverPropsCard">
+                <h3 class="tool-h">Проверка server.properties</h3>
+                <p class="passport-note">Вставь содержимое файла или загрузи .properties. Проверяются типовые параметры.</p>
+                <div class="tool-row">
+                    <input type="file" id="serverPropsFile" accept=".properties,text/plain">
+                </div>
+                <textarea id="serverPropsText" rows="8" placeholder="difficulty=normal
+max-players=20
+server-port=25565" spellcheck="false"></textarea>
+                <div class="tool-row">
+                    <button class="small-btn" id="serverPropsCheck" type="button">Проверить</button>
+                </div>
+                <div class="tool-out" id="serverPropsOut" role="status" aria-live="polite"></div>
             </section>
 
 
