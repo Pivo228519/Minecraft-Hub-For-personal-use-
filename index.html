@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.19">
+    <meta name="app-version" content="10.20">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -43,7 +43,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script>
         (() => {
-            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '10.19';
+            const metaV = (document.querySelector('meta[name="app-version"]') || {}).content || '10.20';
             const urlV = new URLSearchParams(location.search).get('v');
             const v = metaV;
             const css = document.getElementById('appCss');
@@ -393,6 +393,9 @@
                     <button class="tool-btn" id="workshopPick" type="button" aria-label="Пипетка" title="Пипетка">
                         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6"/><path d="M17.5 6.5l-2.2 2.2"/><path d="M4 20l1.2-4.4 9.2-9.2 3.2 3.2-9.2 9.2z"/></svg>
                     </button>
+                    <button class="tool-btn" id="workshopSelect" type="button" aria-label="Выделить" title="Выделить">
+                        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2" fill="none" stroke="currentColor"/></svg>
+                    </button>
                     <button class="tool-btn" id="workshopUndo" type="button" aria-label="Отменить" title="Отменить">
                         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h10a5 5 0 0 1 0 10h-4"/><path d="M8 5L4 9l4 4"/></svg>
                     </button>
@@ -463,6 +466,11 @@
                 </div>
             </div>
             <button class="small-btn wide" id="workshopMirror" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-rotate"></use></svg> Зеркало: выкл</button>
+            <button class="small-btn wide" id="workshopCopy" type="button"><svg class="ic" aria-hidden="true"><use href="#i-copy"></use></svg> Копировать выделение</button>
+            <button class="small-btn wide" id="workshopPaste" type="button"><svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg> Вставить</button>
+            <button class="small-btn wide" id="workshopCut" type="button"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg> Вырезать</button>
+            <button class="small-btn wide" id="workshopClearSel" type="button"><svg class="ic" aria-hidden="true"><use href="#i-ban"></use></svg> Снять выделение</button>
+            <button class="small-btn wide" id="workshopPreview3d" type="button"><svg class="ic" aria-hidden="true"><use href="#i-box"></use></svg> 3D-превью</button>
             <button class="small-btn wide" id="workshopImport" type="button"><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg> Импорт PNG</button>
             <input type="file" id="workshopImportInput" accept="image/png" hidden>
             <p class="passport-note">Кнопки + и − приближают и отдаляют, два пальца щипком — тоже приближают и отдаляют. Два пальца можно ещё и вращать: поверните их вокруг центра — 3D-скин повернётся следом. Стрелки ↑ и ↓ двигают камеру до головы и ног. В развёртке каждый пиксель в чёрной рамке. Файл 64×64 готов для игры.</p>

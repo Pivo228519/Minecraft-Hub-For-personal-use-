@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.19';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.20';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.20: улучшено: в Мастерской добавлен инструмент «Выделить», копирование/вставка/вырезание выделения, импорт PNG с подтверждением, экспорт и 3D-превью.',
     'v10.19: добавлено: «Мои серверы» — мониторинг сохранённых серверов (до 10), проверка всех сразу, история онлайна со sparkline, уведомления при появлении онлайна, автообновление.',
     'v10.18.2: добавлено: на главном экране карточка «Статус сервера» (проверка без захода в «Инструменты») и заметная кнопка перехода в панель «Инструменты».',
     'v10.18.1: улучшено: в «Статусе сервера» при онлайн-сервере показывается заметный счётчик «Сейчас играют: N из M всего» с реальным числом игроков; список ников онлайн под счётчиком.',
@@ -3771,6 +3772,10 @@ let workshopNick = '';
 let workshopView = '3d';
 let workshopScale = 6;
 let workshopTool = 'brush';
+let workshopSelection = null;
+let workshopSelecting = false;
+let workshopSelStart = null;
+let workshopClipboard = null;
 let workshopMirrorEnabled = false;
 let workshopPixelOutlineEnabled = readStorage('mc_workshop_pixel_outline', '0') === '1';
 let workshopColor = '#00e5ff';
@@ -5616,6 +5621,12 @@ async function importWorkshopSkin(event) {
     const input = event && event.target ? event.target : ui.workshopImportInput;
     const file = input && input.files && input.files[0];
     if (!file) return;
+    if (workshopHasDrawing()) {
+        if (!window.confirm('Заменить текущий рисунок импортированным PNG?')) {
+            if (input) input.value = '';
+            return;
+        }
+    }
     if (!/^image\/png$/i.test(file.type) && !/\.png$/i.test(file.name)) {
         notify('Нужен файл PNG');
         if (input) input.value = '';
@@ -5630,12 +5641,13 @@ async function importWorkshopSkin(event) {
     if (!img) { notify('Не удалось открыть PNG'); if (input) input.value = ''; return; }
     const w = img.naturalWidth || img.width;
     const h = img.naturalHeight || img.height;
-    const okSize = (w === 64 && h === 64) || (w === 64 && h === 32) || (w === 128 && h === 128);
-    if (!okSize) {
-        notify('Размер PNG должен быть 64×64, 64×32 или 128×128');
+    if (w < 1 || h < 1 || w > 2048 || h > 2048) {
+        notify('Не удалось прочитать размер PNG');
         if (input) input.value = '';
         return;
     }
+    const okSize = (w === 64 && h === 64) || (w === 64 && h === 32) || (w === 128 && h === 128);
+    if (!okSize) notify('Размер PNG нестандартный — масштабируем в 64×64');
     const canvas = document.createElement('canvas');
     canvas.width = 64; canvas.height = 64;
     const ctx = canvas.getContext('2d');
@@ -5648,9 +5660,9 @@ async function importWorkshopSkin(event) {
     } else {
         ctx.drawImage(img, 0, 0, w, h, 0, 0, 64, 64);
     }
+    if (workshopTex) workshopSnapshot();
     workshopTex = canvas;
     workshopNick = (ui.nickname && ui.nickname.textContent.trim()) || 'imported';
-    workshopUndoStack = [];
     workshopRedoStack = [];
     drawWorkshop();
     syncWorkshopModel();
@@ -5699,6 +5711,18 @@ function drawWorkshop() {
         ctx.lineTo(canvas.width, i);
     }
     ctx.stroke();
+    }
+    if (workshopSelection) {
+        const s = workshopSelection;
+        const x1 = Math.min(s.x1, s.x2), y1 = Math.min(s.y1, s.y2);
+        const x2 = Math.max(s.x1, s.x2), y2 = Math.max(s.y1, s.y2);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(x1 * scale + 0.5, y1 * scale + 0.5, (x2 - x1 + 1) * scale - 1, (y2 - y1 + 1) * scale - 1);
+        ctx.setLineDash([]);
+        ctx.restore();
     }
 }
 
@@ -5818,7 +5842,8 @@ function syncWorkshopTools() {
         ['brush', ui.workshopBrush],
         ['eraser', ui.workshopEraser],
         ['fill', ui.workshopFill],
-        ['pick', ui.workshopPick]
+        ['pick', ui.workshopPick],
+        ['select', ui.workshopSelect]
     ];
     tools.forEach((entry) => {
         if (entry[1]) entry[1].classList.toggle('is-active', workshopTool === entry[0]);
@@ -6030,6 +6055,54 @@ function workshopPaintEvent(event, first) {
     workshopPaintTexel(point);
 }
 
+function normalizeWorkshopSelection() {
+    if (!workshopSelection) return null;
+    const s = workshopSelection;
+    const x1 = Math.min(s.x1, s.x2), y1 = Math.min(s.y1, s.y2);
+    const x2 = Math.max(s.x1, s.x2), y2 = Math.max(s.y1, s.y2);
+    return { x: x1, y: y1, w: x2 - x1 + 1, h: y2 - y1 + 1 };
+}
+function workshopHasDrawing() {
+    if (!workshopTex) return false;
+    try {
+        const ctx = workshopTex.getContext('2d');
+        const data = ctx.getImageData(0, 0, 64, 64).data;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) return true;
+    } catch (e) {}
+    return false;
+}
+function workshopCopySelection() {
+    const r = normalizeWorkshopSelection();
+    if (!r) { notify('Сначала выдели область'); return; }
+    const ctx = workshopTex.getContext('2d');
+    workshopClipboard = ctx.getImageData(r.x, r.y, r.w, r.h);
+    notify('Скопировано');
+}
+function workshopCutSelection() {
+    const r = normalizeWorkshopSelection();
+    if (!r) { notify('Сначала выдели область'); return; }
+    workshopCopySelection();
+    workshopSnapshot();
+    const ctx = workshopTex.getContext('2d');
+    ctx.clearRect(r.x, r.y, r.w, r.h);
+    drawWorkshop(); syncWorkshopModel(); workshopAutosaveSoon();
+    notify('Вырезано');
+}
+function workshopPasteSelection() {
+    if (!workshopClipboard) { notify('Буфер пуст'); return; }
+    workshopSnapshot();
+    const ctx = workshopTex.getContext('2d');
+    let x = 0, y = 0;
+    const r = normalizeWorkshopSelection();
+    if (r) { x = r.x; y = r.y; }
+    ctx.putImageData(workshopClipboard, x, y);
+    drawWorkshop(); syncWorkshopModel(); workshopAutosaveSoon();
+    notify('Вставлено');
+}
+function workshopClearSelection() {
+    workshopSelection = null;
+    drawWorkshop();
+}
 function workshopPinchDist() {
     const pts = Array.from(workshopPointers.values());
     if (pts.length < 2) return 0;
@@ -6130,6 +6203,17 @@ function workshopPointerDown(event) {
     }
     const rotating = (workshopView === '3d' && (workshopTool === 'move' || event.button === 2));
     workshopPointers.set(event.pointerId, { x: event.clientX, y: event.clientY, px: event.clientX, py: event.clientY, rotating: rotating });
+    if (workshopPointers.size === 1 && workshopView === '2d' && workshopTool === 'select') {
+        const point = workshopTexelAt(event);
+        if (point) {
+            workshopSelecting = true;
+            workshopSelStart = point;
+            workshopSelection = { x1: point.x, y1: point.y, x2: point.x, y2: point.y };
+            workshopDrawing = false;
+            drawWorkshop();
+        }
+        return;
+    }
     if (workshopPointers.size >= 2) {
         workshopPinch = { dist: workshopPinchDist(), step: 0 };
         workshopGesture = null;
@@ -6172,6 +6256,15 @@ function workshopPointerMove(event) {
             return;
         }
     }
+    if (workshopSelecting && workshopPointers.size === 1) {
+        const point = workshopTexelAt(event);
+        if (point && workshopSelection) {
+            workshopSelection.x2 = point.x;
+            workshopSelection.y2 = point.y;
+            drawWorkshop();
+        }
+        return;
+    }
     if (!workshopDrawing) return;
     event.preventDefault();
     workshopPaintEvent(event, false);
@@ -6180,7 +6273,17 @@ function workshopPointerMove(event) {
 function stopWorkshopDrawing(event) {
     if (event && event.pointerId !== undefined) workshopPointers.delete(event.pointerId);
     if (workshopPointers.size < 2) { workshopPinch = null; workshopGesture = null; }
-    if (workshopPointers.size === 0) workshopDrawing = false;
+    if (workshopPointers.size === 0) {
+        workshopDrawing = false;
+        if (workshopSelecting) {
+            workshopSelecting = false;
+            if (workshopSelection) {
+                const r = normalizeWorkshopSelection();
+                if (r && (r.w < 1 || r.h < 1)) workshopSelection = null;
+            }
+            drawWorkshop();
+        }
+    }
     // release capture
     const target = event && event.currentTarget;
     if (target && target.releasePointerCapture && event && event.pointerId !== undefined) {
@@ -8680,6 +8783,12 @@ function cacheElements() {
     ui.workshopEraser = $('workshopEraser');
     ui.workshopFill = $('workshopFill');
     ui.workshopPick = $('workshopPick');
+    ui.workshopSelect = $('workshopSelect');
+    ui.workshopCopy = $('workshopCopy');
+    ui.workshopPaste = $('workshopPaste');
+    ui.workshopCut = $('workshopCut');
+    ui.workshopClearSel = $('workshopClearSel');
+    ui.workshopPreview3d = $('workshopPreview3d');
     ui.workshopUndo = $('workshopUndo');
     ui.workshopRedo = $('workshopRedo');
     ui.workshopPixelOutlineBtn = $('workshopPixelOutlineBtn');
@@ -8820,6 +8929,12 @@ function bindEvents() {
     ui.workshopEraser.addEventListener('click', () => setWorkshopTool('eraser'));
     ui.workshopFill.addEventListener('click', () => setWorkshopTool('fill'));
     ui.workshopPick.addEventListener('click', () => setWorkshopTool('pick'));
+    if (ui.workshopSelect) ui.workshopSelect.addEventListener('click', () => setWorkshopTool('select'));
+    if (ui.workshopCopy) ui.workshopCopy.addEventListener('click', workshopCopySelection);
+    if (ui.workshopPaste) ui.workshopPaste.addEventListener('click', workshopPasteSelection);
+    if (ui.workshopCut) ui.workshopCut.addEventListener('click', workshopCutSelection);
+    if (ui.workshopClearSel) ui.workshopClearSel.addEventListener('click', workshopClearSelection);
+    if (ui.workshopPreview3d) ui.workshopPreview3d.addEventListener('click', () => setWorkshopView('3d'));
     ui.workshopUndo.addEventListener('click', workshopUndo);
     ui.workshopRedo.addEventListener('click', workshopRedo);
     if (ui.workshopPixelOutlineBtn) ui.workshopPixelOutlineBtn.addEventListener('click', toggleWorkshopPixelOutline);
@@ -8858,6 +8973,14 @@ function bindEvents() {
     if (ui.workshopSaveHd) ui.workshopSaveHd.addEventListener('click', () => saveWorkshopPng(128));
     if (ui.workshopMirror) ui.workshopMirror.addEventListener('click', toggleWorkshopMirror);
     if (ui.workshopImport) ui.workshopImport.addEventListener('click', () => ui.workshopImportInput && ui.workshopImportInput.click());
+    document.addEventListener('keydown', (e) => {
+        if (!ui.workshopOverlay || ui.workshopOverlay.hidden) return;
+        if (!(e.ctrlKey || e.metaKey)) return;
+        const key = String(e.key || '').toLowerCase();
+        if (key === 'c') { e.preventDefault(); workshopCopySelection(); }
+        else if (key === 'v') { e.preventDefault(); workshopPasteSelection(); }
+        else if (key === 'x') { e.preventDefault(); workshopCutSelection(); }
+    });
     if (ui.workshopImportInput) ui.workshopImportInput.addEventListener('change', importWorkshopSkin);
     if (ui.shortcutsClose) ui.shortcutsClose.addEventListener('click', closeShortcuts);
     if (ui.shortcutsOverlay) ui.shortcutsOverlay.addEventListener('click', (e) => { if (e.target === ui.shortcutsOverlay) closeShortcuts(); });
