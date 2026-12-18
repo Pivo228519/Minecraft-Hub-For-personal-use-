@@ -2152,3 +2152,37 @@ body.no-blur .sheet-backdrop { backdrop-filter: none !important; -webkit-backdro
     .tool-card, .viewer-container { border-radius: 18px; }
     .small-btn, .btn-glass { border-radius: 12px; }
 }
+
+
+/* Guard against horizontal page scroll on mobile WebView. */
+html {
+    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100%;
+    overscroll-behavior-x: none;
+}
+body {
+    overflow-x: hidden;
+    overflow-x: clip;
+    max-width: 100vw;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
+}
+.app-container {
+    max-width: min(460px, 100%);
+    overflow-x: clip;
+}
+.sheet-backdrop,
+#bootSplash,
+.toast,
+.version-marker,
+.disclaimer,
+.snow,
+.bg-blobs {
+    max-width: 100%;
+    overflow-x: clip;
+}
+.bg-blobs {
+    inset: 0;
+    overflow: clip;
+}
