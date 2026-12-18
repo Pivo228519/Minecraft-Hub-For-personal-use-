@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.22">
+    <meta name="app-version" content="10.23">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -191,7 +191,7 @@
                     <button class="small-btn" id="avatarBtn" type="button" aria-label="Сделать аватарку из скина"><svg class="ic" aria-hidden="true"><use href="#i-image"></use></svg> Аватарка</button>
                     <button class="small-btn" id="galleryBtn" type="button" aria-label="Скины по категориям"><svg class="ic" aria-hidden="true"><use href="#i-puzzle"></use></svg> Скины</button>
                     <button class="small-btn" id="favBtn" type="button" aria-label="Избранное"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> Избранное <span class="fav-count" id="favCount" hidden>0</span></button>
-                    <button class="small-btn" id="historyBtn" type="button" aria-label="История просмотров"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg> История</button>
+                    <button class="small-btn" id="myServersMainBtn" type="button" aria-label="Мои серверы"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> Мои серверы</button>
                     <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия"><svg class="ic" aria-hidden="true"><use href="#i-camera"></use></svg> Фотостудия</button>
                     <button class="small-btn" id="workshopBtn" type="button" aria-label="Мастерская скина"><svg class="ic" aria-hidden="true"><use href="#i-palette"></use></svg> Мастерская</button>
                     <button class="small-btn" id="toolsBtn" type="button" aria-label="Инструменты: сид мира и калькуляторы"><svg class="ic" aria-hidden="true"><use href="#i-tools"></use></svg> Инструменты</button>
@@ -204,7 +204,6 @@
                 <h2 class="home-server-title">Статус сервера</h2>
                 <div class="home-server-actions">
                     <button class="small-btn home-tools-btn" id="homeToolsBtn" type="button" aria-label="Открыть панель Инструменты"><svg class="ic" aria-hidden="true"><use href="#i-tools"></use></svg> Инструменты</button>
-                    <button class="small-btn home-tools-btn" id="homeMyServersBtn" type="button" aria-label="Открыть Мои серверы"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg> Мои серверы</button>
                 </div>
             </div>
             <p class="passport-note">Проверка онлайн-статуса сервера Minecraft по адресу (IP или IP:порт).</p>
@@ -321,20 +320,6 @@
         </div>
     </div>
 
-    <div class="sheet-backdrop" id="historyOverlay" hidden>
-        <div class="passport-sheet fav-sheet" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
-            <button class="sheet-close" id="historyClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
-            <h2 class="passport-title" id="historyTitle">История</h2>
-            <div class="passport-sub" id="historySub">Последние открытые элементы</div>
-            <div class="fav-grid" id="historyGrid"></div>
-            <div class="fav-empty" id="historyEmpty" hidden>
-                <div class="gallery-error-icon" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg></div>
-                <div class="gallery-error-title">История пуста</div>
-                <div class="gallery-error-text">Откройте скин, мод или аддон — он появится здесь.</div>
-            </div>
-            <button class="small-btn wide" id="historyClearBtn" type="button" style="margin-top:12px">Очистить историю</button>
-        </div>
-    </div>
 
     <div class="sheet-backdrop" id="studioOverlay" hidden>
         <div class="passport-sheet studio-sheet" role="dialog" aria-modal="true" aria-labelledby="studioTitle">

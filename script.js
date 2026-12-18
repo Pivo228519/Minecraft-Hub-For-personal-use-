@@ -66,10 +66,9 @@ const LANGUAGES = [
   { code: 'ur', name: 'اردو' }
 ];
 const NICK_KEY = 'mc_nickname';
-const HISTORY_KEY = 'mc_history';
-const FAV_KEY = 'mc_favorites';
-const HIST_KEY = 'mc_history';
+const HISTORY_KEY = 'mc_recent_players';
 const HISTORY_MAX = 6;
+const FAV_KEY = 'mc_favorites';
 const GEAR_ORDER = ['none', 'cape', 'elytra'];
 const GEAR_LABELS = {
     none: icon('cape') + 'Надеть плащ',
@@ -77,13 +76,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.22';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.23';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.23: изменено: «Мои серверы» вынесены на главный экран, раздел «История просмотров» полностью удалён.',
     'v10.22: добавлено: раздел «Сборки модов» — создание сборки, добавление модов из Modrinth, экспорт .mrpack, копирование списка.',
     'v10.21: добавлено: ИИ-перекраска текущего скина в мастерской (генерация по описанию с учётом исходного скина, откат через Undo).',
     'v10.20: улучшено: в Мастерской добавлен инструмент «Выделить», копирование/вставка/вырезание выделения, импорт PNG с подтверждением, экспорт и 3D-превью.',
@@ -92,7 +92,7 @@ const CHANGELOG = [
     'v10.18.1: улучшено: в «Статусе сервера» при онлайн-сервере показывается заметный счётчик «Сейчас играют: N из M всего» с реальным числом игроков; список ников онлайн под счётчиком.',
     'v10.18: добавлено: «Мои скины» в Мастерской (сохранение текущего скина в localStorage, до 12 слотов с миниатюрой, загрузка и удаление), недавние цвета (до 10) и ввод HEX; инструмент «Статус сервера» (api.mcsrvstat.us, онлайн/оффлайн, иконка, MOTD, версия, игроки, пинг).',
     'v10.17: добавлено: жесты в Мастерской — пинч-зум, поворот двумя пальцами, панорамирование; вращение одним пальцем при инструменте «Крутить модель»; колесо мыши — зум; кнопки зум +/- и сброс камеры; подсказка по жестам.',
-    'v10.16: добавлено: поделиться скином/модом/аддоном (navigator.share с фолбэком копирования ссылки), открытие по ссылке ?skin/?mod/?addon; история просмотров (mc_history, до 50, шторка); свои темы (цвет фона и акцента, mc_custom_theme); фильтр модов по загрузчику и версии с сохранением (mc_mod_profile).',
+    'v10.16: добавлено: поделиться скином/модом/аддоном (navigator.share с фолбэком копирования ссылки), открытие по ссылке ?skin/?mod/?addon; история просмотров (до 50, шторка); свои темы (цвет фона и акцента, mc_custom_theme); фильтр модов по загрузчику и версии с сохранением (mc_mod_profile).',
     'v10.15: добавлено: раздел «Избранное» — звёздочка на карточках скинов, модов и аддонов, шторка с фильтром по типу, хранение в localStorage (mc_favorites, до 100 элементов), счётчик на кнопке.',
     'v10.14: исправлено: проверка ника работает (playerdb.co добавлен в CSP connect-src); невалидный ник в мастерской больше не даёт CORS-ошибку и не рисует коричневый черновик; язык по умолчанию русский; фон .bg-blobs привязан ко всей странице; версия поднята до 10.14.',
     'v10.13: улучшено: «Скин по описанию» переводит описание на английский (translateSkinPrompt: цвета, броня/одежда, существа, предметы) и подставляет английские слова в начало промпта, поэтому нейросеть рисует то, что просят; русский запрос сохраняется целиком.',
@@ -217,7 +217,7 @@ const toolsUi = {
     serverAddMine: null
 };
 const homeUi = {
-    serverAddr: null, serverCheck: null, serverOut: null, toolsBtn: null, myServersBtn: null, serverAddMine: null
+    serverAddr: null, serverCheck: null, serverOut: null, toolsBtn: null, myServersBtn: null, myServersMainBtn: null, serverAddMine: null
 };
 const myServersUi = {
     overlay: null, close: null, addr: null, add: null, refresh: null, checkNow: null,
@@ -980,7 +980,6 @@ function openSheetKind() {
     if (ui.studioOverlay && !ui.studioOverlay.hidden) return 'studio';
     if (ui.galleryOverlay && !ui.galleryOverlay.hidden) return 'gallery';
     if (ui.favOverlay && !ui.favOverlay.hidden) return 'fav';
-    if (ui.historyOverlay && !ui.historyOverlay.hidden) return 'history';
     if (ui.whatsNewOverlay && !ui.whatsNewOverlay.hidden) return 'whatsnew';
     if (ui.avatarOverlay && !ui.avatarOverlay.hidden) return 'avatar';
     if (ui.passportOverlay && !ui.passportOverlay.hidden) return 'passport';
@@ -1020,7 +1019,6 @@ function closeTopSheet(fromPop) {
         else if (kind === 'studio') closeStudio();
         else if (kind === 'gallery') closeGallery();
         else if (kind === 'fav') closeFavOverlay();
-        else if (kind === 'history') closeHistoryOverlay();
         else if (kind === 'whatsnew') closeWhatsNew();
         else if (kind === 'avatar') closeAvatar();
         else if (kind === 'passport') closePassport();
@@ -2745,7 +2743,6 @@ function openBedrockDetail(repo, trigger) {
     if (!bedrockDetailUi.overlay || !repo || !repo.full_name) return;
     BEDROCK_DETAIL.repo = repo;
     BEDROCK_DETAIL.trigger = trigger || document.activeElement;
-    histAdd({ type: 'addon', id: repo.full_name, title: bedrockClean(repo.name || repo.full_name) || 'Аддон', thumb: (repo.owner && repo.owner.avatar_url) || '', meta: (repo.owner && repo.owner.login) || '' });
     if (bedrockDetailUi.share) {
         bedrockDetailUi.share.onclick = (e) => { e.stopPropagation(); shareItem('addon', repo.full_name, bedrockClean(repo.name || repo.full_name) || 'Аддон', ''); };
     }
@@ -3153,7 +3150,6 @@ function openModDetail(h, trigger) {
     MOD_DETAIL.translated = null;
     MOD_DETAIL.showRu = false;
     MOD_DETAIL.trigger = trigger || document.activeElement;
-    histAdd({ type: 'mod', id: h.project_id || h.slug, title: h.title || 'Мод', thumb: h.icon_url || '', meta: h.author || '' });
     if (modsUi.detailShare) {
         modsUi.detailShare.onclick = (e) => { e.stopPropagation(); shareItem('mod', h.slug || h.project_id, h.title || 'Мод', ''); };
     }
@@ -4042,7 +4038,7 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, myServersUi.overlay, ui.settingsOverlay, ui.favOverlay, ui.historyOverlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, myServersUi.overlay, ui.settingsOverlay, ui.favOverlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -4792,7 +4788,6 @@ function renderGalleryCards(list, replace) {
         const favBtn = favStarBtn('skin', item.id, favPayload);
         card.appendChild(favBtn);
         card.addEventListener('click', () => {
-            histAdd({ type: 'skin', id: item.id, title: item.name || 'Скин', thumb: item.picture || item.render || '', meta: item.by || '' });
             openStudio({
                 url: item.png || '',
                 label: (item.name || 'Скин') + (item.by ? ' · ' + item.by : '')
@@ -8993,13 +8988,6 @@ function cacheElements() {
     ui.galleryBtn = $('galleryBtn');
     ui.favBtn = $('favBtn');
     ui.favCount = $('favCount');
-    ui.historyBtn = $('historyBtn');
-    ui.historyOverlay = $('historyOverlay');
-    ui.historyClose = $('historyClose');
-    ui.historySub = $('historySub');
-    ui.historyGrid = $('historyGrid');
-    ui.historyEmpty = $('historyEmpty');
-    ui.historyClearBtn = $('historyClearBtn');
     ui.favOverlay = $('favOverlay');
     ui.favClose = $('favClose');
     ui.favSub = $('favSub');
@@ -9071,7 +9059,7 @@ function cacheElements() {
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
     toolsUi.serverAddr = $('toolServerAddr'); toolsUi.serverCheck = $('toolServerCheck'); toolsUi.serverRetry = $('toolServerRetry'); toolsUi.serverOut = $('toolServerOut'); toolsUi.serverAddMine = $('toolServerAddMine');
-    homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn'); homeUi.myServersBtn = $('homeMyServersBtn'); homeUi.serverAddMine = $('homeServerAddMine');
+    homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn'); homeUi.myServersBtn = $('homeMyServersBtn'); homeUi.myServersMainBtn = $('myServersMainBtn'); homeUi.serverAddMine = $('homeServerAddMine');
     myServersUi.overlay = $('myServersOverlay'); myServersUi.close = $('myServersClose'); myServersUi.addr = $('myServersAddr'); myServersUi.add = $('myServersAdd'); myServersUi.refresh = $('myServersRefresh'); myServersUi.checkNow = $('myServersCheckNow'); myServersUi.notify = $('myServersNotify'); myServersUi.autoMin = $('myServersAutoMin'); myServersUi.list = $('myServersList');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
@@ -9187,13 +9175,6 @@ function bindEvents() {
             renderFavSheet();
         });
     }
-    if (ui.historyBtn) ui.historyBtn.addEventListener('click', openHistoryOverlay);
-    if (ui.historyClose) ui.historyClose.addEventListener('click', closeHistoryOverlay);
-    if (ui.historyOverlay) ui.historyOverlay.addEventListener('click', (e) => { if (e.target === ui.historyOverlay) closeHistoryOverlay(); });
-    if (ui.historyClearBtn) ui.historyClearBtn.addEventListener('click', () => {
-        if (!confirm('Очистить историю?')) return;
-        histClear(); renderHistorySheet(); haptic();
-    });
     favUpdateCount();
     ui.galleryClose.addEventListener('click', closeGallery);
     ui.galleryOverlay.addEventListener('click', (e) => {
@@ -9387,6 +9368,7 @@ function bindEvents() {
     if (homeUi.serverAddr) homeUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut); } });
     if (homeUi.toolsBtn) homeUi.toolsBtn.addEventListener('click', openTools);
     if (homeUi.myServersBtn) homeUi.myServersBtn.addEventListener('click', openMyServers);
+    if (homeUi.myServersMainBtn) homeUi.myServersMainBtn.addEventListener('click', openMyServers);
     if (homeUi.serverAddMine) homeUi.serverAddMine.addEventListener('click', () => addMyServer(homeUi.serverAddr && homeUi.serverAddr.value));
     if (toolsUi.serverAddMine) toolsUi.serverAddMine.addEventListener('click', () => addMyServer(toolsUi.serverAddr && toolsUi.serverAddr.value));
     if (myServersUi.close) myServersUi.close.addEventListener('click', closeMyServers);
@@ -9726,71 +9708,6 @@ function openFavItem(item) {
     }
 }
 
-function histLoad() {
-    try { const raw = readStorage(HIST_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
-}
-function histSave(list) { try { writeStorage(HIST_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) {  } }
-function histAdd(obj) {
-    const list = histLoad().filter((x) => !(x.type === obj.type && String(x.id) === String(obj.id)));
-    list.unshift(Object.assign({}, obj, { ts: Date.now() }));
-    histSave(list);
-}
-function histClear() { removeStorage(HIST_KEY); }
-
-let historyTrigger = null;
-let historyTypeFilter = 'all';
-function openHistoryOverlay() {
-    if (!ui.historyOverlay) return;
-    historyTrigger = document.activeElement;
-    ui.historyOverlay.hidden = false;
-    document.body.classList.add('sheet-open');
-    updateBackButton();
-    if (ui.historyClose) ui.historyClose.focus();
-    renderHistorySheet();
-    pushSheet('history');
-    haptic();
-}
-function closeHistoryOverlay() {
-    if (!ui.historyOverlay) return;
-    ui.historyOverlay.hidden = true;
-    syncSheetOpen();
-    updateBackButton();
-    dropSheet();
-    haptic();
-    try { if (historyTrigger && historyTrigger.focus) historyTrigger.focus(); } catch (e) {}
-}
-function renderHistorySheet() {
-    if (!ui.historyGrid) return;
-    ui.historyGrid.textContent = '';
-    const list = histLoad();
-    if (list.length === 0) { if (ui.historyEmpty) ui.historyEmpty.hidden = false; return; }
-    if (ui.historyEmpty) ui.historyEmpty.hidden = true;
-    list.forEach((item) => {
-        const card = document.createElement('article');
-        card.className = 'mod-card fav-card mod-card-tap';
-        card.setAttribute('role', 'button'); card.tabIndex = 0;
-        card.setAttribute('aria-label', item.title || 'История');
-        const head = document.createElement('div'); head.className = 'mod-card-head';
-        if (item.thumb) { const img = document.createElement('img'); img.className = 'mod-icon'; img.src = item.thumb; img.alt = ''; img.loading = 'lazy'; img.addEventListener('error', () => img.remove()); head.append(img); }
-        const titles = document.createElement('div'); titles.className = 'mod-titles';
-        const t = document.createElement('div'); t.className = 'mod-title'; t.textContent = item.title || 'Элемент';
-        const a = document.createElement('div'); a.className = 'mod-author'; a.textContent = item.meta || '';
-        const time = document.createElement('div'); time.className = 'mod-author';
-        const d = new Date(item.ts || Date.now()); time.textContent = d.toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-        titles.append(t, a, time); head.append(titles);
-        const actions = document.createElement('div'); actions.className = 'mod-actions';
-        const del = document.createElement('button'); del.type = 'button'; del.className = 'small-btn mod-dl'; del.innerHTML = icon('close') + 'Удалить';
-        del.addEventListener('click', (e) => { e.stopPropagation(); const l = histLoad().filter((x) => !(x.type === item.type && String(x.id) === String(item.id))); histSave(l); renderHistorySheet(); haptic(); });
-        actions.append(del);
-        const openBtn = document.createElement('button'); openBtn.type = 'button'; openBtn.className = 'small-btn mod-page'; openBtn.innerHTML = 'Открыть ' + icon('external');
-        openBtn.addEventListener('click', (e) => { e.stopPropagation(); openFavItem(item); });
-        actions.append(openBtn);
-        card.append(head, actions);
-        card.addEventListener('click', () => openFavItem(item));
-        card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFavItem(item); } });
-        ui.historyGrid.appendChild(card);
-    });
-}
 
 function handleShareParams() {
     try {
