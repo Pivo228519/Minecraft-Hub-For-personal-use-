@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.28">
+    <meta name="app-version" content="10.29">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -73,9 +73,11 @@
 </head>
 <body>
     <div id="bootSplash" role="status" aria-label="Приложение загружается">
-        <img class="boot-gif" src="loader.gif?v=10.13" alt="" width="256" height="256" fetchpriority="high" decoding="async">
-        <p class="boot-text" id="bootText">Загружаем приложение…</p>
-        <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
+        <div class="boot-content">
+            <img class="boot-gif" src="loader.gif?v=10.13" alt="" width="256" height="256" fetchpriority="high" decoding="async">
+            <p class="boot-text" id="bootText">Загружаем приложение…</p>
+            <div class="boot-bar" aria-hidden="true"><span id="bootBarFill"></span></div>
+        </div>
     </div>
 
     <svg class="icon-sprite" aria-hidden="true" focusable="false">
