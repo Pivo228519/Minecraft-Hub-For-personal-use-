@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.18.2';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.19';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.19: добавлено: «Мои серверы» — мониторинг сохранённых серверов (до 10), проверка всех сразу, история онлайна со sparkline, уведомления при появлении онлайна, автообновление.',
     'v10.18.2: добавлено: на главном экране карточка «Статус сервера» (проверка без захода в «Инструменты») и заметная кнопка перехода в панель «Инструменты».',
     'v10.18.1: улучшено: в «Статусе сервера» при онлайн-сервере показывается заметный счётчик «Сейчас играют: N из M всего» с реальным числом игроков; список ников онлайн под счётчиком.',
     'v10.18: добавлено: «Мои скины» в Мастерской (сохранение текущего скина в localStorage, до 12 слотов с миниатюрой, загрузка и удаление), недавние цвета (до 10) и ввод HEX; инструмент «Статус сервера» (api.mcsrvstat.us, онлайн/оффлайн, иконка, MOTD, версия, игроки, пинг).',
@@ -209,11 +210,20 @@ const toolsUi = {
     xpFrom: null, xpTo: null, xpOut: null,
     coordX: null, coordZ: null, coordOut: null,
     distX1: null, distZ1: null, distX2: null, distZ2: null, distOut: null,
-    areaW: null, areaL: null, areaH: null, areaOut: null
+    areaW: null, areaL: null, areaH: null, areaOut: null,
+    serverAddMine: null
 };
 const homeUi = {
-    serverAddr: null, serverCheck: null, serverOut: null, toolsBtn: null
+    serverAddr: null, serverCheck: null, serverOut: null, toolsBtn: null, myServersBtn: null, serverAddMine: null
 };
+const myServersUi = {
+    overlay: null, close: null, addr: null, add: null, refresh: null, checkNow: null,
+    notify: null, autoMin: null, list: null
+};
+let myServers = [];
+let serverHistory = {};
+let myServersAutoTimer = null;
+let myServersPrevOnline = {};
 const modsUi = {
     btn: $('modsBtn'), overlay: $('modsOverlay'), close: $('modsClose'),
     query: $('modsQuery'), searchBtn: $('modsSearchBtn'),
@@ -708,6 +718,7 @@ function updateBackButton() {
 }
 
 function openSheetKind() {
+    if (myServersUi.overlay && !myServersUi.overlay.hidden) return 'myservers';
     if (toolsUi.overlay && !toolsUi.overlay.hidden) return 'tools';
     if (bedrockDetailUi.overlay && !bedrockDetailUi.overlay.hidden) return 'bedrockdetail';
     if (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) return 'moddetail';
@@ -751,7 +762,8 @@ function closeTopSheet(fromPop) {
     if (!kind) return false;
     if (fromPop) closingFromPop = true;
     try {
-        if (kind === 'tools') closeTools();
+        if (kind === 'myservers') closeMyServers();
+        else if (kind === 'tools') closeTools();
         else if (kind === 'workshop') closeWorkshop();
         else if (kind === 'studio') closeStudio();
         else if (kind === 'gallery') closeGallery();
@@ -3774,7 +3786,7 @@ let workshopGesture = null;
 const workshopPointers = new Map();
 
 function anySheetOpen() {
-    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, ui.settingsOverlay, ui.favOverlay, ui.historyOverlay]
+    return [ui.passportOverlay, ui.avatarOverlay, ui.whatsNewOverlay, ui.galleryOverlay, ui.studioOverlay, ui.workshopOverlay, modsUi.overlay, modsUi.detailOverlay, bedrockUi.overlay, toolsUi.overlay, myServersUi.overlay, ui.settingsOverlay, ui.favOverlay, ui.historyOverlay]
         .some((el) => el && !el.hidden);
 }
 
@@ -4994,6 +5006,243 @@ function renderServerStatus(data, addr, outEl) {
         wrap.appendChild(plList);
     }
     outEl.appendChild(wrap);
+}
+
+/* v10.19: Мои серверы (мониторинг) */
+function getMyServers() {
+    try { const raw = readStorage('mc_servers'); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+}
+function saveMyServers(arr) {
+    try { writeStorage('mc_servers', JSON.stringify((arr || []).slice(0, 10))); } catch (e) {}
+}
+function getServerHistory() {
+    try { const raw = readStorage('mc_server_history'); const obj = raw ? JSON.parse(raw) : {}; return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {}; } catch (e) { return {}; }
+}
+function saveServerHistory(obj) {
+    try { writeStorage('mc_server_history', JSON.stringify(obj || {})); } catch (e) {}
+}
+function openMyServers() {
+    if (!myServersUi.overlay) return;
+    myServers = getMyServers();
+    serverHistory = getServerHistory();
+    myServersUi.overlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    pushSheet('myservers');
+    if (myServersUi.close) myServersUi.close.focus();
+    renderMyServers();
+    if (myServers.length) checkAllMyServers();
+    startMyServersAuto();
+}
+function closeMyServers() {
+    if (!myServersUi.overlay || myServersUi.overlay.hidden) return;
+    myServersUi.overlay.hidden = true;
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    stopMyServersAuto();
+}
+function addMyServer(addr) {
+    myServers = getMyServers();
+    addr = String(addr || '').trim();
+    if (!addr) { toast('Введи адрес сервера'); return; }
+    if (myServers.indexOf(addr) !== -1) { toast('Уже в списке'); if (myServersUi.addr) myServersUi.addr.value = ''; return; }
+    if (myServers.length >= 10) { toast('Максимум 10 серверов'); return; }
+    myServers.push(addr);
+    saveMyServers(myServers);
+    if (myServersUi.addr) myServersUi.addr.value = '';
+    toast('Добавлено: ' + addr);
+    renderMyServers();
+    checkAllMyServers();
+}
+function removeMyServer(addr) {
+    myServers = getMyServers();
+    myServers = myServers.filter((a) => a !== addr);
+    saveMyServers(myServers);
+    delete serverHistory[addr];
+    delete myServersPrevOnline[addr];
+    saveServerHistory(serverHistory);
+    if (window._myServerData) delete window._myServerData[addr];
+    renderMyServers();
+}
+async function fetchMyServer(addr) {
+    const url = 'https://api.mcsrvstat.us/3/' + encodeURIComponent(addr).replace(/%3A/g, ':').replace(/%2F/g, '/');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.json();
+}
+function recordServerHistory(addr, data) {
+    const online = !!(data && data.online);
+    let players = 0;
+    if (online && data && data.players) {
+        if (data.players.online != null) players = data.players.online;
+        else if (Array.isArray(data.players.list)) players = data.players.list.length;
+    }
+    const max = (data && data.players && data.players.max != null) ? data.players.max : null;
+    if (!serverHistory[addr]) serverHistory[addr] = [];
+    serverHistory[addr].push({ t: Date.now(), online: players, max: max });
+    if (serverHistory[addr].length > 48) serverHistory[addr] = serverHistory[addr].slice(-48);
+    saveServerHistory(serverHistory);
+}
+function notifyServerUp(addr) {
+    toast('Сервер ' + addr + ' онлайн');
+    try {
+        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Minecraft Hub', { body: 'Сервер ' + addr + ' онлайн' });
+        }
+    } catch (e) {}
+}
+async function checkAllMyServers() {
+    if (!myServers.length) { renderMyServers(); return; }
+    if (!window._myServerData) window._myServerData = {};
+    await Promise.allSettled(myServers.map(async (addr) => {
+        try {
+            const data = await fetchMyServer(addr);
+            const wasPrev = myServersPrevOnline[addr];
+            const nowOnline = !!(data && data.online);
+            if (wasPrev === false && nowOnline) notifyServerUp(addr);
+            myServersPrevOnline[addr] = nowOnline;
+            window._myServerData[addr] = data;
+            recordServerHistory(addr, data);
+        } catch (e) {
+            myServersPrevOnline[addr] = false;
+            window._myServerData[addr] = { online: false, error: true };
+        }
+    }));
+    renderMyServers();
+}
+function renderMyServers() {
+    if (!myServersUi.list) return;
+    myServersUi.list.innerHTML = '';
+    if (!myServers.length) {
+        const empty = document.createElement('p');
+        empty.className = 'passport-note';
+        empty.textContent = 'Список пуст. Добавь адрес сервера выше.';
+        myServersUi.list.appendChild(empty);
+        return;
+    }
+    myServers.forEach((addr) => {
+        const card = document.createElement('div');
+        card.className = 'my-server-card';
+        const data = (window._myServerData && window._myServerData[addr]) || null;
+        const online = !!(data && data.online);
+        const head = document.createElement('div');
+        head.className = 'my-server-head';
+        const dot = document.createElement('span');
+        dot.className = 'server-dot ' + (online ? 'on' : 'off');
+        head.appendChild(dot);
+        const title = document.createElement('strong');
+        title.textContent = addr;
+        head.appendChild(title);
+        const del = document.createElement('button');
+        del.className = 'small-btn';
+        del.textContent = 'Удалить';
+        del.addEventListener('click', () => removeMyServer(addr));
+        head.appendChild(del);
+        card.appendChild(head);
+        if (data && data.icon) {
+            const img = document.createElement('img');
+            img.className = 'server-icon';
+            img.src = data.icon;
+            img.alt = '';
+            card.appendChild(img);
+        }
+        let onlineCount = null, maxCount = null;
+        if (data && data.players) {
+            if (data.players.online != null) onlineCount = data.players.online;
+            else if (Array.isArray(data.players.list)) onlineCount = data.players.list.length;
+            if (data.players.max != null) maxCount = data.players.max;
+        }
+        if (online) {
+            const counter = document.createElement('div');
+            counter.className = 'server-players-counter';
+            const label = document.createElement('span');
+            label.className = 'server-players-counter-label';
+            label.textContent = 'Сейчас играют:';
+            counter.appendChild(label);
+            const num = document.createElement('span');
+            num.className = 'server-players-count';
+            num.textContent = (onlineCount != null ? String(onlineCount) : '?');
+            counter.appendChild(num);
+            const of = document.createElement('span');
+            of.className = 'server-players-counter-of';
+            of.textContent = 'из ' + (maxCount != null ? String(maxCount) : '?') + ' всего';
+            counter.appendChild(of);
+            card.appendChild(counter);
+        } else {
+            const off = document.createElement('p');
+            off.className = 'server-offline-text';
+            off.textContent = (data && data.error) ? 'Ошибка проверки' : 'Сервер оффлайн';
+            card.appendChild(off);
+        }
+        if (data && data.motd) {
+            const motd = (data.motd.clean || data.motd.html || []);
+            if (Array.isArray(motd) && motd.length) {
+                const motdEl = document.createElement('div');
+                motdEl.className = 'server-motd';
+                motd.forEach((line) => { const p = document.createElement('div'); p.textContent = String(line); motdEl.appendChild(p); });
+                card.appendChild(motdEl);
+            }
+        }
+        if (data && data.version) {
+            const v = document.createElement('div');
+            v.className = 'server-row';
+            const kk = document.createElement('span'); kk.className = 'server-key'; kk.textContent = 'Версия';
+            const vv = document.createElement('span'); vv.className = 'server-val'; vv.textContent = String(data.version);
+            v.appendChild(kk); v.appendChild(vv);
+            card.appendChild(v);
+        }
+        const hist = serverHistory[addr] || [];
+        if (hist.length > 1) {
+            const canvas = document.createElement('canvas');
+            canvas.className = 'my-server-sparkline';
+            canvas.width = 200; canvas.height = 40;
+            card.appendChild(canvas);
+            drawSparkline(canvas, hist);
+        }
+        myServersUi.list.appendChild(card);
+    });
+}
+function drawSparkline(canvas, points) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const vals = points.map((p) => (p && typeof p.online === 'number' ? p.online : 0));
+    const max = Math.max(1, ...vals);
+    const n = vals.length;
+    const step = w / (n > 1 ? (n - 1) : 1);
+    let color = '#7ef1ff';
+    try { color = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || color; } catch (e) {}
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    vals.forEach((v, i) => {
+        const x = i * step;
+        const y = h - (v / max) * (h - 4) - 2;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+}
+function startMyServersAuto() {
+    stopMyServersAuto();
+    const min = Math.min(10, Math.max(2, parseInt(myServersUi.autoMin && myServersUi.autoMin.value, 10) || 3));
+    if (myServersUi.autoMin) myServersUi.autoMin.value = String(min);
+    if (!myServers.length) return;
+    myServersAutoTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        checkAllMyServers();
+    }, min * 60 * 1000);
+}
+function stopMyServersAuto() {
+    if (myServersAutoTimer) { clearInterval(myServersAutoTimer); myServersAutoTimer = null; }
+}
+function requestMyServersNotify() {
+    try {
+        if (typeof Notification === 'undefined') { toast('Уведомления не поддерживаются'); return; }
+        Notification.requestPermission().then((p) => {
+            toast(p === 'granted' ? 'Уведомления включены' : 'Уведомления отключены');
+        }).catch(() => { toast('Уведомления отключены'); });
+    } catch (e) { toast('Уведомления не поддерживаются'); }
 }
 
 const MY_SKINS_KEY = 'mc_my_skins';
@@ -8406,8 +8655,9 @@ function cacheElements() {
     toolsUi.raidDiff = $('toolRaidDiff'); toolsUi.raidOmen = $('toolRaidOmen'); toolsUi.raidEdition = $('toolRaidEdition'); toolsUi.raidOut = $('toolRaidOut');
     toolsUi.villXp = $('toolVillXp'); toolsUi.villXpOut = $('toolVillXpOut');
     toolsUi.mineBlock = $('toolMineBlock'); toolsUi.mineTool = $('toolMineTool'); toolsUi.mineEff = $('toolMineEff'); toolsUi.mineHaste = $('toolMineHaste'); toolsUi.mineOut = $('toolMineOut');
-    toolsUi.serverAddr = $('toolServerAddr'); toolsUi.serverCheck = $('toolServerCheck'); toolsUi.serverRetry = $('toolServerRetry'); toolsUi.serverOut = $('toolServerOut');
-    homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn');
+    toolsUi.serverAddr = $('toolServerAddr'); toolsUi.serverCheck = $('toolServerCheck'); toolsUi.serverRetry = $('toolServerRetry'); toolsUi.serverOut = $('toolServerOut'); toolsUi.serverAddMine = $('toolServerAddMine');
+    homeUi.serverAddr = $('homeServerAddr'); homeUi.serverCheck = $('homeServerCheck'); homeUi.serverOut = $('homeServerOut'); homeUi.toolsBtn = $('homeToolsBtn'); homeUi.myServersBtn = $('homeMyServersBtn'); homeUi.serverAddMine = $('homeServerAddMine');
+    myServersUi.overlay = $('myServersOverlay'); myServersUi.close = $('myServersClose'); myServersUi.addr = $('myServersAddr'); myServersUi.add = $('myServersAdd'); myServersUi.refresh = $('myServersRefresh'); myServersUi.checkNow = $('myServersCheckNow'); myServersUi.notify = $('myServersNotify'); myServersUi.autoMin = $('myServersAutoMin'); myServersUi.list = $('myServersList');
     ui.workshopOverlay = $('workshopOverlay');
     ui.workshopClose = $('workshopClose');
     ui.workshopSub = $('workshopSub');
@@ -8700,6 +8950,17 @@ function bindEvents() {
     if (homeUi.serverCheck) homeUi.serverCheck.addEventListener('click', () => checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut));
     if (homeUi.serverAddr) homeUi.serverAddr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkServerStatusAt(homeUi.serverAddr, homeUi.serverOut); } });
     if (homeUi.toolsBtn) homeUi.toolsBtn.addEventListener('click', openTools);
+    if (homeUi.myServersBtn) homeUi.myServersBtn.addEventListener('click', openMyServers);
+    if (homeUi.serverAddMine) homeUi.serverAddMine.addEventListener('click', () => addMyServer(homeUi.serverAddr && homeUi.serverAddr.value));
+    if (toolsUi.serverAddMine) toolsUi.serverAddMine.addEventListener('click', () => addMyServer(toolsUi.serverAddr && toolsUi.serverAddr.value));
+    if (myServersUi.close) myServersUi.close.addEventListener('click', closeMyServers);
+    if (myServersUi.overlay) myServersUi.overlay.addEventListener('click', (e) => { if (e.target === myServersUi.overlay) closeMyServers(); });
+    if (myServersUi.add) myServersUi.add.addEventListener('click', () => addMyServer(myServersUi.addr && myServersUi.addr.value));
+    if (myServersUi.addr) myServersUi.addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMyServer(myServersUi.addr.value); } });
+    if (myServersUi.refresh) myServersUi.refresh.addEventListener('click', checkAllMyServers);
+    if (myServersUi.checkNow) myServersUi.checkNow.addEventListener('click', checkAllMyServers);
+    if (myServersUi.notify) myServersUi.notify.addEventListener('click', requestMyServersNotify);
+    if (myServersUi.autoMin) myServersUi.autoMin.addEventListener('change', startMyServersAuto);
     if (homeUi.serverAddr && !homeUi.serverAddr.value) {
         const savedHome = readStorage('mc_server_addr');
         if (savedHome) homeUi.serverAddr.value = savedHome;
