@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.20';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.21';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.21: добавлено: ИИ-перекраска текущего скина в мастерской (генерация по описанию с учётом исходного скина, откат через Undo).',
     'v10.20: улучшено: в Мастерской добавлен инструмент «Выделить», копирование/вставка/вырезание выделения, импорт PNG с подтверждением, экспорт и 3D-превью.',
     'v10.19: добавлено: «Мои серверы» — мониторинг сохранённых серверов (до 10), проверка всех сразу, история онлайна со sparkline, уведомления при появлении онлайна, автообновление.',
     'v10.18.2: добавлено: на главном экране карточка «Статус сервера» (проверка без захода в «Инструменты») и заметная кнопка перехода в панель «Инструменты».',
@@ -6762,6 +6763,66 @@ async function generateWorkshopSkin() {
         if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
     }
 }
+async function generateWorkshopRecolor() {
+    if (workshopAiBusy) return;
+    const promptRaw = ui.workshopAiPrompt ? ui.workshopAiPrompt.value.trim() : '';
+    if (!promptRaw) {
+        workshopAiSetHint('Сначала напиши описание для перекраски, например: рыцарь в красном плаще.');
+        if (ui.workshopAiPrompt) ui.workshopAiPrompt.focus();
+        return;
+    }
+    if (!workshopTex) {
+        workshopAiSetHint('Подожди, мастерская ещё загружает твой скин.');
+        return;
+    }
+    workshopAiBusy = true;
+    const btn = ui.workshopRecolorBtn;
+    const oldHtml = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Перекрашиваем…'; }
+    workshopAiSetHint('ИИ перекрашивает текущий скин по описанию. Канал текстовый: форма и расположение частей сохраняются приблизительно. До минуты.');
+    try {
+        const translated = translateSkinPrompt(promptRaw);
+        const colors = workshopTopColors();
+        const colorText = colors.length ? 'original colors ' + colors.join(' ') + ', ' : '';
+        const scene = (translated ? translated + ', ' : '') + promptRaw + ', ' + colorText + 'minecraft skin recolor, keep same character shape and part layout, full body, front view, centered, plain solid light gray background, no text, no logo';
+        const seed = Math.floor(Math.random() * 1000000000);
+        const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
+            '?width=512&height=512&seed=' + seed + '&nologo=true';
+        const img = await loadImageSafe(url, 90000);
+        if (!img) throw new Error('img');
+        workshopSnapshot();
+        paintWorkshopFromImage(img);
+        drawWorkshop();
+        syncWorkshopModel();
+        workshopAutosaveSoon();
+        workshopAiSetHint('Готово. Скин перекрашен. Откат — кнопка «Отменить».');
+        notify('ИИ-перекраска готова');
+        haptic('medium');
+    } catch (e) {
+        const ok = await workshopFallbackCatalogSkin(promptRaw);
+        if (!ok) {
+            workshopAiSetHint('Не получилось. Сервис картинок мог дать лимит (одна картинка в 45 секунд) или пропала сеть. Подожди минуту и нажми ещё раз.');
+            notify('Перекраска не получилась. Попробуй ещё раз через минуту.');
+        }
+    } finally {
+        workshopAiBusy = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = oldHtml; }
+    }
+}
+function workshopTopColors() {
+    if (!workshopTex) return [];
+    try {
+        const ctx = workshopTex.getContext('2d');
+        const data = ctx.getImageData(0, 0, 64, 64).data;
+        const counts = {};
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 128) continue;
+            const hex = '#' + [data[i], data[i + 1], data[i + 2]].map((n) => n.toString(16).padStart(2, '0')).join('');
+            counts[hex] = (counts[hex] || 0) + 1;
+        }
+        return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map((e) => e[0]);
+    } catch (e) { return []; }
+}
 function paintWorkshopFromImage(img) {
     const ctx = workshopTex.getContext('2d');
     if (!ctx) return;
@@ -8720,6 +8781,7 @@ function cacheElements() {
     ui.workshopBtn = $('workshopBtn');
     ui.workshopAiPrompt = $('workshopAiPrompt');
     ui.workshopAiBtn = $('workshopAiBtn');
+    ui.workshopRecolorBtn = $('workshopRecolorBtn');
     ui.workshopAiHint = $('workshopAiHint');
     ui.toolsBtn = $('toolsBtn');
     ui.shortcutsOverlay = $('shortcutsOverlay');
@@ -9001,6 +9063,7 @@ function bindEvents() {
         }
     });
     if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
+    if (ui.workshopRecolorBtn) ui.workshopRecolorBtn.addEventListener('click', generateWorkshopRecolor);
     if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
     });
