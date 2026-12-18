@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
     // Fake https origin served from APK assets, so the hub keeps a secure origin offline.
     private static final String ASSET_HOST = "appassets.androidplatform.net";
     private static final String LOCAL_URL = "https://" + ASSET_HOST + "/index.html";
-    private static final String UA_SUFFIX = " MinecraftHubApp/1.9";
+    private static final String UA_SUFFIX = " MinecraftHubApp/1.10";
     private static final int REQ_FILE = 1001;
     private static final int REQ_STORAGE = 1002;
     private static final long LOAD_TIMEOUT_MS = 18000L;
@@ -323,6 +323,11 @@ public class MainActivity extends Activity {
 
         webView.setBackgroundColor(Color.parseColor("#060913"));
         webView.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        webView.setHorizontalScrollBarEnabled(false);
+        s.setUseWideViewPort(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         if (Build.VERSION.SDK_INT >= 26) {
             webView.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         }

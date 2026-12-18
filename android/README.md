@@ -1,14 +1,14 @@
 # Minecraft Hub — Android-приложение
 
 Нативное приложение-обёртка для личного веб-хаба Minecraft Hub.
-Пакет: `com.pivo228519.minecrafthub`, название: **Minecraft Hub**, версия: **1.9** (versionCode 10), автор: Pivo228519.
+Пакет: `com.pivo228519.minecrafthub`, название: **Minecraft Hub**, версия: **1.10** (versionCode 11), автор: Pivo228519.
 
 ## Что внутри
 
 | Возможность | Как сделано |
 | --- | --- |
 | Актуальная версия хаба | WebView открывает живой сайт `https://pivo228519.github.io/Minecraft-Hub-For-personal-use-/`. Обновления сайта подхватываются сами, переустановка APK не нужна. |
-| Офлайн-режим | Веб-файлы хаба вшиты в `assets/site` (копия сайта на момент сборки, сейчас v10.29). Если при запуске нет сети, приложение сразу открывает вшитую копию с адреса `https://appassets.androidplatform.net/index.html`. Сервис-воркер сайта для вшитой копии отключён. |
+| Офлайн-режим | Веб-файлы хаба вшиты в `assets/site` (копия сайта на момент сборки, сейчас v10.30). Если при запуске нет сети, приложение сразу открывает вшитую копию с адреса `https://appassets.androidplatform.net/index.html`. Сервис-воркер сайта для вшитой копии отключён. |
 | Экран ошибки и таймаут | Пока идёт загрузка, показан экран «Загружаем Minecraft Hub…» вместо чёрной пустоты. Если живой сайт не загрузился за 18 секунд или вернул ошибку сети/HTTP, появляется экран «Не удалось загрузить Minecraft Hub» с кнопками «Повторить» и «Открыть офлайн-копию». При успешной загрузке экран исчезает. |
 | Кнопка «Назад» | Внутри шторок хаба закрывает верхнюю шторку (через историю хаба или крестик шторки). На главном экране закрывает приложение. |
 | Ярлыки на иконке | Долгое нажатие на иконку: «Инструменты», «Моды», «Мастерская». |
@@ -39,7 +39,7 @@ android/
 export ANDROID_SDK_ROOT=$HOME/android-sdk
 export JAVA_HOME=$HOME/tools/jdk-17.0.21.1+2
 bash android/tools/build.sh
-# результат: android/build/Minecraft-Hub-1.9.apk
+# результат: android/build/Minecraft-Hub-1.10.apk
 ```
 
 Пересобрать иконки: `PYTHONPATH=~/pylib python3 android/tools/make_icons.py`
@@ -58,5 +58,5 @@ bash android/tools/build.sh
 ## Релизы
 
 Workflow `.github/workflows/android-release.yml` собирает APK при пуше в `main`
-(изменения в `android/**`) и публикует его в GitHub Releases под тегом `android-v1.9`
-файлом `Minecraft-Hub-1.9.apk`. Для новой версии поменяйте `TAG`, `APK` и версию в `tools/build.sh`.
+(изменения в `android/**`) и публикует его в GitHub Releases под тегом `android-v1.10`
+файлом `Minecraft-Hub-1.10.apk`. Для новой версии поменяйте `TAG`, `APK` и версию в `tools/build.sh`.
