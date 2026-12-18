@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.21">
+    <meta name="app-version" content="10.22">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -578,6 +578,7 @@
                 <button class="studio-chip" type="button" id="modsSrcCurse">CurseForge <svg class="ic" aria-hidden="true"><use href="#i-external"></use></svg></button>
                 <button class="studio-chip" type="button" id="modsSrcInside">Minecraft Inside <svg class="ic" aria-hidden="true"><use href="#i-external"></use></svg></button>
             </div>
+            <button class="small-btn wide" id="modsOpenPacks" type="button" style="margin:8px 0">Сборки модов (.mrpack)</button>
             <div class="mods-list" id="modsList"></div>
             <button class="small-btn" id="modsResetBtn" type="button" style="margin:8px 0">Сбросить фильтры</button>
             <button class="gallery-more" id="modsMore" type="button" hidden>Показать ещё</button>
@@ -696,6 +697,55 @@
                 <button class="small-btn" id="bedrockDetailRetry" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg> Ещё раз</button>
             </div>
             <p class="passport-note">Файл берётся из последнего релиза проекта на GitHub. В игре открой файл — аддон установится сам.</p>
+        </div>
+    </div>
+
+    <div class="sheet-backdrop" id="modpacksOverlay" hidden>
+        <div class="passport-sheet mods-sheet" role="dialog" aria-modal="true" aria-labelledby="modpacksTitle">
+            <button class="sheet-close" id="modpacksClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="modpacksTitle"><svg class="ic" aria-hidden="true"><use href="#i-bolt"></use></svg> Сборки модов</h2>
+            <div class="passport-sub" id="modpacksSub">Создай сборку, добавь моды из Modrinth, скачай .mrpack для Modrinth App / Prism Launcher.</div>
+            <div id="mpListView">
+                <div class="mods-search">
+                    <input type="text" id="mpPackName" placeholder="Название сборки…" maxlength="40" autocomplete="off" spellcheck="false">
+                    <select id="mpMcVersion" class="mods-native" style="width:auto">
+                        <option value="1.21.1">1.21.1</option>
+                        <option value="1.21">1.21</option>
+                        <option value="1.20.6">1.20.6</option>
+                        <option value="1.20.4">1.20.4</option>
+                        <option value="1.20.1">1.20.1</option>
+                        <option value="1.19.4">1.19.4</option>
+                        <option value="1.19.2">1.19.2</option>
+                    </select>
+                    <select id="mpLoader" class="mods-native" style="width:auto">
+                        <option value="fabric">Fabric</option>
+                        <option value="quilt">Quilt</option>
+                        <option value="neoforge">NeoForge</option>
+                        <option value="forge">Forge</option>
+                    </select>
+                    <button class="main-btn mods-go" id="mpCreateBtn" type="button">Создать</button>
+                </div>
+                <div id="mpPacksList" class="mods-list"></div>
+            </div>
+            <div id="mpDetailView" hidden>
+                <button class="small-btn" id="mpBackBtn" type="button" style="margin:8px 0">← К списку</button>
+                <h3 id="mpDetailTitle" class="passport-title" style="font-size:18px"></h3>
+                <div class="passport-sub" id="mpDetailSub"></div>
+                <div class="mods-search" style="margin-top:8px">
+                    <input type="text" id="mpSearchQuery" placeholder="Поиск мода для добавления…" maxlength="60" autocomplete="off" spellcheck="false">
+                    <button class="main-btn mods-go" id="mpSearchBtn" type="button">Найти</button>
+                </div>
+                <div id="mpSearchResults" class="mods-list"></div>
+                <h3 class="passport-title" style="font-size:16px;margin-top:12px">Моды в сборке (<span id="mpModCount">0</span>)</h3>
+                <div id="mpModsList" class="mods-list"></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+                    <button class="main-btn" id="mpExportBtn" type="button">Скачать .mrpack</button>
+                    <button class="small-btn" id="mpCopyBtn" type="button">Копировать список</button>
+                    <button class="small-btn" id="mpDeleteBtn" type="button">Удалить сборку</button>
+                </div>
+                <div class="gallery-status" id="mpStatus" role="status" aria-live="polite"></div>
+            </div>
+            <p class="passport-note">.mrpack импортируется в Modrinth App / Prism Launcher. Если у сборки нет модов или не выбрана версия/загрузчик — экспорт недоступен.</p>
         </div>
     </div>
 

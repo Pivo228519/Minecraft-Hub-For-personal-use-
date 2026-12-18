@@ -77,13 +77,14 @@ const GEAR_LABELS = {
     elytra: icon('ban') + 'Снять плащ'
 };
 
-const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.21';
+const APP_VERSION = window.__appVersion || (document.querySelector('meta[name="app-version"]') || {}).content || '10.22';
 const SEEN_KEY = 'mc_seen_version';
 const CLOUD_KEYS = [NICK_KEY, HISTORY_KEY, THEME_KEY, BLUR_KEY, FAV_KEY];
 const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.22: добавлено: раздел «Сборки модов» — создание сборки, добавление модов из Modrinth, экспорт .mrpack, копирование списка.',
     'v10.21: добавлено: ИИ-перекраска текущего скина в мастерской (генерация по описанию с учётом исходного скина, откат через Undo).',
     'v10.20: улучшено: в Мастерской добавлен инструмент «Выделить», копирование/вставка/вырезание выделения, импорт PNG с подтверждением, экспорт и 3D-превью.',
     'v10.19: добавлено: «Мои серверы» — мониторинг сохранённых серверов (до 10), проверка всех сразу, история онлайна со sparkline, уведомления при появлении онлайна, автообновление.',
@@ -244,6 +245,255 @@ const modsUi = {
 const MOD_DETAIL = { hit: null, full: null, translated: null, showRu: false, trigger: null };
 const MODS = { source: 'modrinth', query: '', offset: 0, total: 0, loading: false, fetched: false, seen: new Set() };
 let modsTrigger = null;
+const mpUi = {
+    overlay: $('modpacksOverlay'), close: $('modpacksClose'),
+    packsList: $('mpPacksList'), packName: $('mpPackName'), mcVersion: $('mpMcVersion'), loader: $('mpLoader'), createBtn: $('mpCreateBtn'),
+    listView: $('mpListView'), detailView: $('mpDetailView'), backBtn: $('mpBackBtn'), detailTitle: $('mpDetailTitle'), detailSub: $('mpDetailSub'),
+    searchQuery: $('mpSearchQuery'), searchBtn: $('mpSearchBtn'), searchResults: $('mpSearchResults'),
+    modsList: $('mpModsList'), modCount: $('mpModCount'), exportBtn: $('mpExportBtn'), copyBtn: $('mpCopyBtn'), deleteBtn: $('mpDeleteBtn'), status: $('mpStatus')
+};
+let mpPacks = [];
+let mpActiveId = null;
+function mpLoad() {
+    try { mpPacks = JSON.parse(localStorage.getItem('mc_modpacks') || '[]'); } catch (e) { mpPacks = []; }
+    try { mpActiveId = localStorage.getItem('mc_modpack_active') || null; } catch (e) { mpActiveId = null; }
+}
+function mpSave() {
+    try { localStorage.setItem('mc_modpacks', JSON.stringify(mpPacks)); } catch (e) {}
+    try { if (mpActiveId) localStorage.setItem('mc_modpack_active', mpActiveId); else localStorage.removeItem('mc_modpack_active'); } catch (e) {}
+}
+function mpActive() { return mpPacks.find(p => p.id === mpActiveId) || null; }
+function mpSetStatus(text) { if (mpUi.status) mpUi.status.textContent = text || ''; }
+function openModpacks() { mpLoad(); if (mpUi.overlay) mpUi.overlay.hidden = false; mpShowList(); }
+function closeModpacks() { if (mpUi.overlay) mpUi.overlay.hidden = true; }
+function mpShowList() { if (mpUi.listView) mpUi.listView.hidden = false; if (mpUi.detailView) mpUi.detailView.hidden = true; mpRenderPacks(); }
+function mpRenderPacks() {
+    const el = mpUi.packsList; if (!el) return;
+    el.innerHTML = '';
+    if (!mpPacks.length) { el.innerHTML = '<div class="gallery-error-text">Сборок пока нет. Создай первую выше.</div>'; return; }
+    mpPacks.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'small-btn wide';
+        btn.style.textAlign = 'left';
+        btn.textContent = p.name + ' — ' + p.mcVersion + ' / ' + p.loader + ' (' + (p.mods||[]).length + ' модов)';
+        btn.addEventListener('click', () => mpSelectPack(p.id));
+        el.appendChild(btn);
+    });
+}
+function mpSelectPack(id) {
+    mpActiveId = id; mpSave();
+    const p = mpActive(); if (!p) return;
+    if (mpUi.listView) mpUi.listView.hidden = true;
+    if (mpUi.detailView) mpUi.detailView.hidden = false;
+    if (mpUi.detailTitle) mpUi.detailTitle.textContent = p.name;
+    if (mpUi.detailSub) mpUi.detailSub.textContent = p.mcVersion + ' / ' + p.loader;
+    mpRenderMods();
+    if (mpUi.searchResults) mpUi.searchResults.innerHTML = '';
+    mpSetStatus('');
+}
+function mpCreatePack() {
+    const name = (mpUi.packName && mpUi.packName.value.trim()) || '';
+    if (!name) { mpSetStatus('Введи название сборки'); return; }
+    if (mpPacks.length >= 5) { mpSetStatus('Максимум 5 сборок. Удали одну.'); return; }
+    const p = { id: 'mp_' + Date.now(), name: name, mcVersion: mpUi.mcVersion.value, loader: mpUi.loader.value, mods: [], created: Date.now() };
+    mpPacks.push(p); mpActiveId = p.id; mpSave();
+    if (mpUi.packName) mpUi.packName.value = '';
+    mpSelectPack(p.id);
+}
+function mpRenderMods() {
+    const p = mpActive(); if (!p) return;
+    const el = mpUi.modsList; if (!el) return;
+    el.innerHTML = '';
+    (p.mods||[]).forEach((m, idx) => {
+        const div = document.createElement('div');
+        div.className = 'mod-card';
+        const t = document.createElement('div'); t.className = 'mod-card-title'; t.textContent = m.title; div.appendChild(t);
+        const meta = document.createElement('div'); meta.className = 'mod-card-meta'; meta.textContent = m.versionNumber + ' · ' + (m.fileSize ? Math.round(m.fileSize/1024) + ' КБ' : ''); div.appendChild(meta);
+        const rm = document.createElement('button'); rm.className = 'small-btn'; rm.textContent = 'Удалить';
+        rm.addEventListener('click', () => { p.mods.splice(idx,1); mpSave(); mpRenderMods(); });
+        div.appendChild(rm);
+        el.appendChild(div);
+    });
+    if (mpUi.modCount) mpUi.modCount.textContent = (p.mods||[]).length;
+}
+async function mpSearchMods() {
+    const q = mpUi.searchQuery ? mpUi.searchQuery.value.trim() : '';
+    const p = mpActive(); if (!p) return;
+    if (!q) { mpSetStatus('Введи запрос'); return; }
+    mpSetStatus('Ищем моды…');
+    try {
+        const facets = JSON.stringify([['project_type:mod'], ['versions:' + p.mcVersion], ['categories:' + p.loader]]);
+        const url = 'https://api.modrinth.com/v2/search?query=' + encodeURIComponent(q) + '&facets=' + encodeURIComponent(facets) + '&limit=20';
+        const res = await fetch(url, { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION } });
+        const data = await res.json();
+        const hits = (data && data.hits) || [];
+        const el = mpUi.searchResults; if (!el) return;
+        el.innerHTML = '';
+        if (!hits.length) { mpSetStatus('Ничего не найдено'); return; }
+        hits.forEach(h => {
+            const div = document.createElement('div');
+            div.className = 'mod-card';
+            const t = document.createElement('div'); t.className = 'mod-card-title'; t.textContent = h.title || h.slug; div.appendChild(t);
+            const meta = document.createElement('div'); meta.className = 'mod-card-meta'; meta.textContent = h.description || ''; div.appendChild(meta);
+            const btn = document.createElement('button'); btn.className = 'small-btn'; btn.textContent = 'Добавить';
+            btn.addEventListener('click', () => mpAddMod(h, p));
+            div.appendChild(btn);
+            el.appendChild(div);
+        });
+        mpSetStatus('');
+    } catch (e) { mpSetStatus('Нет связи с Modrinth'); }
+}
+async function mpAddMod(hit, pack) {
+    mpSetStatus('Добавляем…');
+    try {
+        const url = 'https://api.modrinth.com/v2/project/' + encodeURIComponent(hit.project_id || hit.slug) + '/version?game_versions=' + encodeURIComponent(JSON.stringify([pack.mcVersion])) + '&loaders=' + encodeURIComponent(JSON.stringify([pack.loader]));
+        const res = await fetch(url, { headers: { 'User-Agent': 'MinecraftHub/' + APP_VERSION } });
+        const versions = await res.json();
+        if (!Array.isArray(versions) || !versions.length) { mpSetStatus('Нет подходящей версии'); return; }
+        const v = versions[0];
+        const file = (v.files && (v.files.find(f => f.primary) || v.files[0])) || null;
+        if (!file) { mpSetStatus('Нет файла'); return; }
+        if (pack.mods.some(m => m.projectId === (hit.project_id || hit.slug))) { mpSetStatus('Уже в сборке'); return; }
+        pack.mods.push({
+            projectId: hit.project_id || hit.slug,
+            slug: hit.slug,
+            title: hit.title || hit.slug,
+            icon: hit.icon_url,
+            versionId: v.id,
+            versionNumber: v.version_number,
+            fileName: file.filename,
+            url: file.url,
+            sha1: file.hashes && file.hashes.sha1,
+            sha512: file.hashes && file.hashes.sha512,
+            fileSize: file.size
+        });
+        mpSave(); mpRenderMods(); mpSetStatus('Добавлено: ' + (hit.title || hit.slug));
+    } catch (e) { mpSetStatus('Не удалось добавить'); }
+}
+function mpDeletePack() {
+    const p = mpActive(); if (!p) return;
+    if (!window.confirm('Удалить сборку «' + p.name + '»?')) return;
+    mpPacks = mpPacks.filter(x => x.id !== p.id);
+    mpActiveId = mpPacks.length ? mpPacks[0].id : null;
+    mpSave();
+    if (mpActiveId) mpSelectPack(mpActiveId); else mpShowList();
+}
+function mpCopyList() {
+    const p = mpActive(); if (!p) return;
+    const text = (p.mods||[]).map(m => m.title + ' — ' + m.versionNumber + ' — https://modrinth.com/mod/' + (m.slug||'')).join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => mpSetStatus('Скопировано')).catch(() => mpSetStatus('Не удалось скопировать'));
+    else mpSetStatus('Буфер недоступен');
+}
+function mpCrc32(data) {
+    let crc = 0xFFFFFFFF;
+    const table = (function(){ const t=[]; for(let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[i]=c>>>0; } return t; })();
+    for (let i=0;i<data.length;i++) crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function createZip(entries) {
+    const encoder = new TextEncoder();
+    const records = [];
+    let offset = 0;
+    for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.name);
+        const data = entry.data instanceof Uint8Array ? entry.data : new Uint8Array(entry.data);
+        const crc = mpCrc32(data);
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const dv = new DataView(localHeader.buffer);
+        dv.setUint32(0, 0x04034b50, true);
+        dv.setUint16(4, 20, true);
+        dv.setUint16(6, 0, true);
+        dv.setUint16(8, 0, true);
+        dv.setUint16(10, 0, true);
+        dv.setUint16(12, 0, true);
+        dv.setUint32(14, crc, true);
+        dv.setUint32(18, data.length, true);
+        dv.setUint32(22, data.length, true);
+        dv.setUint16(26, nameBytes.length, true);
+        dv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+        records.push({ nameBytes: nameBytes, data: data, crc: crc, offset: offset, localHeader: localHeader });
+        offset += localHeader.length + data.length;
+    }
+    const centralChunks = [];
+    let centralSize = 0;
+    for (const rec of records) {
+        const cd = new Uint8Array(46 + rec.nameBytes.length);
+        const dv = new DataView(cd.buffer);
+        dv.setUint32(0, 0x02014b50, true);
+        dv.setUint16(4, 20, true);
+        dv.setUint16(6, 20, true);
+        dv.setUint16(8, 0, true);
+        dv.setUint16(10, 0, true);
+        dv.setUint16(12, 0, true);
+        dv.setUint16(14, 0, true);
+        dv.setUint32(16, rec.crc, true);
+        dv.setUint32(20, rec.data.length, true);
+        dv.setUint32(24, rec.data.length, true);
+        dv.setUint16(28, rec.nameBytes.length, true);
+        dv.setUint16(30, 0, true);
+        dv.setUint16(32, 0, true);
+        dv.setUint16(34, 0, true);
+        dv.setUint16(36, 0, true);
+        dv.setUint32(38, 0, true);
+        dv.setUint32(42, rec.offset, true);
+        cd.set(rec.nameBytes, 46);
+        centralChunks.push(cd);
+        centralSize += cd.length;
+    }
+    const centralOffset = offset;
+    const eocd = new Uint8Array(22);
+    const dv2 = new DataView(eocd.buffer);
+    dv2.setUint32(0, 0x06054b50, true);
+    dv2.setUint16(4, 0, true);
+    dv2.setUint16(6, 0, true);
+    dv2.setUint16(8, records.length, true);
+    dv2.setUint16(10, records.length, true);
+    dv2.setUint32(12, centralSize, true);
+    dv2.setUint32(16, centralOffset, true);
+    dv2.setUint16(20, 0, true);
+    const total = centralOffset + centralSize + 22;
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const rec of records) { out.set(rec.localHeader, pos); pos += rec.localHeader.length; out.set(rec.data, pos); pos += rec.data.length; }
+    for (const cd of centralChunks) { out.set(cd, pos); pos += cd.length; }
+    out.set(eocd, pos);
+    return out;
+}
+async function mpExport() {
+    const p = mpActive(); if (!p) return;
+    if (!p.mods || !p.mods.length) { mpSetStatus('Добавь хотя бы один мод'); return; }
+    mpSetStatus('Собираем .mrpack…');
+    const loaderDepKey = p.loader === 'fabric' ? 'fabric-loader' : (p.loader === 'quilt' ? 'quilt-loader' : p.loader);
+    const loaderVersion = 'latest';
+    const index = {
+        formatVersion: 1,
+        game: 'minecraft',
+        versionId: p.mcVersion + '-' + p.loader,
+        name: p.name,
+        summary: '',
+        dependencies: { minecraft: p.mcVersion },
+        files: (p.mods||[]).map(m => ({
+            path: 'mods/' + m.fileName,
+            hashes: { sha1: m.sha1, sha512: m.sha512 },
+            env: { client: 'required', server: 'required' },
+            downloads: [m.url],
+            fileSize: m.fileSize || 0
+        }))
+    };
+    index.dependencies[loaderDepKey] = loaderVersion;
+    const indexBytes = new TextEncoder().encode(JSON.stringify(index, null, 2));
+    const zipBytes = createZip([{ name: 'modrinth.index.json', data: indexBytes }]);
+    const blob = new Blob([zipBytes], { type: 'application/zip' });
+    const safe = (p.name || 'modpack').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'modpack';
+    const fileName = safe + '.mrpack';
+    const objUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objUrl; link.download = fileName;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+    mpSetStatus('Скачано: ' + fileName);
+}
 
 const bedrockUi = {
     btn: $('bedrockBtn'), overlay: $('bedrockOverlay'), close: $('bedrockClose'),
@@ -9182,6 +9432,16 @@ function bindEvents() {
     ui.passportBtn.addEventListener('click', openPassport);
 if (modsUi.btn) modsUi.btn.addEventListener('click', openMods);
 if (modsUi.close) modsUi.close.addEventListener('click', closeMods);
+if (document.getElementById('modsOpenPacks')) document.getElementById('modsOpenPacks').addEventListener('click', openModpacks);
+if (mpUi.close) mpUi.close.addEventListener('click', closeModpacks);
+if (mpUi.createBtn) mpUi.createBtn.addEventListener('click', mpCreatePack);
+if (mpUi.backBtn) mpUi.backBtn.addEventListener('click', mpShowList);
+if (mpUi.searchBtn) mpUi.searchBtn.addEventListener('click', mpSearchMods);
+if (mpUi.searchQuery) mpUi.searchQuery.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); mpSearchMods(); } });
+if (mpUi.exportBtn) mpUi.exportBtn.addEventListener('click', mpExport);
+if (mpUi.copyBtn) mpUi.copyBtn.addEventListener('click', mpCopyList);
+if (mpUi.deleteBtn) mpUi.deleteBtn.addEventListener('click', mpDeletePack);
+mpLoad();
 if (modsUi.searchBtn) modsUi.searchBtn.addEventListener('click', () => loadMods(true));
 if (modsUi.query) modsUi.query.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); loadMods(true); } });
     [modsUi.category, modsUi.loader, modsUi.version, modsUi.sort].forEach(sel => sel && sel.addEventListener('change', () => {
