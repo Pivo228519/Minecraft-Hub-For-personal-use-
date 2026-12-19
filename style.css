@@ -850,7 +850,7 @@ h1 {
 .studio-chip.is-active {
     border-color: var(--primary);
     color: var(--primary);
-    background: rgba(111, 233, 255, 0.14);
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
     box-shadow: inset 0 0 0 1px var(--primary);
 }
 .studio-chip[disabled] { opacity: 0.4; }
@@ -1108,6 +1108,8 @@ h1 {
         inset 0 -2px 6px rgba(0, 60, 90, 0.18);
 }
 /* Тёмная тема: чистая заливка без белой обводки, как у соседних кнопок. */
+[data-theme="dark"] .main-btn { color: #00141c; }
+[data-theme="dark"] .animation-btn { color: #ffffff; }
 [data-theme="dark"] .animation-btn {
     background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 48%),
@@ -1137,7 +1139,7 @@ h1 {
 .gallery-tab.is-active, .studio-chip.is-active, .avatar-mode.is-active, .tool-btn.is-active {
     background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.02)),
-        rgba(111, 233, 255, 0.08);
+        color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
 /* Оптимизация без изменения вида: скрытые окна не участвуют в рендере,
@@ -1329,8 +1331,10 @@ body.no-blur .app-container { animation: none; }
 .mods-pick.is-open .mods-pick-caret { transform: rotate(180deg); opacity: 1; }
 .mods-pick.is-changed .mods-pick-value { color: var(--primary); }
 .mods-filter.is-open { z-index: 30; }
+.mods-filter { position: relative; max-width: 100%; }
 .mods-menu {
     position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30;
+    max-width: 100%; box-sizing: border-box;
     max-height: 0; opacity: 0; overflow: hidden;
     border-radius: 18px; pointer-events: none;
     transform: translateY(-8px) scale(.97);
@@ -1368,7 +1372,7 @@ body.no-blur .mods-menu-list, body.no-blur .mods-pick { backdrop-filter: none; -
 /* Без размытия: прозрачность ОСТАЁТСЯ (как просил пользователь).
    Окна полупрозрачные, но плотнее обычных, чтобы текст под ними не спорил с верхним.
    Тяжёлое размытие (backdrop-filter) по-прежнему выключено правилом выше — это и экономит батарею. */
-body.no-blur .passport-sheet { background: linear-gradient(165deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 42%, rgba(255,255,255,.10)), rgba(28,38,58,.94); }
+body.no-blur .passport-sheet, body.no-blur .settings-sheet { background: linear-gradient(165deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 42%, rgba(255,255,255,.10)), rgba(28,38,58,.94); }
 body.no-blur .app-container { background: linear-gradient(155deg, rgba(255,255,255,.20), rgba(255,255,255,.06) 38%, rgba(255,255,255,.09)), rgba(22,30,46,.55); }
 body.no-blur .viewer-container.open, body.no-blur .viewer-container { background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(16,22,36,.55); }
 body.no-blur[data-theme="dark"] .passport-sheet { background: linear-gradient(165deg, rgba(255,255,255,.06), rgba(255,255,255,.01) 45%), rgba(7,10,17,.92); }
@@ -1982,7 +1986,7 @@ img, canvas { max-width: 100%; }
 }
 
 .sheet-backdrop {
-    background: rgba(0, 0, 0, 0.35);
+    background: rgba(0, 0, 0, 0.45);
     backdrop-filter: blur(12px) saturate(140%);
     -webkit-backdrop-filter: blur(12px) saturate(140%);
 }
@@ -1994,6 +1998,7 @@ img, canvas { max-width: 100%; }
 .link-btn,
 .mods-pick,
 .mods-option {
+    color: var(--text);
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06)), var(--glass-soft);
     border: 1px solid var(--glass-border-color);
     border-radius: 14px;
@@ -2129,7 +2134,7 @@ body.no-blur .theme-btn { background: var(--glass-soft); }
 body.no-blur input,
 body.no-blur textarea,
 body.no-blur select { background: var(--input); }
-body.no-blur .sheet-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(0, 0, 0, 0.55); }
+body.no-blur .sheet-backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(0, 0, 0, 0.65); }
 
 @media (prefers-reduced-motion: reduce) {
     .small-btn::after,

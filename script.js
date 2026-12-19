@@ -771,6 +771,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.31: исправлено: цвет текста кнопок читается во всех темах (включая no-blur); панели «Что нового» и настроек сделаны плотнее; акцент в настройках синхронизирован с применённым; язык — стеклянный выпадающий список.',
     'v10.30: исправлено: страницу нельзя сдвинуть вбок на Android WebView — добавлены overflow-x: clip для html/body, ограничены широкие и фиксированные слои.',
     'v10.29: исправлено: кнопка настроек снова в левом верхнем углу и открывает настройки (исключена из общего блока liquid glass, сохранены position/radius/overflow); экран загрузки центрируется через абсолютный блок, логотип ограничен до 220px.',
     'v10.28: исправлено: в Android WebView убраны артефакты вложенного размытия — blur оставлен только у верхних слоёв (.app-container, .sheet-backdrop, .passport-sheet, .toast), кнопки, поля и карточки внутри них используют полупрозрачный градиент, рамку и внутреннюю подсветку без blur; режим no-blur сохранён.',
@@ -1428,6 +1429,40 @@ function applyCustomTheme() {
         }
     } catch (e) {}
 }
+function rgbToHex(color) {
+    if (!color) return '';
+    const m = color.trim().match(/^#([0-9a-f]{3,8})$/i);
+    if (m) {
+        let h = m[1];
+        if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+        return '#' + h.slice(0, 6).toLowerCase();
+    }
+    const nums = color.match(/\d+/g);
+    if (!nums || nums.length < 3) return '';
+    return '#' + nums.slice(0, 3).map((n) => Math.max(0, Math.min(255, +n)).toString(16).padStart(2, '0')).join('');
+}
+function syncCustomThemeInputs() {
+    const customBg = document.getElementById('customBgColor');
+    const customAccent = document.getElementById('customAccentColor');
+    try {
+        const raw = readStorage(CUSTOM_THEME_KEY);
+        const data = raw ? JSON.parse(raw) : null;
+        if (data) {
+            if (customBg && data.bg) customBg.value = data.bg;
+            if (customAccent && data.accent) customAccent.value = data.accent;
+            return;
+        }
+    } catch (e) {}
+    // Если своих цветов ещё нет — показываем реально применённый акцент.
+    try {
+        const primary = getComputedStyle(document.body).getPropertyValue('--primary').trim();
+        const hex = rgbToHex(primary);
+        if (customAccent && hex) customAccent.value = hex;
+        const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+        const bgHex = rgbToHex(bg);
+        if (customBg && bgHex) customBg.value = bgHex;
+    } catch (e) {}
+}
 function applyTheme(theme, persist) {
     if (persist === undefined) persist = true;
     if (theme === 'light') theme = 'standard';
@@ -1529,6 +1564,7 @@ function initTheme() {
     if (saved) themeUserChosen = true;
     const hadSaved = !!saved;
     applyTheme(THEMES.includes(saved) ? saved : 'classic', hadSaved);
+    syncCustomThemeInputs();
     const customRow = document.getElementById('customThemeRow');
     if (customRow) customRow.hidden = (readStorage(THEME_KEY) !== 'custom');
     const savedBlur = readStorage(BLUR_KEY);
@@ -1548,6 +1584,7 @@ function initTheme() {
             applyTheme(next);
             const crow = document.getElementById('customThemeRow');
             if (crow) crow.hidden = next !== 'custom';
+            if (next === 'custom') syncCustomThemeInputs();
             notify('Тема: ' + THEME_NAMES[next]);
             haptic();
         });
@@ -1564,7 +1601,7 @@ function initTheme() {
         writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
         if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
     });
-    if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = false; pushSheet('settings'); updateBackButton(); haptic(); } });
+    if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) { syncCustomThemeInputs(); ui.settingsOverlay.hidden = false; pushSheet('settings'); updateBackButton(); haptic(); } });
     if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
     if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
     if (ui.settingsLang) {
@@ -2663,7 +2700,7 @@ function modsFilterClose(filter) {
 function modsFilterOpen(filter) {
     MODS_FILTERS.forEach(f => { if (f !== filter) modsFilterClose(f); });
     const listH = modsFilterHeight(filter);
-    const sheet = filter.pick.closest('.passport-sheet');
+    const sheet = filter.pick.closest('.passport-sheet') || filter.pick.closest('.settings-sheet');
     let up = false;
     if (sheet) {
         const sr = sheet.getBoundingClientRect();
