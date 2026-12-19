@@ -2,440 +2,7 @@
 (() => {
 'use strict';
 
-// ---------- Seed map (v10.25) ----------
-const SEED_MAP_KEY = 'mc_seed_map';
-const SEED_BIOMES = [
-  { id: 'ocean', name: 'Океан', color: '#1f3b73' },
-  { id: 'beach', name: 'Пляж', color: '#faf0c0' },
-  { id: 'desert', name: 'Пустыня', color: '#fad5a5' },
-  { id: 'savanna', name: 'Саванна', color: '#b6d95c' },
-  { id: 'jungle', name: 'Джунгли', color: '#3b8c3b' },
-  { id: 'forest', name: 'Лес', color: '#2d5a27' },
-  { id: 'taiga', name: 'Тайга', color: '#2a4a3a' },
-  { id: 'plains', name: 'Равнины', color: '#89b84b' },
-  { id: 'swamp', name: 'Болото', color: '#4a6b3a' },
-  { id: 'snowy', name: 'Снежные равнины', color: '#ffffff' },
-  { id: 'mountains', name: 'Горы', color: '#8a8a8a' },
-  { id: 'river', name: 'Река', color: '#3f76e4' }
-];
-const seedMapBiomeColor = Object.fromEntries(SEED_BIOMES.map(b => [b.id, b.color]));
 
-function seedFromString(str) {
-  const s = String(str).trim();
-  if (/^-?\d+$/.test(s)) return Number(s);
-  let h = 0;
-  for (let i = 0; i < s.length; i++) {
-    h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
-  }
-  return h;
-}
-
-function mulberry32(a) {
-  return function () {
-    let t = (a += 0x6D2B79F5);
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function makePerlin(seed) {
-  const rnd = mulberry32(seed >>> 0);
-  const p = new Array(512);
-  const perm = new Array(256);
-  for (let i = 0; i < 256; i++) perm[i] = i;
-  for (let i = 255; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [perm[i], perm[j]] = [perm[j], perm[i]];
-  }
-  for (let i = 0; i < 512; i++) p[i] = perm[i & 255];
-  function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
-  function lerp(a, b, t) { return a + t * (b - a); }
-  function grad(hash, x, y) {
-    const h = hash & 3;
-    const u = h < 2 ? x : y;
-    const v = h < 2 ? y : x;
-    return ((h & 1) ? -u : u) + ((h & 2) ? -2 * v : 2 * v);
-  }
-  function noise2D(x, y) {
-    const X = Math.floor(x) & 255;
-    const Y = Math.floor(y) & 255;
-    x -= Math.floor(x);
-    y -= Math.floor(y);
-    const u = fade(x);
-    const v = fade(y);
-    const a = p[X] + Y;
-    const b = p[X + 1] + Y;
-    return lerp(
-      lerp(grad(p[a], x, y), grad(p[b], x - 1, y), u),
-      lerp(grad(p[a + 1], x, y - 1), grad(p[b + 1], x - 1, y - 1), u),
-      v
-    );
-  }
-  return { noise2D };
-}
-
-const seedMapState = {
-  seed: 0,
-  view: '2d',
-  cx: 0,
-  cz: 0,
-  scale: 0.5, // pixels per block
-  dragging: false,
-  lastX: 0,
-  lastY: 0,
-  rotY: 0.6,
-  rotX: 0.5,
-  dirty: true,
-  raf: null,
-  marker: null,
-  noises: null
-};
-
-function seedMapInitNoise() {
-  const s = seedMapState.seed;
-  seedMapState.noises = {
-    temp: makePerlin(s ^ 0x9e3779b9),
-    hum: makePerlin(s ^ 0x7f4a7c13),
-    cont: makePerlin(s ^ 0xc2b2ae3d),
-    height: makePerlin(s ^ 0x15057957),
-    river: makePerlin(s ^ 0x27d4eb2f)
-  };
-}
-
-function fbm(n, x, y, oct) {
-  let v = 0, a = 1, f = 1, max = 0;
-  for (let i = 0; i < oct; i++) {
-    v += a * n.noise2D(x * f, y * f);
-    max += a;
-    a *= 0.5;
-    f *= 2;
-  }
-  return v / max;
-}
-
-function seedBiomeAt(x, z) {
-  const n = seedMapState.noises;
-  const t = (fbm(n.temp, x * 0.004, z * 0.004, 4) + 1) / 2;
-  const h = (fbm(n.hum, (x + 500) * 0.004, (z + 500) * 0.004, 4) + 1) / 2;
-  const c = (fbm(n.cont, (x + 1000) * 0.0025, (z + 1000) * 0.0025, 4) + 1) / 2;
-  const height = (fbm(n.height, (x + 2000) * 0.01, (z + 2000) * 0.01, 3) + 1) / 2;
-  const river = Math.abs(fbm(n.river, (x + 3000) * 0.008, (z + 3000) * 0.008, 2));
-  if (c < 0.35) {
-    if (height > 0.65) return 'mountains';
-    return 'ocean';
-  }
-  if (river < 0.08) return 'river';
-  if (height > 0.78) return (t < 0.35) ? 'snowy' : 'mountains';
-  if (c < 0.42) return 'beach';
-  if (t > 0.65 && h < 0.3) return 'desert';
-  if (t > 0.6 && h < 0.45) return 'savanna';
-  if (t > 0.7 && h > 0.65) return 'jungle';
-  if (t < 0.3) return 'snowy';
-  if (t < 0.45 && h > 0.5) return 'taiga';
-  if (h > 0.65 && t > 0.45 && t < 0.65) return 'swamp';
-  if (h > 0.5) return 'forest';
-  return 'plains';
-}
-
-function seedMapBiomeHeight(x, z) {
-  const n = seedMapState.noises;
-  return (fbm(n.height, (x + 2000) * 0.01, (z + 2000) * 0.01, 3) + 1) / 2;
-}
-
-let seedMapRafPending = false;
-function seedMapScheduleRender() {
-  if (seedMapRafPending) return;
-  seedMapRafPending = true;
-  requestAnimationFrame(() => {
-    seedMapRafPending = false;
-    if (!seedMapState.dirty) return;
-    seedMapState.dirty = false;
-    if (seedMapState.view === '2d') seedMapRender2D();
-    else seedMapRender3D();
-  });
-}
-
-function seedMapMarkDirty() { seedMapState.dirty = true; seedMapScheduleRender(); }
-
-function seedMapRender2D() {
-  const canvas = toolsUi.seedMapCanvas;
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const w = canvas.width, h = canvas.height;
-  const scale = seedMapState.scale;
-  const cx = seedMapState.cx, cz = seedMapState.cz;
-  ctx.fillStyle = '#0b1a2a';
-  ctx.fillRect(0, 0, w, h);
-  const blocksW = Math.ceil(w / scale);
-  const blocksH = Math.ceil(h / scale);
-  const startX = cx - blocksW / 2;
-  const startZ = cz - blocksH / 2;
-  for (let j = 0; j < blocksH; j++) {
-    for (let i = 0; i < blocksW; i++) {
-      const bx = Math.floor(startX + i);
-      const bz = Math.floor(startZ + j);
-      const biome = seedBiomeAt(bx, bz);
-      ctx.fillStyle = seedMapBiomeColor[biome] || '#89b84b';
-      ctx.fillRect(i * scale, j * scale, Math.ceil(scale), Math.ceil(scale));
-    }
-  }
-  // marker
-  if (seedMapState.marker) {
-    const mx = (seedMapState.marker.x - startX) * scale;
-    const mz = (seedMapState.marker.z - startZ) * scale;
-    ctx.strokeStyle = '#ff3333';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(mx, mz, 6, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  // center crosshair
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(w / 2 - 6, h / 2);
-  ctx.lineTo(w / 2 + 6, h / 2);
-  ctx.moveTo(w / 2, h / 2 - 6);
-  ctx.lineTo(w / 2, h / 2 + 6);
-  ctx.stroke();
-}
-
-function seedMapRender3D() {
-  const canvas = toolsUi.seedMapCanvas;
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const w = canvas.width, h = canvas.height;
-  ctx.fillStyle = '#0b1a2a';
-  ctx.fillRect(0, 0, w, h);
-  const N = 64;
-  const step = 4; // world blocks per cell
-  const cols = [];
-  const rotY = seedMapState.rotY;
-  const rotX = seedMapState.rotX;
-  const scale = seedMapState.scale * 1.2;
-  const cx = seedMapState.cx, cz = seedMapState.cz;
-  for (let iz = 0; iz < N; iz++) {
-    for (let ix = 0; ix < N; ix++) {
-      const wx = cx + (ix - N / 2) * step;
-      const wz = cz + (iz - N / 2) * step;
-      const biome = seedBiomeAt(wx, wz);
-      const height = seedMapBiomeHeight(wx, wz);
-      // project
-      let x = (ix - N / 2) * step;
-      let z = (iz - N / 2) * step;
-      let y = height * 20;
-      // rotate Y
-      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-      const rx = x * cosY - z * sinY;
-      const rz = x * sinY + z * cosY;
-      // rotate X
-      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-      const ry = y * cosX - rz * sinX;
-      const rz2 = y * sinX + rz * cosX;
-      const px = w / 2 + rx * scale;
-      const py = h / 2 - ry * scale + rz2 * 0.3;
-      cols.push({ px, py, rz2, color: seedMapBiomeColor[biome] || '#89b84b', height });
-    }
-  }
-  // sort by depth (rz2) ascending
-  cols.sort((a, b) => a.rz2 - b.rz2);
-  for (const c of cols) {
-    const size = Math.max(2, scale * 0.9);
-    ctx.fillStyle = c.color;
-    ctx.fillRect(c.px - size / 2, c.py - size / 2, size, size);
-  }
-  // marker
-  if (seedMapState.marker) {
-    const mx = seedMapState.marker.x - cx;
-    const mz = seedMapState.marker.z - cz;
-    let x = mx, z = mz, y = seedMapBiomeHeight(seedMapState.marker.x, seedMapState.marker.z) * 20;
-    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-    const rx = x * cosY - z * sinY;
-    const rz = x * sinY + z * cosY;
-    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-    const ry = y * cosX - rz * sinX;
-    const px = w / 2 + rx * scale;
-    const py = h / 2 - ry * scale;
-    ctx.strokeStyle = '#ff3333';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(px, py, 6, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-}
-
-function seedMapUpdateCoords(x, z) {
-  const el = toolsUi.seedMapCoords;
-  if (el) el.textContent = 'X: ' + Math.round(x) + '  Z: ' + Math.round(z);
-}
-
-function seedMapBuild() {
-  const input = toolsUi.seedMapInput;
-  const raw = input ? input.value : '';
-  const seed = seedFromString(raw === '' ? '0' : raw);
-  seedMapState.seed = seed;
-  writeStorage(SEED_MAP_KEY, raw);
-  seedMapInitNoise();
-  seedMapState.cx = 0;
-  seedMapState.cz = 0;
-  seedMapState.marker = null;
-  seedMapState.dirty = true;
-  seedMapScheduleRender();
-  if (toolsUi.seedMapOut) toolsUi.seedMapOut.textContent = 'Сид: ' + seed;
-  if (toolsUi.seedMapCenterCoords) toolsUi.seedMapCenterCoords.textContent = 'Центр: 0, 0';
-}
-
-function seedMapFindBiome(id) {
-  // search spiral from center
-  const maxR = 800;
-  for (let r = 0; r <= maxR; r++) {
-    for (let dx = -r; dx <= r; dx++) {
-      for (let dz = -r; dz <= r; dz++) {
-        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-        if (seedBiomeAt(dx, dz) === id) {
-          return { x: dx, z: dz };
-        }
-      }
-    }
-  }
-  return null;
-}
-
-function initSeedMapTool() {
-  const ui = toolsUi;
-  if (!ui.seedMapCanvas) return;
-  // restore seed
-  const saved = readStorage(SEED_MAP_KEY);
-  if (saved != null && ui.seedMapInput) ui.seedMapInput.value = saved;
-  seedMapBuild();
-  // legend
-  if (ui.seedMapLegend) {
-    ui.seedMapLegend.textContent = '';
-    SEED_BIOMES.forEach(b => {
-      const item = document.createElement('span');
-      item.className = 'legend-item';
-      item.innerHTML = '<span class="legend-swatch" style="background:' + b.color + '"></span>' + b.name;
-      item.addEventListener('click', () => {
-        const pos = seedMapFindBiome(b.id);
-        if (!pos) { if (ui.seedMapOut) ui.seedMapOut.textContent = 'Биом не найден рядом'; return; }
-        seedMapState.cx = pos.x;
-        seedMapState.cz = pos.z;
-        seedMapState.marker = { x: pos.x, z: pos.z };
-        seedMapState.dirty = true;
-        seedMapScheduleRender();
-        if (ui.seedMapCenterCoords) ui.seedMapCenterCoords.textContent = 'Центр: ' + pos.x + ', ' + pos.z;
-        if (ui.seedMapCoords) ui.seedMapCoords.textContent = 'X: ' + pos.x + '  Z: ' + pos.z;
-        if (ui.seedMapOut) ui.seedMapOut.textContent = b.name + ': X ' + pos.x + ', Z ' + pos.z;
-      });
-      ui.seedMapLegend.appendChild(item);
-    });
-  }
-  if (ui.seedMapBuild) ui.seedMapBuild.addEventListener('click', seedMapBuild);
-  if (ui.seedMapView2D) ui.seedMapView2D.addEventListener('click', () => { seedMapState.view = '2d'; seedMapState.dirty = true; seedMapScheduleRender(); });
-  if (ui.seedMapView3D) ui.seedMapView3D.addEventListener('click', () => { seedMapState.view = '3d'; seedMapState.dirty = true; seedMapScheduleRender(); });
-  if (ui.seedMapZoomIn) ui.seedMapZoomIn.addEventListener('click', () => { seedMapState.scale = Math.min(4, seedMapState.scale * 1.5); seedMapState.dirty = true; seedMapScheduleRender(); });
-  if (ui.seedMapZoomOut) ui.seedMapZoomOut.addEventListener('click', () => { seedMapState.scale = Math.max(0.2, seedMapState.scale / 1.5); seedMapState.dirty = true; seedMapScheduleRender(); });
-  if (ui.seedMapCenter) ui.seedMapCenter.addEventListener('click', () => { seedMapState.cx = 0; seedMapState.cz = 0; seedMapState.marker = null; seedMapState.dirty = true; seedMapScheduleRender(); if (ui.seedMapCenterCoords) ui.seedMapCenterCoords.textContent = 'Центр: 0, 0'; });
-  if (ui.seedMapCopyCoords) ui.seedMapCopyCoords.addEventListener('click', () => {
-    const x = seedMapState.marker ? seedMapState.marker.x : Math.round(seedMapState.cx);
-    const z = seedMapState.marker ? seedMapState.marker.z : Math.round(seedMapState.cz);
-    const text = x + ', ' + z;
-    try { navigator.clipboard.writeText(text); notify('Координаты скопированы'); } catch (e) { notify('Не удалось скопировать'); }
-  });
-  // interactions
-  const canvas = ui.seedMapCanvas;
-  canvas.addEventListener('mousedown', (e) => {
-    seedMapState.dragging = true;
-    seedMapState.lastX = e.clientX;
-    seedMapState.lastY = e.clientY;
-  });
-  window.addEventListener('mousemove', (e) => {
-    if (!seedMapState.dragging) return;
-    const dx = e.clientX - seedMapState.lastX;
-    const dy = e.clientY - seedMapState.lastY;
-    seedMapState.lastX = e.clientX;
-    seedMapState.lastY = e.clientY;
-    if (seedMapState.view === '2d') {
-      seedMapState.cx -= dx / seedMapState.scale;
-      seedMapState.cz -= dy / seedMapState.scale;
-    } else {
-      seedMapState.rotY += dx * 0.01;
-      seedMapState.rotX += dy * 0.01;
-    }
-    seedMapState.dirty = true;
-    seedMapScheduleRender();
-  });
-  window.addEventListener('mouseup', () => { seedMapState.dragging = false; });
-  canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    const factor = e.deltaY < 0 ? 1.2 : 0.8;
-    seedMapState.scale = Math.max(0.2, Math.min(4, seedMapState.scale * factor));
-    seedMapState.dirty = true;
-    seedMapScheduleRender();
-  }, { passive: false });
-  // touch
-  let touchStart = null;
-  canvas.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) {
-      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      seedMapState.dragging = true;
-      seedMapState.lastX = e.touches[0].clientX;
-      seedMapState.lastY = e.touches[0].clientY;
-    }
-    e.preventDefault();
-  }, { passive: false });
-  canvas.addEventListener('touchmove', (e) => {
-    if (e.touches.length === 1 && seedMapState.dragging) {
-      const dx = e.touches[0].clientX - seedMapState.lastX;
-      const dy = e.touches[0].clientY - seedMapState.lastY;
-      seedMapState.lastX = e.touches[0].clientX;
-      seedMapState.lastY = e.touches[0].clientY;
-      if (seedMapState.view === '2d') {
-        seedMapState.cx -= dx / seedMapState.scale;
-        seedMapState.cz -= dy / seedMapState.scale;
-      } else {
-        seedMapState.rotY += dx * 0.01;
-        seedMapState.rotX += dy * 0.01;
-      }
-      seedMapState.dirty = true;
-      seedMapScheduleRender();
-    }
-    // cursor coords
-    if (e.touches.length === 1) {
-      const rect = canvas.getBoundingClientRect();
-      const px = e.touches[0].clientX - rect.left;
-      const py = e.touches[0].clientY - rect.top;
-      const scale = seedMapState.scale;
-      const blocksW = Math.ceil(canvas.width / scale);
-      const blocksH = Math.ceil(canvas.height / scale);
-      const startX = seedMapState.cx - blocksW / 2;
-      const startZ = seedMapState.cz - blocksH / 2;
-      const wx = Math.floor(startX + px / scale);
-      const wz = Math.floor(startZ + py / scale);
-      seedMapUpdateCoords(wx, wz);
-    }
-    e.preventDefault();
-  }, { passive: false });
-  canvas.addEventListener('touchend', () => { seedMapState.dragging = false; touchStart = null; });
-  canvas.addEventListener('mousemove', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const px = e.clientX - rect.left;
-    const py = e.clientY - rect.top;
-    const scale = seedMapState.scale;
-    const blocksW = Math.ceil(canvas.width / scale);
-    const blocksH = Math.ceil(canvas.height / scale);
-    const startX = seedMapState.cx - blocksW / 2;
-    const startZ = seedMapState.cz - blocksH / 2;
-    const wx = Math.floor(startX + px / scale);
-    const wz = Math.floor(startZ + py / scale);
-    seedMapUpdateCoords(wx, wz);
-  });
-  // initial render
-  seedMapState.dirty = true;
-  seedMapScheduleRender();
-}
-// ---------- end seed map ----------
 
 
 const MOTD_COLORS = [
@@ -771,6 +338,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.34: исправлено: в инструментах осталась одна карта мира по сиду; карта предзагружается с запасом, меньше чёрных краёв; список языка открывается вверх.',
     'v10.33: исправлено: в мастерской скин вращается вокруг вертикальной оси (кнопка «Крутить модель»); блок «Скин по описанию» — одна кнопка «Действие» с выезжающим меню; улучшены промпты ИИ-скинов.',
     'v10.32: исправлено: выбор цвета в настройках (фон и акцент) теперь в собственном стеклянном окне вместо системного; кнопки в шторке «Аватарка» и других шторках больше не перекрываются и фон плотный.',
     'v10.31: исправлено: цвет текста кнопок читается во всех темах (включая no-blur); панели «Что нового» и настроек сделаны плотнее; акцент в настройках синхронизирован с применённым; язык — стеклянный выпадающий список.',
@@ -2793,10 +2361,17 @@ function modsFilterClose(filter) {
 }
 function modsFilterOpen(filter) {
     MODS_FILTERS.forEach(f => { if (f !== filter) modsFilterClose(f); });
-    const listH = modsFilterHeight(filter);
+    let listH = modsFilterHeight(filter);
     const sheet = filter.pick.closest('.passport-sheet') || filter.pick.closest('.settings-sheet');
     let up = false;
-    if (sheet) {
+    if (sheet && sheet.classList.contains('settings-sheet')) {
+        // В шторке настроек список открывается вверх, чтобы не уходить за край.
+        up = true;
+        const sr = sheet.getBoundingClientRect();
+        const pr = filter.pick.getBoundingClientRect();
+        const above = pr.top - sr.top;
+        if (above < listH + 16) listH = Math.max(80, above - 16);
+    } else if (sheet) {
         const sr = sheet.getBoundingClientRect();
         const pr = filter.pick.getBoundingClientRect();
         const below = sr.bottom - pr.bottom;
@@ -8643,30 +8218,39 @@ function seedMapRequest(progressive) {
     const top = seedMap.cz - worldWidth / 2;
     const keys = seedMapWorkerKeys();
     seedMap.workerKeys = keys.join(',');
+    // Предзагрузка с запасом: рендерим область в 1.5 раза больше видимой,
+    // чтобы при листании не было чёрных краёв.
+    const marginFactor = 1.5;
+    const extWorldWidth = worldWidth * marginFactor;
+    const extLeft = seedMap.cx - extWorldWidth / 2;
+    const extTop = seedMap.cz - extWorldWidth / 2;
     if (progressive) {
         const cb2 = cellBlocks * 2;
-        const fx = Math.floor(left / cb2);
-        const fz = Math.floor(top / cb2);
+        const extCells = Math.round(128 * marginFactor);
+        const fx = Math.floor(extLeft / cb2);
+        const fz = Math.floor(extTop / cb2);
         seedMapCall({
-            type: 'render', seed: seedStr, x: fx, z: fz, w: 128, h: 128,
+            type: 'render', seed: seedStr, x: fx, z: fz, w: extCells, h: extCells,
             scale: cb2, y: cb2 >= 4 ? 15 : 63, structures: null
         }).then((res) => {
             if (token !== seedMap.token) return;
-            seedMapSetLayer(res.cells, 128, 128, fx * cb2, fz * cb2, cb2 * 128, false);
+            seedMapSetLayer(res.cells, extCells, extCells, fx * cb2, fz * cb2, cb2 * extCells, false);
             seedMapStatus('Карта уже видна, уточняю биомы и структуры…');
         }).catch((err) => seedMapFail(err, token));
     }
-    const x0 = Math.floor(left / cellBlocks);
-    const z0 = Math.floor(top / cellBlocks);
+    const extCellBlocks = cellBlocks;
+    const x0 = Math.floor(extLeft / extCellBlocks);
+    const z0 = Math.floor(extTop / extCellBlocks);
+    const extW = Math.round(256 * marginFactor);
     seedMapStatus('Строим карту…');
     seedMapCall({
-        type: 'render', seed: seedStr, x: x0, z: z0, w: 256, h: 256,
-        scale: cellBlocks, y: cellBlocks >= 4 ? 15 : 63,
+        type: 'render', seed: seedStr, x: x0, z: z0, w: extW, h: extW,
+        scale: extCellBlocks, y: extCellBlocks >= 4 ? 15 : 63,
         structures: keys, box: seedMapBox()
     }).then((res) => {
         if (token !== seedMap.token) return;
         if (filterSeq === seedMap.filterSeq) seedMap.markers = res.markers || [];
-        seedMapSetLayer(res.cells, 256, 256, x0 * cellBlocks, z0 * cellBlocks, cellBlocks * 256, true);
+        seedMapSetLayer(res.cells, extW, extW, x0 * extCellBlocks, z0 * extCellBlocks, extCellBlocks * extW, true);
         seedMapUpdateStatusDone();
     }).catch((err) => seedMapFail(err, token));
 }
@@ -8840,7 +8424,7 @@ function seedMapDraw() {
     const S = SEEDMAP_CANVAS;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#081120';
+    ctx.fillStyle = '#1a2a40';
     ctx.fillRect(0, 0, S, S);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
     ctx.lineWidth = 1;
@@ -8994,6 +8578,15 @@ function seedMapTap(px, py) {
     const biome = seedMapBiomeAt(bx, bz);
     seedMapSetInfo({ key: null, title: 'Точка на карте', sub: biome ? 'Биом: ' + biome : 'Биом не определён', x: bx, z: bz });
 }
+function seedMapLayerCoversView() {
+    const L = seedMap.layer;
+    if (!L) return false;
+    const half = (seedMap.tilt ? 768 : 512) * seedMap.bpp / 2;
+    const left = seedMap.cx - half, right = seedMap.cx + half;
+    const top = seedMap.cz - half, bottom = seedMap.cz + half;
+    return L.worldLeft <= left && (L.worldLeft + L.worldSize) >= right &&
+           L.worldTop <= top && (L.worldTop + L.worldSize) >= bottom;
+}
 function seedMapPanByScreen(dx, dy) {
     const canvas = toolsUi.seedMap;
     if (!canvas) return;
@@ -9013,6 +8606,7 @@ function seedMapPanByScreen(dx, dy) {
     seedMap.cx -= u * seedMap.bpp;
     seedMap.cz -= v * seedMap.bpp;
     seedMapDraw();
+    if (!seedMapLayerCoversView()) seedMapRequest(false);
 }
 function seedMapZoomTo(bpp, anchor) {
     const ax = anchor ? anchor.x : 256;
@@ -9900,7 +9494,6 @@ function cacheElements() {
 toolsUi.motdLine1 = $('motdLine1'); toolsUi.motdLine2 = $('motdLine2'); toolsUi.motdColors = $('motdColors'); toolsUi.motdPreview = $('motdPreview'); toolsUi.motdCopy = $('motdCopy'); toolsUi.motdReset = $('motdReset');
 toolsUi.serverIconFile = $('serverIconFile'); toolsUi.serverIconSmooth = $('serverIconSmooth'); toolsUi.serverIconCanvas = $('serverIconCanvas'); toolsUi.serverIconDownload = $('serverIconDownload');
 toolsUi.serverPropsFile = $('serverPropsFile'); toolsUi.serverPropsText = $('serverPropsText'); toolsUi.serverPropsCheck = $('serverPropsCheck'); toolsUi.serverPropsOut = $('serverPropsOut');
-    toolsUi.seedMapInput = $('seedMapInput'); toolsUi.seedMapBuild = $('seedMapBuild'); toolsUi.seedMapView2D = $('seedMapView2D'); toolsUi.seedMapView3D = $('seedMapView3D'); toolsUi.seedMapZoomIn = $('seedMapZoomIn'); toolsUi.seedMapZoomOut = $('seedMapZoomOut'); toolsUi.seedMapCenter = $('seedMapCenter'); toolsUi.seedMapCanvas = $('seedMapCanvas'); toolsUi.seedMapCoords = $('seedMapCoords'); toolsUi.seedMapCenterCoords = $('seedMapCenterCoords'); toolsUi.seedMapCopyCoords = $('seedMapCopyCoords'); toolsUi.seedMapLegend = $('seedMapLegend'); toolsUi.seedMapOut = $('seedMapOut');
     homeUi.myServersMainBtn = $('myServersMainBtn');
     myServersUi.overlay = $('myServersOverlay'); myServersUi.close = $('myServersClose'); myServersUi.addr = $('myServersAddr'); myServersUi.add = $('myServersAdd'); myServersUi.refresh = $('myServersRefresh'); myServersUi.checkNow = $('myServersCheckNow'); myServersUi.notify = $('myServersNotify'); myServersUi.autoMin = $('myServersAutoMin'); myServersUi.list = $('myServersList');
     ui.workshopOverlay = $('workshopOverlay');
@@ -10230,7 +9823,6 @@ function bindEvents() {
     initMotdTool();
     initServerIconTool();
     initServerPropsTool();
-    initSeedMapTool();
     if (myServersUi.close) myServersUi.close.addEventListener('click', closeMyServers);
     if (myServersUi.overlay) myServersUi.overlay.addEventListener('click', (e) => { if (e.target === myServersUi.overlay) closeMyServers(); });
     if (myServersUi.add) myServersUi.add.addEventListener('click', () => addMyServer(myServersUi.addr && myServersUi.addr.value));
