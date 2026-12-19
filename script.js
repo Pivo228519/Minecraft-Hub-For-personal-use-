@@ -338,6 +338,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.35: иконки структур на карте мира по сиду вместо точек, легенда структур.',
     'v10.34: исправлено: в инструментах осталась одна карта мира по сиду; карта предзагружается с запасом, меньше чёрных краёв; список языка открывается вверх.',
     'v10.33: исправлено: в мастерской скин вращается вокруг вертикальной оси (кнопка «Крутить модель»); блок «Скин по описанию» — одна кнопка «Действие» с выезжающим меню; улучшены промпты ИИ-скинов.',
     'v10.32: исправлено: выбор цвета в настройках (фон и акцент) теперь в собственном стеклянном окне вместо системного; кнопки в шторке «Аватарка» и других шторках больше не перекрываются и фон плотный.',
@@ -8053,6 +8054,11 @@ const SEEDMAP_TYPES = [
     { key: 'trail_ruins', name: 'Тропические руины', color: '#f06292', minor: true },
     { key: 'trial_chambers', name: 'Испытательные камеры', color: '#dce775', minor: true },
     { key: 'stronghold', name: 'Крепость', color: '#c084fc' },
+    { key: 'buried_treasure', name: 'Зарытый клад', color: '#ffd740', minor: true },
+    { key: 'mineshaft', name: 'Заброшенная шахта', color: '#90a4ae', minor: true },
+    { key: 'fortress', name: 'Адская крепость', color: '#ff7043' },
+    { key: 'bastion_remnant', name: 'Бастион', color: '#ff8a65' },
+    { key: 'end_city', name: 'Город Края', color: '#7e57c2' },
     { key: 'spawn', name: 'Спавн', color: '#ffcc00' }
 ];
 const SEEDMAP_TYPE_INFO = {};
@@ -8394,12 +8400,16 @@ function seedMapDrawMarkers(ctx) {
     const S = SEEDMAP_CANVAS;
     const list = seedMapAllMarkers();
     const baseR = seedMap.bpp <= 2 ? 8 : seedMap.bpp <= 8 ? 7 : seedMap.bpp <= 32 ? 4 : 3.2;
+    const iconSize = Math.max(10, Math.round(baseR * 1.7 + 2));
     const ringR = Math.max(4, 112 / seedMap.bpp);
+    const drawn = [];
     list.forEach((m) => {
         const p = seedMapProject(m.x, m.z);
         if (p.x < -24 || p.y < -24 || p.x > S + 24 || p.y > S + 24) return;
         const info = SEEDMAP_TYPE_INFO[m.key];
         if (!info) return;
+        // Не рисуем иконки, которые налезают на уже нарисованные.
+        if (drawn.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < iconSize * 0.85)) return;
         if (m.key === 'stronghold') {
             ctx.beginPath();
             ctx.arc(p.x, p.y, ringR, 0, Math.PI * 2);
@@ -8408,13 +8418,131 @@ function seedMapDrawMarkers(ctx) {
             ctx.lineWidth = 1.5;
             ctx.stroke();
             ctx.globalAlpha = 1;
-            seedMapDrawPin(ctx, p.x, p.y, baseR + 1, info.color);
+            seedMapDrawIcon(ctx, m.key, p.x, p.y, iconSize + 2, info.color);
         } else if (m.key === 'spawn') {
             seedMapDrawStar(ctx, p.x, p.y, baseR + 3, info.color);
         } else {
-            seedMapDrawPin(ctx, p.x, p.y, baseR, info.color);
+            seedMapDrawIcon(ctx, m.key, p.x, p.y, iconSize, info.color);
         }
+        drawn.push(p);
     });
+}
+function seedMapDrawIcon(ctx, key, x, y, size, color) {
+    const s = size / 16;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.fillStyle = color;
+    // фон-кружок для читаемости
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(4, 8, 16, 0.78)';
+    ctx.fill();
+    ctx.fillStyle = color;
+    switch (key) {
+        case 'village': // домик
+            ctx.fillRect(-5, -1, 10, 6);
+            ctx.beginPath(); ctx.moveTo(-7, -1); ctx.lineTo(0, -7); ctx.lineTo(7, -1); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-1.5, 1, 3, 4);
+            break;
+        case 'desert_pyramid': // пирамида
+            ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(8, 6); ctx.lineTo(-8, 6); ctx.closePath(); ctx.fill();
+            break;
+        case 'jungle_pyramid': // ступенчатая пирамида
+            ctx.fillRect(-7, 2, 14, 4);
+            ctx.fillRect(-5, -2, 10, 4);
+            ctx.fillRect(-3, -6, 6, 4);
+            break;
+        case 'swamp_hut': // хижина
+            ctx.fillRect(-5, -2, 10, 7);
+            ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(0, -7); ctx.lineTo(6, -2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-1, 1, 2, 4);
+            break;
+        case 'igloo': // купол
+            ctx.beginPath(); ctx.arc(0, 2, 7, Math.PI, 0); ctx.lineTo(7, 6); ctx.lineTo(-7, 6); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-1.5, 2, 3, 4);
+            break;
+        case 'ocean_ruin': // колонна
+            ctx.fillRect(-2, -7, 4, 14);
+            ctx.fillRect(-5, 4, 10, 3);
+            ctx.fillRect(-5, -7, 10, 3);
+            break;
+        case 'shipwreck': // корабль
+            ctx.beginPath(); ctx.moveTo(-7, 2); ctx.lineTo(-4, -4); ctx.lineTo(4, -4); ctx.lineTo(7, 2); ctx.lineTo(4, 6); ctx.lineTo(-4, 6); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-1, -4, 2, -3);
+            break;
+        case 'monument': // монумент (ромб)
+            ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+            break;
+        case 'mansion': // особняк
+            ctx.fillRect(-7, -2, 14, 8);
+            ctx.beginPath(); ctx.moveTo(-8, -2); ctx.lineTo(0, -8); ctx.lineTo(8, -2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-2, 1, 4, 5);
+            break;
+        case 'pillager_outpost': // башня
+            ctx.fillRect(-3, -8, 6, 16);
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-1, -6, 2, 12);
+            ctx.fillStyle = color; ctx.fillRect(3, -8, 4, 3);
+            break;
+        case 'ruined_portal': // рамка портала
+            ctx.fillRect(-7, -8, 3, 16);
+            ctx.fillRect(4, -8, 3, 16);
+            ctx.fillRect(-7, -8, 14, 3);
+            ctx.fillRect(-7, 5, 14, 3);
+            break;
+        case 'ancient_city': // древний город (арка)
+            ctx.fillRect(-7, -4, 3, 10);
+            ctx.fillRect(4, -4, 3, 10);
+            ctx.fillRect(-7, -7, 14, 3);
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-4, -4, 8, 10);
+            break;
+        case 'trail_ruins': // тропические руины
+            ctx.fillRect(-6, 0, 12, 6);
+            ctx.fillRect(-4, -4, 4, 4);
+            ctx.fillRect(1, -6, 4, 6);
+            break;
+        case 'trial_chambers': // камера испытаний
+            ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-2, -5, 4, 10);
+            ctx.fillRect(-5, -2, 10, 4);
+            break;
+        case 'stronghold': // крепость (глаз)
+            ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 1.6, 0, Math.PI * 2); ctx.fill();
+            break;
+        case 'buried_treasure': // сундук
+            ctx.fillRect(-6, -3, 12, 8);
+            ctx.fillRect(-6, -6, 12, 3);
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-1, -1, 2, 3);
+            break;
+        case 'mineshaft': // кирка
+            ctx.fillRect(-7, -2, 10, 3);
+            ctx.fillRect(-1, -2, 3, 10);
+            ctx.fillRect(2, -7, 3, 5);
+            break;
+        case 'fortress': // адская крепость (мост)
+            ctx.fillRect(-8, -2, 16, 4);
+            ctx.fillRect(-3, -7, 6, 5);
+            ctx.fillRect(-6, 2, 4, 5);
+            ctx.fillRect(2, 2, 4, 5);
+            break;
+        case 'bastion_remnant': // бастион
+            ctx.fillRect(-7, -4, 14, 10);
+            ctx.fillRect(-3, -8, 6, 4);
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-2, 0, 4, 4);
+            break;
+        case 'end_city': // город края (корабль)
+            ctx.fillRect(-6, -2, 12, 6);
+            ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(-2, -7); ctx.lineTo(2, -7); ctx.lineTo(6, -2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = 'rgba(4,8,16,0.9)'; ctx.fillRect(-2, 0, 4, 3);
+            break;
+        default:
+            ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
 }
 function seedMapDraw() {
     const canvas = toolsUi.seedMap;
@@ -8586,6 +8714,37 @@ function seedMapLayerCoversView() {
     const top = seedMap.cz - half, bottom = seedMap.cz + half;
     return L.worldLeft <= left && (L.worldLeft + L.worldSize) >= right &&
            L.worldTop <= top && (L.worldTop + L.worldSize) >= bottom;
+}
+function seedMapToggleLegend() {
+    const el = toolsUi.mapLegend;
+    const btn = toolsUi.mapLegendBtn;
+    if (!el) return;
+    const open = el.hidden;
+    el.hidden = !open;
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && !el.dataset.filled) {
+        seedMapRenderLegend(el);
+        el.dataset.filled = '1';
+    }
+}
+function seedMapRenderLegend(el) {
+    el.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'tool-map-legend-grid';
+    SEEDMAP_TYPES.forEach((t) => {
+        const item = document.createElement('div');
+        item.className = 'tool-map-legend-item';
+        const c = document.createElement('canvas');
+        c.width = 24; c.height = 24;
+        const ctx = c.getContext('2d');
+        if (ctx) seedMapDrawIcon(ctx, t.key, 12, 12, 16, t.color);
+        item.appendChild(c);
+        const span = document.createElement('span');
+        span.textContent = t.name;
+        item.appendChild(span);
+        wrap.appendChild(item);
+    });
+    el.appendChild(wrap);
 }
 function seedMapPanByScreen(dx, dy) {
     const canvas = toolsUi.seedMap;
@@ -8847,6 +9006,7 @@ function seedMapSetupUi() {
     on('toolMap3d', () => seedMapSetTilt(true));
     on('toolMapInfoClose', () => seedMapHideInfo());
     on('toolMapInfoCopy', () => seedMapCopyInfo());
+    on('toolMapLegendBtn', () => seedMapToggleLegend());
 }
 function openTools() {
     if (!toolsUi.overlay) return;
@@ -9460,6 +9620,7 @@ function cacheElements() {
     toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
     toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut');
     toolsUi.mapStatus = $('toolMapStatus');
+    toolsUi.mapLegendBtn = $('toolMapLegendBtn'); toolsUi.mapLegend = $('toolMapLegend');
     toolsUi.mapInfo = $('toolMapInfo'); toolsUi.mapInfoTitle = $('toolMapInfoTitle'); toolsUi.mapInfoSub = $('toolMapInfoSub');
     toolsUi.mapInfoCoords = $('toolMapInfoCoords'); toolsUi.mapInfoCopy = $('toolMapInfoCopy'); toolsUi.mapInfoClose = $('toolMapInfoClose');
     toolsUi.map2d = $('toolMap2d'); toolsUi.map3d = $('toolMap3d');
