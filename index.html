@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.31">
+    <meta name="app-version" content="10.32">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -1343,11 +1343,27 @@ server-port=25565" spellcheck="false"></textarea>
         <div class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
             <h2 id="settingsTitle">Настройки</h2>
             <div class="settings-row"><span>Тема</span><button class="small-btn" id="settingsThemeBtn" type="button">Сменить</button></div>
-            <div class="settings-row" id="customThemeRow" hidden><span>Свой цвет фона</span><input type="color" id="customBgColor" value="#0f0c29"><span>Акцент</span><input type="color" id="customAccentColor" value="#00e5ff"></div>
+            <div class="settings-row" id="customThemeRow" hidden><span>Свой цвет фона</span><input type="text" id="customBgColor" class="color-swatch" value="#0f0c29" readonly aria-label="Свой цвет фона"><span>Акцент</span><input type="text" id="customAccentColor" class="color-swatch" value="#00e5ff" readonly aria-label="Акцент"></div>
             <div class="settings-row"><span>Размытие</span><button class="small-btn" id="settingsBlurBtn" type="button" aria-pressed="false">Вкл/выкл</button></div>
             <div class="settings-row"><span>Язык</span><select id="settingsLang" class="settings-select" aria-label="Язык"></select></div>
             <div class="settings-row"><span>Установка</span><button class="small-btn" id="settingsInstallBtn" type="button">Установить</button></div>
             <button class="small-btn" id="settingsClose" type="button">Закрыть</button>
+        </div>
+    </div>
+    <div class="sheet-backdrop color-picker-backdrop" id="colorPickerOverlay" hidden>
+        <div class="passport-sheet color-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="colorPickerTitle">
+            <button class="sheet-close" id="colorPickerClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="colorPickerTitle">Выберите цвет</h2>
+            <div class="color-picker-preview" id="colorPickerPreview"></div>
+            <div class="color-picker-palette" id="colorPickerPalette"></div>
+            <div class="color-picker-custom">
+                <label class="color-picker-label" for="colorPickerHex">Свой цвет (HEX)</label>
+                <input type="text" id="colorPickerHex" class="color-picker-hex" maxlength="7" placeholder="#000000" spellcheck="false" autocomplete="off">
+            </div>
+            <div class="color-picker-actions">
+                <button class="small-btn" id="colorPickerCancel" type="button">Отмена</button>
+                <button class="main-btn" id="colorPickerSet" type="button">Установить</button>
+            </div>
         </div>
     </div>
     <script>

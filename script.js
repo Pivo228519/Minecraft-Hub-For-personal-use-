@@ -771,6 +771,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.32: исправлено: выбор цвета в настройках (фон и акцент) теперь в собственном стеклянном окне вместо системного; кнопки в шторке «Аватарка» и других шторках больше не перекрываются и фон плотный.',
     'v10.31: исправлено: цвет текста кнопок читается во всех темах (включая no-blur); панели «Что нового» и настроек сделаны плотнее; акцент в настройках синхронизирован с применённым; язык — стеклянный выпадающий список.',
     'v10.30: исправлено: страницу нельзя сдвинуть вбок на Android WebView — добавлены overflow-x: clip для html/body, ограничены широкие и фиксированные слои.',
     'v10.29: исправлено: кнопка настроек снова в левом верхнем углу и открывает настройки (исключена из общего блока liquid glass, сохранены position/radius/overflow); экран загрузки центрируется через абсолютный блок, логотип ограничен до 220px.',
@@ -1448,8 +1449,8 @@ function syncCustomThemeInputs() {
         const raw = readStorage(CUSTOM_THEME_KEY);
         const data = raw ? JSON.parse(raw) : null;
         if (data) {
-            if (customBg && data.bg) customBg.value = data.bg;
-            if (customAccent && data.accent) customAccent.value = data.accent;
+            if (customBg && data.bg) { customBg.value = data.bg; customBg.style.background = data.bg; }
+            if (customAccent && data.accent) { customAccent.value = data.accent; customAccent.style.background = data.accent; }
             return;
         }
     } catch (e) {}
@@ -1457,12 +1458,90 @@ function syncCustomThemeInputs() {
     try {
         const primary = getComputedStyle(document.body).getPropertyValue('--primary').trim();
         const hex = rgbToHex(primary);
-        if (customAccent && hex) customAccent.value = hex;
+        if (customAccent && hex) { customAccent.value = hex; customAccent.style.background = hex; }
         const bg = getComputedStyle(document.body).getPropertyValue('--bg').trim();
         const bgHex = rgbToHex(bg);
-        if (customBg && bgHex) customBg.value = bgHex;
+        if (customBg && bgHex) { customBg.value = bgHex; customBg.style.background = bgHex; }
     } catch (e) {}
 }
+let colorPickerTarget = null;
+let colorPickerValue = '#00e5ff';
+const COLOR_PICKER_PALETTE = ['#ff3b30','#00e5ff','#0066ff','#34c759','#ff2d95','#ffcc00','#000000','#ffffff','#ff9500','#af52de','#5856d6','#30b0c7'];
+function colorPickerNormalize(v) {
+    v = (v || '').trim();
+    if (!v.startsWith('#')) v = '#' + v;
+    const m = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return '';
+    let h = m[1];
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    return '#' + h.toLowerCase();
+}
+function colorPickerUpdatePreview() {
+    if (ui.colorPickerPreview) {
+        ui.colorPickerPreview.style.background = colorPickerValue;
+    }
+    if (ui.colorPickerHex && document.activeElement !== ui.colorPickerHex) {
+        ui.colorPickerHex.value = colorPickerValue;
+    }
+}
+function renderColorPickerPalette() {
+    if (!ui.colorPickerPalette) return;
+    ui.colorPickerPalette.innerHTML = '';
+    COLOR_PICKER_PALETTE.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'color-picker-swatch';
+        b.style.background = c;
+        b.setAttribute('aria-label', c);
+        b.addEventListener('click', () => {
+            colorPickerValue = c;
+            colorPickerUpdatePreview();
+            haptic();
+        });
+        ui.colorPickerPalette.appendChild(b);
+    });
+}
+function openColorPicker(target) {
+    colorPickerTarget = target;
+    const el = target === 'bg' ? document.getElementById('customBgColor') : document.getElementById('customAccentColor');
+    colorPickerValue = (el && el.value) ? el.value : (target === 'bg' ? '#0f0c29' : '#00e5ff');
+    colorPickerValue = colorPickerNormalize(colorPickerValue) || colorPickerValue;
+    renderColorPickerPalette();
+    colorPickerUpdatePreview();
+    if (ui.colorPickerOverlay) {
+        ui.colorPickerOverlay.hidden = false;
+        ui.colorPickerOverlay.classList.add('is-open');
+    }
+    document.body.classList.add('sheet-open');
+    if (ui.colorPickerHex) {
+        ui.colorPickerHex.value = colorPickerValue;
+        ui.colorPickerHex.oninput = () => {
+            const n = colorPickerNormalize(ui.colorPickerHex.value);
+            if (n) { colorPickerValue = n; colorPickerUpdatePreview(); }
+        };
+    }
+    haptic();
+}
+function closeColorPicker() {
+    if (ui.colorPickerOverlay) {
+        ui.colorPickerOverlay.hidden = true;
+        ui.colorPickerOverlay.classList.remove('is-open');
+    }
+    colorPickerTarget = null;
+    syncSheetOpen();
+    updateBackButton();
+    haptic();
+}
+function applyColorPicker() {
+    const el = colorPickerTarget === 'bg' ? document.getElementById('customBgColor') : document.getElementById('customAccentColor');
+    if (el) {
+        el.value = colorPickerValue;
+        el.style.background = colorPickerValue;
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    }
+    closeColorPicker();
+}
+
 function applyTheme(theme, persist) {
     if (persist === undefined) persist = true;
     if (theme === 'light') theme = 'standard';
@@ -1591,19 +1670,33 @@ function initTheme() {
     }
     const customBg = document.getElementById('customBgColor');
     const customAccent = document.getElementById('customAccentColor');
-    if (customBg) customBg.addEventListener('input', () => {
-        const bg = customBg.value; const accent = customAccent ? customAccent.value : '#00e5ff';
-        writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
-        if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
-    });
-    if (customAccent) customAccent.addEventListener('input', () => {
-        const bg = customBg ? customBg.value : '#0f0c29'; const accent = customAccent.value;
-        writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
-        if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
-    });
+    if (customBg) {
+        customBg.style.background = customBg.value;
+        customBg.addEventListener('click', () => openColorPicker('bg'));
+        customBg.addEventListener('input', () => {
+            customBg.style.background = customBg.value;
+            const bg = customBg.value; const accent = customAccent ? customAccent.value : '#00e5ff';
+            writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
+            if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
+        });
+    }
+    if (customAccent) {
+        customAccent.style.background = customAccent.value;
+        customAccent.addEventListener('click', () => openColorPicker('accent'));
+        customAccent.addEventListener('input', () => {
+            customAccent.style.background = customAccent.value;
+            const bg = customBg ? customBg.value : '#0f0c29'; const accent = customAccent.value;
+            writeStorage(CUSTOM_THEME_KEY, JSON.stringify({ bg, accent }));
+            if (document.body.getAttribute('data-theme') === 'custom') applyCustomTheme();
+        });
+    }
     if (ui.settingsBtn) ui.settingsBtn.addEventListener('click', () => { if (ui.settingsOverlay) { syncCustomThemeInputs(); ui.settingsOverlay.hidden = false; pushSheet('settings'); updateBackButton(); haptic(); } });
     if (ui.settingsClose) ui.settingsClose.addEventListener('click', () => { if (ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
     if (ui.settingsOverlay) ui.settingsOverlay.addEventListener('click', (e) => { if (e.target === ui.settingsOverlay) { ui.settingsOverlay.hidden = true; syncSheetOpen(); updateBackButton(); dropSheet(); haptic(); } });
+    if (ui.colorPickerClose) ui.colorPickerClose.addEventListener('click', closeColorPicker);
+    if (ui.colorPickerCancel) ui.colorPickerCancel.addEventListener('click', closeColorPicker);
+    if (ui.colorPickerSet) ui.colorPickerSet.addEventListener('click', applyColorPicker);
+    if (ui.colorPickerOverlay) ui.colorPickerOverlay.addEventListener('click', (e) => { if (e.target === ui.colorPickerOverlay) closeColorPicker(); });
     if (ui.settingsLang) {
         populateLanguageSelect();
         ui.settingsLang.value = currentLanguage();
@@ -9687,6 +9780,13 @@ function cacheElements() {
     ui.settingsBlurBtn = $('settingsBlurBtn');
     ui.settingsLang = $('settingsLang');
     ui.settingsInstallBtn = $('settingsInstallBtn');
+    ui.colorPickerOverlay = $('colorPickerOverlay');
+    ui.colorPickerClose = $('colorPickerClose');
+    ui.colorPickerPreview = $('colorPickerPreview');
+    ui.colorPickerPalette = $('colorPickerPalette');
+    ui.colorPickerHex = $('colorPickerHex');
+    ui.colorPickerCancel = $('colorPickerCancel');
+    ui.colorPickerSet = $('colorPickerSet');
     ui.loginForm = $('loginForm');
     ui.profileCard = $('profileCard');
     ui.nickInput = $('mcNickInput');
@@ -10023,6 +10123,10 @@ function bindEvents() {
         if (e.key === '?' && !typing) {
             e.preventDefault();
             openShortcuts();
+            return;
+        }
+        if (e.key === 'Escape' && ui.colorPickerOverlay && !ui.colorPickerOverlay.hidden) {
+            closeColorPicker();
             return;
         }
         if (e.key === 'Escape' && ui.shortcutsOverlay && !ui.shortcutsOverlay.hidden) {
