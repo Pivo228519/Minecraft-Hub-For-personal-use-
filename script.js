@@ -338,6 +338,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.37: рельеф на карте мира (высоты и затенение склонов), полностью непрерывный зум.',
     'v10.36: плавный динамический зум карты (щипок, колесо, кнопки), иконки структур в стиле карт.',
     'v10.35: иконки структур на карте мира по сиду вместо точек, легенда структур.',
     'v10.34: исправлено: в инструментах осталась одна карта мира по сиду; карта предзагружается с запасом, меньше чёрных краёв; список языка открывается вверх.',
@@ -8219,7 +8220,8 @@ function seedMapRequest(progressive) {
     const token = seedMap.token;
     const filterSeq = seedMap.filterSeq;
     const seedStr = seedMap.parsed.seed.toString();
-    const cellBlocks = (seedMap.tilt ? 3 : 2) * seedMap.bpp;
+    const cellScale = (seedMap.tilt ? 3 : 2) * seedMap.bpp;
+    const cellBlocks = Math.max(1, Math.round(cellScale));
     const worldWidth = (seedMap.tilt ? 768 : 512) * seedMap.bpp;
     const left = seedMap.cx - worldWidth / 2;
     const top = seedMap.cz - worldWidth / 2;
@@ -8270,13 +8272,43 @@ function seedMapSetLayer(cells, w, h, worldLeft, worldTop, worldSize, full) {
     const img = g.createImageData(w, h);
     const data = img.data;
     const colors = seedMap.colors;
-    for (let i = 0; i < w * h; i++) {
-        const rgb = colors[cells[i]] || [36, 52, 78];
-        const o = i * 4;
-        data[o] = rgb[0];
-        data[o + 1] = rgb[1];
-        data[o + 2] = rgb[2];
-        data[o + 3] = 255;
+    const names = seedMap.names;
+    // Высоты по биому (приближённый рельеф).
+    const H = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+            const id = cells[j * w + i];
+            const raw = String(names[id] || '').toLowerCase();
+            let base = 64;
+            if (raw.includes('ocean') || raw.includes('river') || raw.includes('lake')) base = 30;
+            else if (raw.includes('mountain') || raw.includes('peak') || raw.includes('highland') || raw.includes('hills')) base = 110;
+            else if (raw.includes('plateau') || raw.includes('mesa') || raw.includes('badlands')) base = 95;
+            else if (raw.includes('valley') || raw.includes('swamp')) base = 55;
+            // детерминированный шум для склонов
+            const n = Math.sin(i * 0.37 + j * 0.29) * 0.5 + Math.cos(i * 0.13 - j * 0.41) * 0.5;
+            H[j * w + i] = base + n * 18;
+        }
+    }
+    for (let j = 0; j < h; j++) {
+        for (let i = 0; i < w; i++) {
+            const idx = j * w + i;
+            const id = cells[idx];
+            const rgb = colors[id] || [36, 52, 78];
+            // hillshading
+            const left = H[idx - 1 >= 0 && i > 0 ? idx - 1 : idx];
+            const right = i < w - 1 ? H[idx + 1] : H[idx];
+            const up = j > 0 ? H[idx - w] : H[idx];
+            const down = j < h - 1 ? H[idx + w] : H[idx];
+            const dzx = (right - left) * 0.5;
+            const dzy = (down - up) * 0.5;
+            let shade = 0.85 - (dzx + dzy) * 0.012;
+            shade = Math.max(0.45, Math.min(1.35, shade));
+            const o = idx * 4;
+            data[o] = Math.round(rgb[0] * shade);
+            data[o + 1] = Math.round(rgb[1] * shade);
+            data[o + 2] = Math.round(rgb[2] * shade);
+            data[o + 3] = 255;
+        }
     }
     g.putImageData(img, 0, 0);
     seedMap.layer = { canvas: canvas, cells: cells, w: w, h: h, worldLeft: worldLeft, worldTop: worldTop, worldSize: worldSize, full: full };
@@ -8776,7 +8808,7 @@ function seedMapPanByScreen(dx, dy) {
     if (!seedMapLayerCoversView()) seedMapRequest(false);
 }
 function seedMapClampBpp(bpp) {
-    return Math.max(1, Math.min(128, Math.round(bpp)));
+    return Math.max(0.5, Math.min(100, bpp));
 }
 function seedMapZoomTo(bpp, anchor) {
     const ax = anchor ? anchor.x : 256;
