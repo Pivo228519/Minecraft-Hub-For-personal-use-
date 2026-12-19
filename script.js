@@ -338,6 +338,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.40: карта мира — чистая плоская 2D-карта биомов без рельефа и 3D; быстрая отрисовка, кэш тайлов, предзагрузка; аккуратные иконки структур с тёмной обводкой и компактная легенда.',
     'v10.39: убраны тёмные полосы на карте, усилен объёмный рельеф, округлён масштаб.',
     'v10.38: карта мира перенесена на главный экран отдельной плиткой.',
     'v10.37: рельеф на карте мира (высоты и затенение склонов), полностью непрерывный зум.',
@@ -8268,163 +8269,23 @@ function seedMapRequest(progressive) {
         seedMapUpdateStatusDone();
     }).catch((err) => seedMapFail(err, token));
 }
-function seedMapMulberry32(seed) {
-    let a = (seed >>> 0) || 1;
-    return function () {
-        a |= 0; a = a + 0x6D2B79F5 | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = t + Math.imul(t ^ (t >>> 7), 61 | t) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-function seedMapMakePerlin(seed) {
-    const p = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) p[i] = i;
-    const rnd = seedMapMulberry32(seed);
-    for (let i = 255; i > 0; i--) {
-        const j = Math.floor(rnd() * (i + 1));
-        const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
-    }
-    const perm = new Uint8Array(512);
-    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
-    function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
-    function grad(hash, x, y) {
-        const h = hash & 3;
-        const u = h < 2 ? x : y;
-        const v = h < 2 ? y : x;
-        return ((h & 1) ? -u : u) + ((h & 2) ? -2 * v : 2 * v);
-    }
-    function noise(x, y) {
-        const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
-        const xf = x - Math.floor(x), yf = y - Math.floor(y);
-        const u = fade(xf), v = fade(yf);
-        const aa = perm[perm[xi] + yi];
-        const ab = perm[perm[xi] + ((yi + 1) & 255)];
-        const ba = perm[perm[(xi + 1) & 255] + yi];
-        const bb = perm[perm[(xi + 1) & 255] + ((yi + 1) & 255)];
-        const x1 = grad(aa, xf, yf);
-        const x2 = grad(ba, xf - 1, yf);
-        const x3 = grad(ab, xf, yf - 1);
-        const x4 = grad(bb, xf - 1, yf - 1);
-        const lerp = (a, b, t) => a + t * (b - a);
-        return lerp(lerp(x1, x2, u), lerp(x3, x4, u), v);
-    }
-    return { noise: noise };
-}
-function seedMapFbm(nf, x, y, oct, lac, gain) {
-    let sum = 0, amp = 1, freq = 1, max = 0;
-    for (let o = 0; o < oct; o++) {
-        sum += amp * nf(x * freq, y * freq);
-        max += amp;
-        amp *= gain;
-        freq *= lac;
-    }
-    return max ? (sum / max) : 0;
-}
-function seedMapRidge(nf, x, y, oct) {
-    let sum = 0, amp = 1, freq = 1, max = 0;
-    for (let o = 0; o < oct; o++) {
-        let n = Math.abs(nf(x * freq, y * freq));
-        n = 1 - n;
-        n = n * n;
-        sum += amp * n;
-        max += amp;
-        amp *= 0.5;
-        freq *= 2;
-    }
-    return max ? (sum / max) : 0;
-}
-
 function seedMapSetLayer(cells, w, h, worldLeft, worldTop, worldSize, full) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
-    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const g = canvas.getContext('2d');
     if (!g) return;
     const img = g.createImageData(w, h);
     const data = img.data;
     const colors = seedMap.colors;
-    const names = seedMap.names;
-    const cellSize = worldSize / w;
-    const seedNum = seedMap.parsed && seedMap.parsed.seed ? Number((seedMap.parsed.seed ^ (seedMap.parsed.seed >> 32n)) & 0xffffffffn) : 12345;
-    const perlin = seedMapMakePerlin(seedNum);
-    const pn = perlin.noise;
-    // Высоты по настоящим шумам 1.21 (приближение: continentalness/erosion/peaks) + тип биома.
-    const H = new Float32Array(w * h);
-    for (let j = 0; j < h; j++) {
-        for (let i = 0; i < w; i++) {
-            const idx = j * w + i;
-            const id = cells[idx];
-            const raw = String(names[id] || '').toLowerCase();
-            let base = 64, amp = 12, mountain = false, water = false, valley = false;
-            if (raw.includes('ocean') || raw.includes('river') || raw.includes('lake')) { base = 29; amp = 3; water = true; }
-            else if (raw.includes('mountain') || raw.includes('peak') || raw.includes('highland') || raw.includes('hills')) { base = 108; amp = 52; mountain = true; }
-            else if (raw.includes('plateau') || raw.includes('mesa') || raw.includes('badlands')) { base = 96; amp = 22; }
-            else if (raw.includes('valley') || raw.includes('swamp')) { base = 54; amp = 8; valley = true; }
-            else if (raw.includes('desert')) { base = 62; amp = 6; }
-            else if (raw.includes('forest') || raw.includes('jungle') || raw.includes('taiga')) { base = 67; amp = 10; }
-            const wx = worldLeft + (i + 0.5) * cellSize;
-            const wz = worldTop + (j + 0.5) * cellSize;
-            const nx = wx * 0.0017;
-            const nz = wz * 0.0017;
-            const cont = seedMapFbm(pn, nx, nz, 4, 2.0, 0.5);
-            const eros = seedMapFbm(pn, nx * 4.1 + 1000, nz * 4.1 + 1000, 4, 2.0, 0.5);
-            const peakN = seedMapFbm(pn, nx * 7.3 + 2000, nz * 7.3 + 2000, 3, 2.0, 0.5);
-            let hh = base;
-            hh += cont * (water ? 1.5 : (mountain ? 30 : 13));
-            hh -= eros * (mountain ? 20 : 9);
-            if (mountain) {
-                const ridge = seedMapRidge(pn, nx * 6.2 + 3000, nz * 6.2 + 3000, 3);
-                hh += ridge * 38;
-            }
-            hh += peakN * (mountain ? 14 : 6);
-            if (valley) hh -= Math.abs(cont) * 9;
-            if (water) hh = 29 + peakN * 2;
-            if (hh < 0) hh = 0;
-            if (hh > 230) hh = 230;
-            H[idx] = hh;
-        }
-    }
-    for (let j = 0; j < h; j++) {
-        for (let i = 0; i < w; i++) {
-            const idx = j * w + i;
-            const id = cells[idx];
-            const rgb = colors[id] || [36, 52, 78];
-            const left = H[idx - 1 >= 0 && i > 0 ? idx - 1 : idx];
-            const right = i < w - 1 ? H[idx + 1] : H[idx];
-            const up = j > 0 ? H[idx - w] : H[idx];
-            const down = j < h - 1 ? H[idx + w] : H[idx];
-            const gx = (right - left) / 2;
-            const gz = (down - up) / 2;
-            const sx = gx / 6, sz = gz / 6;
-            const lenN = Math.sqrt(sx * sx + sz * sz + 1);
-            const dot = (sx + sz + 1) / (lenN * Math.sqrt(3));
-            let shade = 0.46 + 0.78 * dot;
-            if (shade < 0.34) shade = 0.34;
-            if (shade > 1.28) shade = 1.28;
-            const hh = H[idx];
-            let r = rgb[0], g = rgb[1], b = rgb[2];
-            // Камень на крутых склонах.
-            const slope = Math.sqrt(gx * gx + gz * gz);
-            if (slope > 2.2) {
-                const t = Math.min(0.72, (slope - 2.2) / 7.0);
-                r = r * (1 - t) + 118 * t;
-                g = g * (1 - t) + 116 * t;
-                b = b * (1 - t) + 112 * t;
-            }
-            // Снег на высоких вершинах.
-            if (hh > 118) {
-                const t = Math.min(0.85, (hh - 118) / 34);
-                r = r * (1 - t) + 238 * t;
-                g = g * (1 - t) + 242 * t;
-                b = b * (1 - t) + 246 * t;
-            }
-            const o = idx * 4;
-            data[o] = Math.round(r * shade);
-            data[o + 1] = Math.round(g * shade);
-            data[o + 2] = Math.round(b * shade);
-            data[o + 3] = 255;
-        }
+    for (let idx = 0; idx < w * h; idx++) {
+        const id = cells[idx];
+        const rgb = colors[id] || [36, 52, 78];
+        const o = idx * 4;
+        data[o] = rgb[0];
+        data[o + 1] = rgb[1];
+        data[o + 2] = rgb[2];
+        data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     seedMap.layer = { canvas: canvas, cells: cells, w: w, h: h, worldLeft: worldLeft, worldTop: worldTop, worldSize: worldSize, full: full };
@@ -8588,8 +8449,11 @@ function seedMapDrawIcon(ctx, key, x, y, size, color) {
     // фон-кружок для читаемости
     ctx.beginPath();
     ctx.arc(0, 0, 9, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(4, 8, 16, 0.78)';
+    ctx.fillStyle = 'rgba(4, 8, 16, 0.82)';
     ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
     ctx.fillStyle = color;
     switch (key) {
         case 'village': // домик
@@ -9181,8 +9045,6 @@ function seedMapSetupUi() {
         seedMapRequest(true);
         haptic();
     });
-    on('toolMap2d', () => seedMapSetTilt(false));
-    on('toolMap3d', () => seedMapSetTilt(true));
     on('toolMapInfoClose', () => seedMapHideInfo());
     on('toolMapInfoCopy', () => seedMapCopyInfo());
     on('toolMapLegendBtn', () => seedMapToggleLegend());
