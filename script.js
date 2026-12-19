@@ -338,6 +338,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.36: плавный динамический зум карты (щипок, колесо, кнопки), иконки структур в стиле карт.',
     'v10.35: иконки структур на карте мира по сиду вместо точек, легенда структур.',
     'v10.34: исправлено: в инструментах осталась одна карта мира по сиду; карта предзагружается с запасом, меньше чёрных краёв; список языка открывается вверх.',
     'v10.33: исправлено: в мастерской скин вращается вокруг вертикальной оси (кнопка «Крутить модель»); блок «Скин по описанию» — одна кнопка «Действие» с выезжающим меню; улучшены промпты ИИ-скинов.',
@@ -8595,8 +8596,15 @@ function seedMapUpdateStatusDone() {
 function seedMapSyncZoomUi() {
     if (toolsUi.seedScale) toolsUi.seedScale.value = String(seedMap.bpp);
     if (seedScaleFilter) {
-        modsFilterSync(seedScaleFilter);
+        // Динамический зум: показываем фактический размер карты.
+        const world = (seedMap.tilt ? 768 : 512) * seedMap.bpp;
+        if (seedScaleFilter.valueEl) seedScaleFilter.valueEl.textContent = world + '×' + world + ' блоков';
         seedScaleFilter.pick.classList.remove('is-changed');
+        seedScaleFilter.items.forEach((item) => {
+            const on = parseInt(item.dataset.value, 10) === seedMap.bpp;
+            item.classList.toggle('is-active', on);
+            item.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
     }
 }
 function seedMapSyncStructFilter() {
@@ -8767,12 +8775,15 @@ function seedMapPanByScreen(dx, dy) {
     seedMapDraw();
     if (!seedMapLayerCoversView()) seedMapRequest(false);
 }
+function seedMapClampBpp(bpp) {
+    return Math.max(1, Math.min(128, Math.round(bpp)));
+}
 function seedMapZoomTo(bpp, anchor) {
     const ax = anchor ? anchor.x : 256;
     const ay = anchor ? anchor.y : 256;
     const block = seedMapBlockAt(ax, ay);
     const dx = ax - 256, dy = ay - 256;
-    seedMap.bpp = bpp;
+    seedMap.bpp = seedMapClampBpp(bpp);
     let u, v;
     if (!seedMap.tilt) {
         u = dx;
@@ -8783,8 +8794,8 @@ function seedMapZoomTo(bpp, anchor) {
         u = dx * t.cos + yy * t.sin;
         v = -dx * t.sin + yy * t.cos;
     }
-    seedMap.cx = block.x - u * bpp;
-    seedMap.cz = block.z - v * bpp;
+    seedMap.cx = block.x - u * seedMap.bpp;
+    seedMap.cz = block.z - v * seedMap.bpp;
     seedMapHideInfo();
     seedMapSyncZoomUi();
     seedMapDraw();
@@ -8792,12 +8803,15 @@ function seedMapZoomTo(bpp, anchor) {
     haptic();
 }
 function seedMapZoomStep(dir, anchor) {
-    // dir > 0 — приблизить (меньше блоков на пиксель), dir < 0 — отдалить.
-    let idx = SEEDMAP_ZOOMS.findIndex((z) => z.bpp === seedMap.bpp);
-    if (idx < 0) idx = 1;
-    const next = Math.max(0, Math.min(SEEDMAP_ZOOMS.length - 1, idx - dir));
-    if (next === idx) return false;
-    seedMapZoomTo(SEEDMAP_ZOOMS[next].bpp, anchor);
+    const factor = dir > 0 ? 0.7 : 1.4;
+    const before = seedMap.bpp;
+    seedMapZoomTo(seedMap.bpp * factor, anchor);
+    if (seedMap.bpp === before) return false;
+    seedMapHideInfo();
+    seedMapSyncZoomUi();
+    seedMapDraw();
+    seedMapRequest(true);
+    haptic();
     return true;
 }
 function seedMapSetTilt(tilt) {
@@ -8843,7 +8857,8 @@ function seedMapBindCanvas(canvas) {
             gesture = {
                 mode: 'pinch', startDist: dist, ratio0: 1,
                 mid: { x: (pts[0].cx + pts[1].cx) / 2, y: (pts[0].cy + pts[1].cy) / 2 },
-                moved: true, zooms: 0
+                moved: true, zooms: 0,
+                startBpp: seedMap.bpp
             };
         }
     });
@@ -8872,13 +8887,28 @@ function seedMapBindCanvas(canvas) {
                 gesture.mid = mid;
             }
             const ratio = dist / gesture.startDist;
-            if (gesture.zooms < 1 && ratio / gesture.ratio0 > 1.6) {
-                if (seedMapZoomStep(1, toCanvas(mid.x, mid.y))) gesture.zooms = 1;
-                gesture.ratio0 = ratio;
-            } else if (gesture.zooms > -1 && ratio / gesture.ratio0 < 0.625) {
-                if (seedMapZoomStep(-1, toCanvas(mid.x, mid.y))) gesture.zooms = -1;
-                gesture.ratio0 = ratio;
+            // Плавный зум: меняем масштаб непрерывно, перерисовку делаем в конце жеста.
+            const newBpp = gesture.startBpp / ratio;
+            const clamped = seedMapClampBpp(newBpp);
+            if (clamped !== seedMap.bpp) {
+                // сохраняем центр жеста
+                const anchor = toCanvas(mid.x, mid.y);
+                const block = seedMapBlockAt(anchor.x, anchor.y);
+                const dx = anchor.x - 256, dy = anchor.y - 256;
+                let u = dx, v = dy;
+                if (seedMap.tilt) {
+                    const t = seedMapTiltParams();
+                    const yy = dy / t.squash;
+                    u = dx * t.cos + yy * t.sin;
+                    v = -dx * t.sin + yy * t.cos;
+                }
+                seedMap.bpp = clamped;
+                seedMap.cx = block.x - u * seedMap.bpp;
+                seedMap.cz = block.z - v * seedMap.bpp;
+                seedMapSyncZoomUi();
+                seedMapDraw();
             }
+            gesture.mid = mid;
         }
     });
     const finish = (e, canceled) => {
