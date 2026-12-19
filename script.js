@@ -771,6 +771,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.33: исправлено: в мастерской скин вращается вокруг вертикальной оси (кнопка «Крутить модель»); блок «Скин по описанию» — одна кнопка «Действие» с выезжающим меню; улучшены промпты ИИ-скинов.',
     'v10.32: исправлено: выбор цвета в настройках (фон и акцент) теперь в собственном стеклянном окне вместо системного; кнопки в шторке «Аватарка» и других шторках больше не перекрываются и фон плотный.',
     'v10.31: исправлено: цвет текста кнопок читается во всех темах (включая no-blur); панели «Что нового» и настроек сделаны плотнее; акцент в настройках синхронизирован с применённым; язык — стеклянный выпадающий список.',
     'v10.30: исправлено: страницу нельзя сдвинуть вбок на Android WebView — добавлены overflow-x: clip для html/body, ограничены широкие и фиксированные слои.',
@@ -6602,7 +6603,9 @@ function syncWorkshopModel() {
 
 function syncWorkshopControls() {
     if (!workshopViewer) return;
-    workshopViewer.controls.enableRotate = false;
+    workshopViewer.controls.enableRotate = (workshopView === '3d' && workshopTool === 'move');
+    workshopViewer.controls.enableZoom = false;
+    workshopViewer.controls.enablePan = false;
 }
 
 function setWorkshopView(view) {
@@ -7267,6 +7270,7 @@ function workshopApplyPinch() {
 
 function workshopPointerDown(event) {
     if (!workshopTex) return;
+    if (workshopView === '3d' && workshopTool === 'move' && workshopPointers.size === 0) return;
     event.preventDefault();
     const target = event.currentTarget;
     if (target && target.setPointerCapture) {
@@ -7808,7 +7812,7 @@ async function generateWorkshopSkin() {
         const translated = translateSkinPrompt(promptRaw);
         const gallery = (window.gallerySmartQuery ? gallerySmartQuery(promptRaw) : '') || '';
         const english = translated || gallery;
-        const scene = (english ? english + ', ' : '') + promptRaw + ', full body character, front view, centered, plain solid light gray background, whole figure visible, standing pose, no text, no logo';
+        const scene = 'minecraft skin texture, flat 2d pixel art, ' + (english ? english + ', ' : '') + promptRaw + ', full body character, front view, centered, whole figure visible, standing pose, simple colors, plain solid light gray background, no shadows, no floor, no text, no logo';
         const seed = Math.floor(Math.random() * 1000000000);
         const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
             '?width=512&height=512&seed=' + seed + '&nologo=true';
@@ -7854,7 +7858,7 @@ async function generateWorkshopRecolor() {
         const translated = translateSkinPrompt(promptRaw);
         const colors = workshopTopColors();
         const colorText = colors.length ? 'original colors ' + colors.join(' ') + ', ' : '';
-        const scene = (translated ? translated + ', ' : '') + promptRaw + ', ' + colorText + 'minecraft skin recolor, keep same character shape and part layout, full body, front view, centered, plain solid light gray background, no text, no logo';
+        const scene = 'minecraft skin texture, flat 2d pixel art, ' + (translated ? translated + ', ' : '') + promptRaw + ', ' + colorText + 'minecraft skin recolor, keep same character shape and part layout, full body, front view, centered, simple colors, plain solid light gray background, no shadows, no text, no logo';
         const seed = Math.floor(Math.random() * 1000000000);
         const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(scene) +
             '?width=512&height=512&seed=' + seed + '&nologo=true';
@@ -9852,6 +9856,8 @@ function cacheElements() {
     ui.workshopAiPrompt = $('workshopAiPrompt');
     ui.workshopAiBtn = $('workshopAiBtn');
     ui.workshopRecolorBtn = $('workshopRecolorBtn');
+    ui.workshopAiActionBtn = $('workshopAiActionBtn');
+    ui.workshopAiMenu = $('workshopAiMenu');
     ui.workshopAiHint = $('workshopAiHint');
     ui.toolsBtn = $('toolsBtn');
     ui.shortcutsOverlay = $('shortcutsOverlay');
@@ -10133,10 +10139,25 @@ function bindEvents() {
             closeShortcuts();
         }
     });
-    if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', generateWorkshopSkin);
-    if (ui.workshopRecolorBtn) ui.workshopRecolorBtn.addEventListener('click', generateWorkshopRecolor);
+    if (ui.workshopAiActionBtn) ui.workshopAiActionBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (ui.workshopAiMenu) ui.workshopAiMenu.hidden = !ui.workshopAiMenu.hidden;
+    });
+    if (ui.workshopAiBtn) ui.workshopAiBtn.addEventListener('click', () => {
+        if (ui.workshopAiMenu) ui.workshopAiMenu.hidden = true;
+        generateWorkshopSkin();
+    });
+    if (ui.workshopRecolorBtn) ui.workshopRecolorBtn.addEventListener('click', () => {
+        if (ui.workshopAiMenu) ui.workshopAiMenu.hidden = true;
+        generateWorkshopRecolor();
+    });
     if (ui.workshopAiPrompt) ui.workshopAiPrompt.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') { e.preventDefault(); generateWorkshopSkin(); }
+    });
+    document.addEventListener('click', (e) => {
+        if (ui.workshopAiMenu && !ui.workshopAiMenu.hidden && !ui.workshopAiMenu.contains(e.target) && e.target !== ui.workshopAiActionBtn) {
+            ui.workshopAiMenu.hidden = true;
+        }
     });
     if (toolsUi.btn) toolsUi.btn.addEventListener('click', openTools);
     if (toolsUi.close) toolsUi.close.addEventListener('click', closeTools);
