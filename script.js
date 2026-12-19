@@ -338,6 +338,7 @@ const SKIN_CACHE_KEY = 'mc_skin_cache';
 const PASSPORT_CACHE_KEY = 'mc_passport_cache';
 const PASSPORT_CACHE_MAX = 10;
 const CHANGELOG = [
+    'v10.38: карта мира перенесена на главный экран отдельной плиткой.',
     'v10.37: рельеф на карте мира (высоты и затенение склонов), полностью непрерывный зум.',
     'v10.36: плавный динамический зум карты (щипок, колесо, кнопки), иконки структур в стиле карт.',
     'v10.35: иконки структур на карте мира по сиду вместо точек, легенда структур.',
@@ -1369,6 +1370,7 @@ function updateBackButton() {
 function openSheetKind() {
     if (myServersUi.overlay && !myServersUi.overlay.hidden) return 'myservers';
     if (toolsUi.overlay && !toolsUi.overlay.hidden) return 'tools';
+    if (toolsUi.mapOverlay && !toolsUi.mapOverlay.hidden) return 'map';
     if (bedrockDetailUi.overlay && !bedrockDetailUi.overlay.hidden) return 'bedrockdetail';
     if (modsUi.detailOverlay && !modsUi.detailOverlay.hidden) return 'moddetail';
     if (bedrockUi.overlay && !bedrockUi.overlay.hidden) return 'bedrock';
@@ -1412,6 +1414,7 @@ function closeTopSheet(fromPop) {
     try {
         if (kind === 'myservers') closeMyServers();
         else if (kind === 'tools') closeTools();
+        else if (kind === 'map') closeMap();
         else if (kind === 'workshop') closeWorkshop();
         else if (kind === 'studio') closeStudio();
         else if (kind === 'gallery') closeGallery();
@@ -7923,6 +7926,7 @@ function paintWorkshopFromImageLegacy(img) {
 
 /* --- Инструменты --- */
 let toolsTrigger = null;
+let mapTrigger = null;
 function toolNum(el, fallback) {
     const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN;
     return Number.isFinite(v) ? v : fallback;
@@ -9078,12 +9082,10 @@ function openTools() {
     document.body.classList.add('sheet-open');
     updateBackButton();
     if (toolsUi.close) toolsUi.close.focus();
-    if (!toolsUi.seed.value) toolsUi.seed.value = String(Math.floor(Math.random() * 900000000) + 100000000);
     if (toolsUi.serverAddr && !toolsUi.serverAddr.value) {
         const saved = readStorage('mc_server_addr');
         if (saved) toolsUi.serverAddr.value = saved;
     }
-    updateSeedMap();
     updateXpCalc();
     updateCoordCalc();
     updateDistCalc();
@@ -9120,6 +9122,25 @@ function closeTools() {
     updateBackButton();
     dropSheet();
     if (toolsTrigger && toolsTrigger.focus) toolsTrigger.focus();
+}
+function openMap() {
+    if (!toolsUi.mapOverlay) return;
+    mapTrigger = document.activeElement;
+    pushSheet('map');
+    toolsUi.mapOverlay.hidden = false;
+    document.body.classList.add('sheet-open');
+    updateBackButton();
+    if (toolsUi.mapClose) toolsUi.mapClose.focus();
+    updateSeedMap();
+}
+function closeMap() {
+    if (!toolsUi.mapOverlay || toolsUi.mapOverlay.hidden) return;
+    toolsUi.mapOverlay.hidden = true;
+    closeAllModsFilters();
+    syncSheetOpen();
+    updateBackButton();
+    dropSheet();
+    if (mapTrigger && mapTrigger.focus) mapTrigger.focus();
 }
 function updateSeedMap() {
     if (!toolsUi.seedMap) return;
@@ -9679,6 +9700,7 @@ function cacheElements() {
     ui.shortcutsOverlay = $('shortcutsOverlay');
     ui.shortcutsClose = $('shortcutsClose');
     toolsUi.btn = $('toolsBtn'); toolsUi.overlay = $('toolsOverlay'); toolsUi.close = $('toolsClose');
+    toolsUi.mapOverlay = $('mapOverlay'); toolsUi.mapClose = $('mapClose'); toolsUi.mapBtn = $('mapBtn');
     toolsUi.seed = $('toolSeed'); toolsUi.seedRandom = $('toolSeedRandom'); toolsUi.seedScale = $('toolSeedScale');
     toolsUi.seedMap = $('toolSeedMap'); toolsUi.seedOut = $('toolSeedOut');
     toolsUi.mapStatus = $('toolMapStatus');
@@ -9979,6 +10001,11 @@ function bindEvents() {
     if (toolsUi.close) toolsUi.close.addEventListener('click', closeTools);
     if (toolsUi.overlay) toolsUi.overlay.addEventListener('click', (e) => {
         if (e.target === toolsUi.overlay) closeTools();
+    });
+    if (toolsUi.mapBtn) toolsUi.mapBtn.addEventListener('click', openMap);
+    if (toolsUi.mapClose) toolsUi.mapClose.addEventListener('click', closeMap);
+    if (toolsUi.mapOverlay) toolsUi.mapOverlay.addEventListener('click', (e) => {
+        if (e.target === toolsUi.mapOverlay) closeMap();
     });
     if (toolsUi.seed) {
         let seedTimer = 0;

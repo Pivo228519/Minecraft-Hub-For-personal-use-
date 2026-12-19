@@ -27,7 +27,7 @@
     </script>
     <meta name="theme-color" content="#0f0c29">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta name="app-version" content="10.37">
+    <meta name="app-version" content="10.38">
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="style.css?v=10.13" id="appCss">
@@ -196,6 +196,7 @@
                     <button class="small-btn" id="myServersMainBtn" type="button" aria-label="Мои серверы"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> Мои серверы</button>
                     <button class="small-btn" id="studioBtn" type="button" aria-label="Фотостудия"><svg class="ic" aria-hidden="true"><use href="#i-camera"></use></svg> Фотостудия</button>
                     <button class="small-btn" id="workshopBtn" type="button" aria-label="Мастерская скина"><svg class="ic" aria-hidden="true"><use href="#i-palette"></use></svg> Мастерская</button>
+                    <button class="small-btn" id="mapBtn" type="button" aria-label="Карта мира по сиду"><svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg> Карта</button>
                     <button class="small-btn" id="toolsBtn" type="button" aria-label="Инструменты: сид мира и калькуляторы"><svg class="ic" aria-hidden="true"><use href="#i-tools"></use></svg> Инструменты</button>
                 </div>
             </div>
@@ -722,12 +723,11 @@
         </div>
     </div>
 
-        <div class="sheet-backdrop" id="toolsOverlay" hidden>
-        <div class="passport-sheet tools-sheet" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
-            <button class="sheet-close" id="toolsClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
-            <h2 class="passport-title" id="toolsTitle">Инструменты</h2>
-            <div class="passport-sub">Сид мира и калькуляторы</div>
-
+        <div class="sheet-backdrop" id="mapOverlay" hidden>
+        <div class="passport-sheet tools-sheet" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+            <button class="sheet-close" id="mapClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="mapTitle">Карта мира по сиду</h2>
+            <div class="passport-sub">Биомы и структуры Java Edition 1.21</div>
             <section class="tool-card">
                 <h3 class="tool-h">Карта мира по сиду</h3>
                 <p class="passport-note">Введи сид (число или слово). Карта строится в браузере по настоящим алгоритмам Minecraft Java Edition 1.21: настоящие биомы, деревни, храмы, крепости, древние города, испытательные камеры и другие структуры. Сети для расчёта не нужно.</p>
@@ -793,6 +793,15 @@
                 <div class="tool-out" id="toolSeedOut"></div>
                 <p class="passport-note tool-map-note">Тяни карту пальцем, масштаб меняй двумя пальцами, кнопками или в списке «Масштаб». Нажми на значок или на карту — покажу название, координаты и биом. 2D — вид сверху, 3D — наклонная карта. Данжи (комнаты со спавнером), шахты и клады игра ставит случайно при генерации пещер: точно по сиду их посчитать нельзя, поэтому на карте — структуры из списка «Структуры».</p>
             </section>
+
+        </div>
+    </div>
+
+        <div class="sheet-backdrop" id="toolsOverlay" hidden>
+        <div class="passport-sheet tools-sheet" role="dialog" aria-modal="true" aria-labelledby="toolsTitle">
+            <button class="sheet-close" id="toolsClose" type="button" aria-label="Закрыть"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+            <h2 class="passport-title" id="toolsTitle">Инструменты</h2>
+            <div class="passport-sub">Сид мира и калькуляторы</div>
 
             <section class="tool-card">
                 <h3 class="tool-h">Калькулятор опыта</h3>
